@@ -117,6 +117,35 @@ function operationalRows(events,tasks){
  {label:'Pendências no Outlook',items:(events||[]).filter(e=>scopeMatches(eventTeam(e),eventMine(e))&&['unrecorded','outdated','cancelled'].includes(classify(e))).map(e=>({title:e.t,detail:config[classify(e)].title})),route:'controle-agenda'}
  ];
 }
+let materialScan=0;
+async function renderDocumentSummary(host){
+ const scan=++materialScan;
+ const mod=window.DCS_MATERIALS;
+ const events=(B()?.E||[]).filter(e=>!['Cancelado','Concluído'].includes(e.st)&&scopeMatches(eventTeam(e),eventMine(e)));
+ if(!mod){host.textContent='Módulo de documentos indisponível.';return;}
+ const result=[];
+ let failed=0;
+ const labels={roteiro:'Roteiro',resumo_reuniao:'Resumo da reunião',nominata:'Nominata',prismas:'Prismas'};
+ for(let i=0;i<events.length;i+=5){
+  const batch=await Promise.allSettled(events.slice(i,i+5).map(async ev=>({ev,records:await mod.load(ev.id,true)})));
+  if(scan!==materialScan||!host.isConnected)return;
+  for(const item of batch){
+   if(item.status==='rejected'){failed++;continue;}
+   const {ev,records}=item.value;
+   for(const rec of records||[]){
+    if(!labels[rec.kind])continue;
+    const status=mod.status(rec,ev);
+    result.push({ev,kind:rec.kind,label:labels[rec.kind],status});
+   }
+  }
+ }
+ if(scan!==materialScan||!host.isConnected)return;
+ const pending=result.filter(x=>x.status.key!=='approved');
+ host.innerHTML='<p class="mu">'+result.length+' documento(s) criado(s) · '+pending.length+' aguardando revisão · '+(result.length-pending.length)+' aprovado(s) segundo os dados carregados.</p>'+
+ '<p class="mu">Modelos ainda não criados não são considerados obrigatórios. A conferência final de alterações ocorre na ficha do evento.</p>'+
+ (failed?'<p role="status">Não foi possível consultar '+failed+' evento(s). Resultado parcial.</p>':'')+
+ (pending.length?pending.map(x=>'<div style="margin:8px 0"><button type="button" class="btn" style="white-space:normal;text-align:left" data-document-event="'+esc(x.ev.id)+'">'+esc(x.label+' — '+x.ev.t)+'</button><small class="mu" style="display:block">'+esc(x.status.text)+'</small></div>').join(''):'<p class="mu">'+(failed?'Nenhuma pendência nos registros consultados.':'Nenhum documento criado aguardando revisão.')+'</p>');
+}
 function operationalMarkup(){
  const groups=operationalRows(B()?.E,B()?.T);
  return '<section class="card" style="padding:16px;margin:12px 0"><h2 style="margin:0 0 6px">Central de pendências operacionais</h2><p class="mu">Acompanhe os registros disponíveis no HUB. O Outlook permanece manual.</p><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">'+[['all','Todas'],['mine','Minhas pendências'],['Cerimonial','Cerimonial'],['DCS','DCS']].map(([key,label])=>'<button type="button" class="btn'+(operationalScope===key?' pri':'')+'" data-operational-scope="'+key+'" aria-pressed="'+String(operationalScope===key)+'">'+label+'</button>').join('')+'</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px">'+groups.map(g=>'<section class="card" style="padding:12px;min-width:0"><h3 style="margin:0 0 8px">'+esc(g.label)+' · '+g.items.length+'</h3>'+g.items.slice(0,3).map(x=>'<div style="margin:8px 0;overflow-wrap:anywhere">'+(x.id?'<button type="button" class="btn" data-wk="'+esc(x.id)+'" style="white-space:normal;text-align:left">'+esc(x.title)+'</button>':'<strong>'+esc(x.title)+'</strong>')+'<small class="mu" style="display:block">'+esc(x.detail)+'</small></div>').join('')+(g.items.length?'':'<p class="mu">Nenhuma pendência identificada.</p>')+'<button class="btn" type="button" data-go="'+g.route+'">Abrir área</button></section>').join('')+'</div></section>';
@@ -125,13 +154,15 @@ function renderPulse(selector){
  const host=document.querySelector(selector);if(!host)return;
  if(!initialized)queueMicrotask(()=>ensure());
  const cnt=summarize(B()?.E||[]),ready=manual()?.hasLoaded?.()||!live();
- host.innerHTML=operationalMarkup()+'<section class="agenda-pulse"><div><span class="hub-kicker">Agenda da equipe · Controle manual</span>'+
+ host.innerHTML=operationalMarkup()+'<section class="card" style="padding:16px;margin:12px 0"><h2>Documentos e aprovações</h2><div data-document-summary aria-live="polite">Consultando documentos…</div></section><section class="agenda-pulse"><div><span class="hub-kicker">Agenda da equipe · Controle manual</span>'+
  '<h2>'+(!ready?'Consultando pendências…':cnt.attention+' ponto(s) de atenção')+'</h2>'+
  '<p>Eventos sem registro, alterações e cancelamentos que exigem conferência no Outlook.</p></div>'+
  '<div class="agenda-pulse-summary"><span><strong>'+cnt.unrecorded+'</strong> sem registro</span>'+
  '<span><strong>'+cnt.outdated+'</strong> alterados</span>'+
  '<span><strong>'+cnt.cancelled+'</strong> cancelados</span></div>'+
  '<button class="btn pri" type="button" data-go="controle-agenda">Abrir controle da agenda</button></section>';
+ const docs=host.querySelector('[data-document-summary]');
+ if(docs)renderDocumentSummary(docs).catch(()=>{if(docs.isConnected)docs.textContent='Não foi possível consultar documentos.';});
 }
 async function ensure(){
  if(initialized||busy||!manual())return;
@@ -173,6 +204,12 @@ function render(){
  else{const scroll=v.scrollTop;paint();v.scrollTop=scroll;}
 }
 document.addEventListener('click',e=>{
+ const doc=e.target.closest?.('[data-document-event]');
+ if(doc){
+  B().S.ev=doc.dataset.documentEvent;B().S.tb='materiais';
+  if(B().S.route==='eventos')B().rr();else window.location.hash='eventos';
+  return;
+ }
  const scope=e.target.closest?.('[data-operational-scope]');
  if(scope&&['all','mine','Cerimonial','DCS'].includes(scope.dataset.operationalScope)){
   operationalScope=scope.dataset.operationalScope;
