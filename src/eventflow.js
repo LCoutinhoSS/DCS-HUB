@@ -64,6 +64,7 @@ function createMarkup(date){
  '<label>Data de término<input class="fi" name="e" type="date" value="'+isoDate(d)+'"></label>'+
  '<label>Horário de término<input class="fi" name="end_h" type="time" value="11:00"></label></div>'+
  (window.DCS_VENUES?.selectMarkup()||'<p>Carregando espaços…</p>')+
+ '<div id="flow-venue-warning" aria-live="polite"></div>'+
  '<label>Público estimado (opcional)<input class="fi" name="audience" type="number" min="0" max="100000" placeholder="Ex.: 120"></label>'+ 
  '<div class="hub-note">Quem ocupa a mesa ou participará do evento será registrado depois na aba <b>Pessoas e mesa</b>. As respostas do gabinete terão uma ficha própria.</div>'+ 
  meetingFields()+
@@ -85,6 +86,7 @@ function showStep(next){
  $('[data-flow-save]').hidden=step!==3;
  $('[data-flow-skip]').hidden=step!==2;
  $('.flow-current').textContent='Etapa '+(step+1)+' de 4';
+ if(step===1)showVenueWarning();
  if(step===3)review();
  const panel=$('#flow-sheet');panel.scrollTop=0;
 }
@@ -95,6 +97,14 @@ function updateKind(){
  const teamSelect=$('#event-wizard-form')?.elements?.namedItem('team');
  if(teamSelect)teamSelect.value=['sessao_solene','audiencia_publica','cursos_palestras','recepcao_autoridades','velorio'].includes(kind)?'Cerimonial':'DCS';
  const container=$('#flow-task-list');if(container)container.innerHTML=checklistRows(kind);
+}
+function showVenueWarning(){
+ const form=$('#event-wizard-form'),host=$('#flow-venue-warning');if(!form||!host)return;
+ const f=new FormData(form);
+ const start=new Date(f.get('d')+'T'+f.get('h')),end=new Date(f.get('e')+'T'+f.get('end_h'));
+ if(!f.get('venue_id')||!(end>start)){host.textContent='';return;}
+ const matches=window.DCS_VENUES?.conflicts?.(f.get('venue_id'),start,end)||[];
+ host.innerHTML=matches.length?'<div class="hub-note" role="status"><strong>Atenção: '+matches.length+' possível(is) conflito(s) neste espaço.</strong><ul>'+matches.map(ev=>'<li>'+esc(ev.t)+' · '+esc(ev.st)+' · '+esc(new Date(ev.d).toLocaleString('pt-BR'))+'</li>').join('')+'</ul>Confira com o setor responsável antes de confirmar.</div>':'<p class="mu">Nenhum conflito detectado nos eventos visíveis com horários completos. Isso não garante reserva ou disponibilidade oficial.</p>';
 }
 function validate(stepNumber){
  const frm=$('#event-wizard-form');
@@ -299,6 +309,7 @@ document.addEventListener('click',e=>{
  if(nav&&Number(nav.dataset.flowStep)<step)showStep(Number(nav.dataset.flowStep));
 });
 document.addEventListener('change',e=>{
+ if(e.target.closest('#event-wizard-form')&&['d','h','e','end_h','venue_id'].includes(e.target.name))showVenueWarning();
  if(e.target.id==='flow-kind')updateKind();
  if(e.target.id==='flow-delegation-team'){const sel=$('#flow-delegation-person');if(sel)sel.innerHTML=window.DCS_TEAMS?.membersOptions(e.target.value,'Equipe')||'<option>Equipe</option>';}
  if(e.target.hasAttribute('data-flow-item-team')){
