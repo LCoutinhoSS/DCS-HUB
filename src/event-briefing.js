@@ -107,7 +107,7 @@ const statusLabel={pending:'Pendente',to_confirm:'A confirmar',confirmed:'Confir
 const presenceLabel={to_confirm:'A confirmar',invited:'Convidado',confirmed:'Confirmado',declined:'Não comparecerá'};
 const roles={mesa:'Composição da mesa',fala:'Uso da palavra',homenageado:'Homenageado',palestrante:'Palestrante',convidado:'Convidado',comitiva:'Comitiva',outro:'Outro'};
 const data=new Map(), pending=new Map();let directory=null,onlyPending=false;
-function reset(){data.clear();pending.clear();directory=null;onlyPending=false;}
+function reset(){data.clear();pending.clear();directory=null;onlyPending=false;guestFilter='all';}
 function questions(kind){return sets[kind]||sets.reuniao;}
 function current(id){return data.get(id)||{answers:[],participants:[]};}
 function editable(ev){return B()?.S?.role!=='Leitor'&&!['Concluído','Cancelado'].includes(ev.st);}
@@ -192,6 +192,36 @@ function renderBriefing(ev){
    }).join('')+'</div></details>';
  }).join('')+'</div>';
 }
+let guestFilter='all';
+function guestMailPanel(ev,people){
+ const counts=Object.entries(presenceLabel).map(([key,label])=>'<button type="button" class="btn'+(guestFilter===key?' pri':'')+'" data-guest-filter="'+esc(key)+'" aria-pressed="'+(guestFilter===key)+'">'+esc(label)+' · '+people.filter(p=>p.invitation_status===key).length+'</button>').join('');
+ return '<section class="gab-protocol-panel"><h3>Controle de convidados</h3><p class="gab-hint">'+people.length+' participante(s) ativo(s). Filtre pela situação do convite.</p><div class="hub-actions" style="flex-wrap:wrap"><button type="button" class="btn'+(guestFilter==='all'?' pri':'')+'" data-guest-filter="all" aria-pressed="'+(guestFilter==='all')+'">Todos</button>'+counts+'</div>'+
+ (live()&&editable(ev)?'<div style="margin-top:12px"><button class="btn" type="button" data-guest-mail="'+esc(ev.id)+'">Gerar lista de e-mails do filtro</button><div id="guest-mail-result" aria-live="polite"></div><p class="gab-hint">Somente contatos retornados pelo Diretório autorizado. Não envia convites automaticamente. Confira os destinatários no Outlook.</p></div>':'<p class="gab-hint">A lista de e-mails está disponível na homologação para perfis que podem editar o evento.</p>')+'</section>';
+}
+async function guestMail(eventId,button){
+ const ev=B()?.E?.find(x=>x.id===eventId);if(!ev||!live()||!editable(ev))return;
+ const host=$('#guest-mail-result');if(!host)return;
+ const selectedFilter=guestFilter;
+ const people=(current(eventId).participants||[]).filter(p=>p.active!==false&&p.invitation_status!=='declined'&&(selectedFilter==='all'||p.invitation_status===selectedFilter));
+ button.disabled=true;host.textContent='Consultando contatos do Diretório…';
+ try{
+  const rows=await window.DCS_BACKEND.listAuthorities();
+  if(!host.isConnected||B()?.S?.ev!==eventId||B()?.S?.tb!=='participantes'||!live()||!editable(ev)||guestFilter!==selectedFilter)return;
+  const byId=new Map(rows.map(x=>[String(x.id),x]));
+  const emails=new Map(),missing=[];
+  for(const p of people){
+   const email=String(byId.get(String(p.authority_id))?.email||'').trim();
+   if(!/^[^\s@;,<>]+@[^\s@;,<>]+\.[^\s@;,<>]+$/.test(email)){missing.push(p.full_name);continue;}
+   emails.set(email.toLowerCase(),email);
+  }
+  const text=[...emails.values()].join('; ')+(emails.size?';':'');
+  host.innerHTML='<p>'+emails.size+' endereço(s) único(s) · '+missing.length+' participante(s) sem endereço utilizável. Recusas excluídas.</p>'+
+   '<textarea class="fi" id="guest-mail-text" readonly rows="4" aria-label="Lista de e-mails para Outlook">'+esc(text)+'</textarea>'+
+   (emails.size?'<button class="btn pri" type="button" data-guest-copy>Copiar para Outlook</button>':'')+
+   (missing.length?'<p class="gab-hint">Conferir contatos de: '+esc(missing.join(', '))+'</p>':'')+'<p class="gab-hint">E-mails cadastrados não são necessariamente verificados. Para convites coletivos, confira o uso de Cco conforme o procedimento institucional.</p>';
+ }catch(e){if(host.isConnected)host.textContent='Não foi possível consultar os contatos: '+e.message;}
+ finally{if(button.isConnected)button.disabled=false;}
+}
 function renderParticipants(ev){
  const waiting=info(ev.id);if(waiting)return waiting;
  const people=(current(ev.id).participants||[]).filter(p=>p.active!==false).sort((a,b)=>{const pa=a.participation==='mesa'?(a.protocol_order||999):1000,pb=b.participation==='mesa'?(b.protocol_order||999):1000;return pa-pb||a.full_name.localeCompare(b.full_name,'pt-BR');});
@@ -217,14 +247,14 @@ function renderParticipants(ev){
  '<div class="hub-actions"><button class="btn" data-gab-refresh="'+esc(ev.id)+'">Atualizar dados</button>'+
  (editable(ev)?'<button class="btn pri" data-person-add="'+esc(ev.id)+'">+ Adicionar pessoa</button>':'')+'</div></div>'+
  '<div class="hub-note">O <b>Diretório de autoridades</b> serve para consultar ou vincular registros conhecidos. Aqui é onde você informa quem ocupará a mesa, falará, será homenageado ou participará da comitiva. A situação de presença é registrada individualmente.</div>'+
- orderHtml+'<div class="gab-participant-summary">'+(counters.length?counters.map(x=>'<span>'+esc(x[1])+': <b>'+x[2]+'</b></span>').join(''):'<span>Ainda não há participantes cadastrados.</span>')+'</div>'+
- (people.length?'<div class="gab-people">'+people.map(p=>
+ guestMailPanel(ev,people)+orderHtml+'<div class="gab-participant-summary">'+(counters.length?counters.map(x=>'<span>'+esc(x[1])+': <b>'+x[2]+'</b></span>').join(''):'<span>Ainda não há participantes cadastrados.</span>')+'</div>'+
+ (people.filter(p=>guestFilter==='all'||p.invitation_status===guestFilter).length?'<div class="gab-people">'+people.filter(p=>guestFilter==='all'||p.invitation_status===guestFilter).map(p=>
   '<article class="gab-person"><div><span class="gab-status gab-status-'+esc(p.invitation_status)+'">'+esc(presenceLabel[p.invitation_status]||p.invitation_status)+'</span>'+
   '<h3>'+esc(p.full_name)+'</h3><p>'+esc([p.honorific,p.role_title,p.organization].filter(Boolean).join(' · ')||'Cargo a confirmar')+'</p>'+
   '<small>'+esc(roles[p.participation]||'Participante')+(p.protocol_order?' · Ordem Cerimonial: '+p.protocol_order:' · Ordem pendente')+(p.authority_id?' · Diretório':' · Cadastro no evento')+'</small>'+ (p.represented_for?'<p class="gab-person-note">Neste ato representando: '+esc(p.represented_for)+'</p>':'')+
   (p.notes?'<p class="gab-person-note">'+esc(p.notes)+'</p>':'')+'</div>'+
   (editable(ev)?'<button class="btn" data-person-edit="'+esc(p.id)+'" data-person-event="'+esc(ev.id)+'">Editar</button>':'')+'</article>'
- ).join('')+'</div>':'<section class="gab-empty"><h3>Lista ainda não preenchida</h3><p>Adicione autoridades convidadas, palestrantes, homenageados ou pessoas da mesa. Não é necessário cadastrá-las antes no Autoridades SP.</p></section>')+
+ ).join('')+'</div>':'<section class="gab-empty"><h3>Nenhum participante neste filtro</h3><p>Altere o filtro ou adicione pessoas ao evento.</p></section>')+
  '</div>';
 }
 async function openPersonForm(eventId,personId){
@@ -312,6 +342,9 @@ document.addEventListener('change',e=>{
  form.elements.namedItem('organization').value=a.org||'';
 });
 document.addEventListener('click',e=>{
+ const gf=e.target.closest('[data-guest-filter]');if(gf){guestFilter=gf.dataset.guestFilter;B().rr();return;}
+ const gm=e.target.closest('[data-guest-mail]');if(gm){guestMail(gm.dataset.guestMail,gm);return;}
+ if(e.target.closest('[data-guest-copy]')){const box=$('#guest-mail-text');if(box&&navigator.clipboard?.writeText)navigator.clipboard.writeText(box.value).then(()=>B().toast('Lista copiada')).catch(()=>{box.select();B().toast('Use Ctrl+C para copiar');});else box?.select();return;}
  const x=e.target.closest('[data-gab-refresh]');if(x){data.delete(x.dataset.gabRefresh);ensure(x.dataset.gabRefresh,true).catch(err=>B().toast(err.message));refreshView(x.dataset.gabRefresh);return;}
  const fil=e.target.closest('[data-gab-only-pending]');if(fil){onlyPending=!onlyPending;B().rr();return;}
  const jump=e.target.closest('[data-gab-jump]');if(jump){B().S.tb=jump.dataset.gabJump;B().rr();return;}
