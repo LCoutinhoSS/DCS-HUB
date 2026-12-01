@@ -102,11 +102,25 @@ function tile(code,n){
  '<span class="agenda-control-tile-icon" aria-hidden="true">'+esc(conf.icon)+'</span>'+
  '<strong>'+n+'</strong><span>'+esc(conf.title)+'</span><small>'+esc(conf.sub)+'</small></button>';
 }
+function operationalRows(events,tasks){
+ const active=(events||[]).filter(e=>!['Cancelado','Concluído'].includes(e.st));
+ const overdue=(tasks||[]).filter(t=>!t.done&&!['Cancelado','Concluído'].includes(t.s)&&window.DCS_TASKS?.isOverdue(t));
+ return [
+ {label:'Tarefas atrasadas',items:overdue.map(t=>({title:t.t,detail:t.w||'Sem responsável'})),route:'tarefas'},
+ {label:'Checklists pendentes',items:active.flatMap(e=>(e.chk||[]).filter(c=>!c.d&&c.applicable!==false).map(c=>({title:e.t+' — '+c.x,detail:c.assignee_label||'Sem responsável',id:e.id}))),route:'eventos'},
+ {label:'Aguardando confirmação',items:active.filter(e=>['Pendente','Aguardando aprovação'].includes(e.st)).map(e=>({title:e.t,detail:e.loc||'Local a definir',id:e.id})),route:'eventos'},
+ {label:'Pendências no Outlook',items:(events||[]).filter(e=>['unrecorded','outdated','cancelled'].includes(classify(e))).map(e=>({title:e.t,detail:config[classify(e)].title})),route:'controle-agenda'}
+ ];
+}
+function operationalMarkup(){
+ const groups=operationalRows(B()?.E,B()?.T);
+ return '<section class="card" style="padding:16px;margin:12px 0"><h2 style="margin:0 0 6px">Central de pendências operacionais</h2><p class="mu">Acompanhe os registros disponíveis no HUB. O Outlook permanece manual.</p><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px">'+groups.map(g=>'<section class="card" style="padding:12px;min-width:0"><h3 style="margin:0 0 8px">'+esc(g.label)+' · '+g.items.length+'</h3>'+g.items.slice(0,3).map(x=>'<div style="margin:8px 0;overflow-wrap:anywhere">'+(x.id?'<button type="button" class="btn" data-wk="'+esc(x.id)+'" style="white-space:normal;text-align:left">'+esc(x.title)+'</button>':'<strong>'+esc(x.title)+'</strong>')+'<small class="mu" style="display:block">'+esc(x.detail)+'</small></div>').join('')+(g.items.length?'':'<p class="mu">Nenhuma pendência identificada.</p>')+'<button class="btn" type="button" data-go="'+g.route+'">Consultar todos</button></section>').join('')+'</div></section>';
+}
 function renderPulse(selector){
  const host=document.querySelector(selector);if(!host)return;
  if(!initialized)queueMicrotask(()=>ensure());
  const cnt=summarize(B()?.E||[]),ready=manual()?.hasLoaded?.()||!live();
- host.innerHTML='<section class="agenda-pulse"><div><span class="hub-kicker">Agenda da equipe · Controle manual</span>'+
+ host.innerHTML=operationalMarkup()+'<section class="agenda-pulse"><div><span class="hub-kicker">Agenda da equipe · Controle manual</span>'+
  '<h2>'+(!ready?'Consultando pendências…':cnt.attention+' ponto(s) de atenção')+'</h2>'+
  '<p>Eventos sem registro, alterações e cancelamentos que exigem conferência no Outlook.</p></div>'+
  '<div class="agenda-pulse-summary"><span><strong>'+cnt.unrecorded+'</strong> sem registro</span>'+
