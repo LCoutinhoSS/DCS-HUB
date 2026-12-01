@@ -191,9 +191,9 @@ function refreshReport(){
 }
 function exportReport(){
  if(reportFrom&&reportTo&&reportFrom>reportTo)return;
- const quote=v=>{let x=String(v??'');if(typeof v==='string'&&/^[\\s]*[=+@-]|^[\\t\\r]/.test(x))x="'"+x;return '"'+x.replace(/"/g,'""')+'"';};
- const lines=[['Indicador','Grupo','Total','Concluídos'],...reportRows().rows].map(row=>row.map(quote).join(';')).join('\\r\\n');
- const url=URL.createObjectURL(new Blob(['\\uFEFF',lines],{type:'text/csv;charset=utf-8'}));
+ const quote=v=>{let x=String(v??'');if(typeof v==='string'&&/^[\s]*[=+@-]|^[\t\r]/.test(x))x="'"+x;return '"'+x.replace(/"/g,'""')+'"';};
+ const lines=[['Indicador','Grupo','Total','Concluídos'],...reportRows().rows].map(row=>row.map(quote).join(';')).join('\r\n');
+ const url=URL.createObjectURL(new Blob(['\uFEFF',lines],{type:'text/csv;charset=utf-8'}));
  const a=document.createElement('a');a.href=url;a.download='dcs-hub-relatorio-'+(reportFrom||'inicio')+'_'+(reportTo||'fim')+'.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 function renderPulse(selector){
