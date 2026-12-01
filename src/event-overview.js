@@ -51,7 +51,7 @@ function details(ev){
  const open=relevant.filter(q=>!['confirmed','not_applicable'].includes(byStatus(answers,q.key)?.status));
  const decided=relevant.filter(q=>byStatus(answers,q.key)?.status==='confirmed'&&compact(byStatus(answers,q.key)?.answer));
  const alltasks=(B()?.T||[]).filter(t=>t.eid===ev.id&&t.s!=='Cancelado');
- const pendingTasks=alltasks.filter(t=>t.s!=='Concluído');
+ const pendingTasks=alltasks.filter(t=>!t.done&&t.s!=='Concluído');
  const overdue=pendingTasks.filter(t=>window.DCS_TASKS?.isOverdue(t));
  const meeting=(window.DCS_MEETINGS?.eventMeetings?.(ev.id)||[]).find(validMeeting);
  const checks=(ev.chk||[]).filter(x=>x.applicable!==false);
@@ -60,7 +60,8 @@ function details(ev){
 }
 function header(ev,s){
  const type=window.DCS_CHECKLISTS?.find?.(ev.kind)?.[1]||'Atividade institucional';
- const date=ev.d instanceof Date?fmt(ev.d,{dateStyle:'full',timeStyle:'short'}):fmt(ev.d);
+ const date=fmt(ev.d,{dateStyle:'full',timeStyle:'short',timeZone:'America/Sao_Paulo'});
+ const progress=s.checks.length?Math.round(100*s.checksDone/s.checks.length):null;
  const result='<div class="sum-metric"><b>'+s.confirmed+'</b><small>Definições confirmadas</small></div>'+
  '<div class="sum-metric'+(s.unresolved?' sum-metric-alert':'')+'"><b>'+s.unresolved+'</b><small>Informações a definir</small></div>'+
  '<div class="sum-metric"><b>'+s.people.filter(p=>p.invitation_status==='confirmed').length+'</b><small>Presenças confirmadas</small></div>'+
@@ -71,11 +72,13 @@ function header(ev,s){
  '<div class="hub-actions"><button class="btn" data-sum-refresh="'+esc(ev.id)+'">Atualizar</button>'+
  '<button class="btn" data-sum-copy="'+esc(ev.id)+'">Copiar resumo</button></div></div>'+
  '<div class="sum-facts">'+
+ '<div><small>Situação do evento</small><strong>'+esc(ev.st||'Não informado')+'</strong></div>'+
  '<div><small>Solicitante</small><strong>'+esc(ev.requester_name||'Não informado')+'</strong></div>'+
  '<div><small>Data e hora</small><strong>'+esc(date)+'</strong></div>'+
  '<div><small>Local informado</small><strong>'+esc(ev.loc||'A definir')+'</strong><small>Cadastro não equivale à reserva</small></div>'+
- '<div><small>Responsável / equipe</small><strong>'+esc((ev.who||[]).join(', ')||ev.team||'A definir')+'</strong></div>'+
- '</div><div class="sum-metrics">'+result+'</div></div>';
+ '<div><small>Responsável / equipe</small><strong>'+esc((ev.who||[]).join(', ')||'A definir')+'</strong><small>'+esc(ev.team||'Equipe não informada')+'</small></div>'+
+ '<div><small>Término previsto</small><strong>'+esc(ev.de?fmt(ev.de,{dateStyle:'short',timeStyle:'short',timeZone:'America/Sao_Paulo'}):'A definir')+'</strong></div>'+
+ '</div><div class="sum-metrics">'+result+'</div><div style="margin-top:14px"><strong>Preparação do checklist: '+(progress===null?'Sem itens aplicáveis':progress+'%')+'</strong>'+(progress===null?'':'<progress style="width:100%;height:12px;display:block;margin-top:6px" max="100" value="'+progress+'" aria-label="Preparação do checklist"></progress>')+'<p class="mu">O percentual mede apenas a execução do checklist, não a prontidão integral do evento.</p></div><div class="hub-actions">'+button('gabinete','Ficha do gabinete')+button('participantes','Pessoas e mesa')+button('chk','Checklist')+button('materiais','Documentos')+'</div></div>';
 }
 function resolvedCard(q,a){
  return '<article class="sum-answer"><span class="sum-done-marker">✓</span><div><b>'+esc(q.title)+'</b><p>'+esc(a.answer)+'</p>'+
@@ -127,20 +130,24 @@ function tasksSection(s){
  '<p class="sum-subtle">'+s.pendingTasks.length+' tarefas pendentes · '+s.overdue.length+' atrasadas · '+s.checksDone+'/'+s.checks.length+' etapas concluídas.</p>',
  button('chk','Checklist de execução'));
 }
-function materialsSection(){
- const body='<div class="sum-material-list">'+templates.map(([name,desc,tab])=>
- '<div class="sum-material"><div><strong>'+esc(name)+'</strong><small>'+esc(desc)+'</small></div>'+button(tab,tab==='materiais'?'Preparar Word':'Consultar dados')+'</div>').join('')+'</div>'+
+function materialsSection(ev){
+ const mod=window.DCS_MATERIALS;
+ const records=materialCache.get(ev);
+ const labels=['roteiro','resumo_reuniao','nominata','prismas'];
+ const body='<div class="sum-material-list">'+templates.map(([name,desc,tab],i)=>
+ '<div class="sum-material"><div><strong>'+esc(name)+'</strong><small>'+esc(desc)+'</small><small>'+esc(records?.error?'Consulta indisponível':Array.isArray(records)?mod.status(records.find(r=>r.kind===labels[i])||null,ev).text:'Status ainda não consultado')+'</small></div>'+button(tab,'Abrir materiais')+'</div>').join('')+'</div>'+
  '<p class="sum-subtle">Os arquivos-modelo fornecidos são referências, não cópias publicadas no HUB. Roteiro, Resumo, Nominata e Prismas podem ser preparados na aba Materiais. A ordem da mesa deve ser definida e revisada pelo Cerimonial.</p>';
- return section('Materiais de trabalho',body);
+ return section('Materiais de trabalho',body,'<button class="btn" type="button" data-sum-materials="'+esc(ev.id)+'">Consultar situação</button>');
 }
+const materialCache=new WeakMap();
 function render(ev){
  const s=details(ev);
  if(s.loading)return '<section class="sum-loading">Preparando visão rápida com as respostas compartilhadas…</section>';
  if(s.error)return '<section class="sum-loading">Não foi possível consultar a ficha: '+esc(s.error)+
  ' <button class="btn" data-sum-refresh="'+esc(ev.id)+'">Tentar novamente</button></section>';
  return '<div class="sum-shell">'+(window.DCS_BACKEND?.enabled?'':'<div class="sum-demo-note">Prévia demonstrativa · informações fictícias</div>')+
- header(ev,s)+'<div class="sum-grid"><div class="sum-main">'+answersSection(ev,s)+pendingSection(s)+meetingSection(s)+'</div>'+
- '<div class="sum-aside">'+peopleSection(s)+tasksSection(s)+materialsSection()+'</div></div></div>';
+ header(ev,s)+'<div class="sum-grid"><div class="sum-main">'+pendingSection(s)+answersSection(ev,s)+meetingSection(s)+'</div>'+
+ '<div class="sum-aside">'+tasksSection(s)+peopleSection(s)+materialsSection(ev)+'</div></div></div>';
 }
 function summaryText(ev){
  const s=details(ev);
@@ -166,6 +173,8 @@ function summaryText(ev){
  return lines.join('\n');
 }
 document.addEventListener('click',e=>{
+ const materials=e.target.closest('[data-sum-materials]');
+ if(materials){const id=materials.dataset.sumMaterials,ev=B()?.E?.find(x=>x.id===id);if(!ev)return;materials.disabled=true;Promise.resolve().then(()=>window.DCS_MATERIALS.load(id,true)).then(rows=>materialCache.set(ev,rows)).catch(()=>materialCache.set(ev,{error:true})).finally(()=>{if(B()?.S?.route==='eventos'&&B()?.S?.ev===id&&B()?.S?.tb==='geral')B().rr();});return;}
  const tab=e.target.closest('[data-sum-tab]');
  if(tab){B().S.tb=tab.dataset.sumTab;B().rr();return;}
  const refresh=e.target.closest('[data-sum-refresh]');
