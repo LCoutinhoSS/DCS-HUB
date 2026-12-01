@@ -90,6 +90,42 @@ async function save(form){
  else items.push({id:'novo-'+Date.now(),...data,created_at:new Date().toISOString()});
  window.DCS_BRIDGE.closeOv();paint();window.DCS_BRIDGE.toast('Catálogo de espaços atualizado'+(real()?' no banco':' na demonstração'));
 }
+let occupancyVenue='',occupancyDay='';
+const dayISO=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+function interval(ev){
+ const start=Date.parse(ev.d),end=ev.de?Date.parse(ev.de):NaN;
+ return Number.isFinite(start)&&Number.isFinite(end)&&end>start?[start,end]:null;
+}
+function sameVenue(ev,venue){
+ return ev.venue_id?ev.venue_id===venue.id:String(ev.loc||'').trim().toLocaleLowerCase('pt-BR')===venue.name.trim().toLocaleLowerCase('pt-BR');
+}
+function conflicts(venueId,start,end,excludeId){
+ const venue=get(venueId),a=+new Date(start),b=+new Date(end);
+ if(!venue||!Number.isFinite(a)||!Number.isFinite(b)||b<=a)return [];
+ return (window.DCS_BRIDGE?.E||[]).filter(ev=>{
+  const range=interval(ev);
+  return ev.id!==excludeId&&ev.st!=='Cancelado'&&sameVenue(ev,venue)&&range&&range[0]<b&&range[1]>a;
+ }).sort((x,y)=>+new Date(x.d)-+new Date(y.d));
+}
+function occupancyMarkup(){
+ if(!occupancyDay)occupancyDay=dayISO();
+ return '<section class="card hub-panel" style="margin-bottom:16px"><h2>Calendário de ocupação</h2><p class="mu">Consulte os eventos visíveis no HUB. Ausência de registros não comprova disponibilidade oficial.</p><div class="hub-actions" style="flex-wrap:wrap"><label>Data<input class="fi" type="date" id="occupancy-day" value="'+esc(occupancyDay)+'"></label><label>Espaço<select class="fi" id="occupancy-venue"><option value="">Todos os espaços</option>'+list().map(v=>'<option value="'+esc(v.id)+'"'+(occupancyVenue===v.id?' selected':'')+'>'+esc(v.name)+'</option>').join('')+'</select></label></div><div id="occupancy-results" aria-live="polite"></div></section>';
+}
+function paintOccupancy(){
+ const host=$('#occupancy-results');if(!host)return;
+ const start=new Date(occupancyDay+'T00:00:00-03:00'),end=new Date(+start+86400000);
+ if(!Number.isFinite(+start)){host.textContent='Selecione uma data válida.';return;}
+ const venues=list().filter(v=>!occupancyVenue||v.id===occupancyVenue);
+ const fmt=d=>new Date(d).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',dateStyle:'short',timeStyle:'short'});
+ host.innerHTML=venues.map(v=>{
+  const rows=conflicts(v.id,start,end);
+  const incomplete=(window.DCS_BRIDGE?.E||[]).filter(ev=>ev.st!=='Cancelado'&&sameVenue(ev,v)&&!interval(ev));
+  const overlap=rows.some((ev,i)=>rows.slice(i+1).some(other=>interval(ev)[0]<interval(other)[1]&&interval(ev)[1]>interval(other)[0]));
+  return '<div class="venue-row" style="display:block"><b>'+esc(v.name)+'</b><p class="mu">'+rows.length+' atividade(s) registrada(s)'+(overlap?' · Possível conflito de horários':'')+'</p>'+
+  rows.map(ev=>'<div style="margin:8px 0"><button type="button" class="btn" data-wk="'+esc(ev.id)+'">'+esc(ev.t)+'</button><small style="display:block">'+esc(fmt(ev.d)+' — '+fmt(ev.de)+' · '+ev.st)+'</small></div>').join('')+
+  (incomplete.length?'<small>Há '+incomplete.length+' registro(s) neste espaço sem intervalo válido; não foi possível verificar sua ocupação.</small>':'')+'</div>';
+ }).join('')||'<p>Nenhum espaço encontrado.</p>';
+}
 function paint(){
  const root=$('#view');if(!root)return;
  const active=list().filter(x=>x.active).length;
@@ -97,6 +133,7 @@ function paint(){
  (!q||(x.name+' '+x.kind+' '+x.authority).toLocaleLowerCase('pt-BR').includes(q.toLocaleLowerCase('pt-BR'))));
  root.innerHTML='<div class="admin-shell"><section class="hub-hero"><div class="hub-head"><div><div class="hub-kicker">Patrimônio · Nomenclatura oficial</div><h1>Espaços da ALESP</h1><p>Um único catálogo para os eventos. Evite erros de digitação e mantenha nomes padronizados.</p></div>'+
  (isAdmin()?'<button class="btn pri" data-v-add>+ Adicionar espaço</button>':'')+'</div></section>'+
+ occupancyMarkup()+
  '<div class="hub-stats"><div class="card hub-stat"><small>Espaços cadastrados</small><b>'+list().length+'</b></div><div class="card hub-stat"><small>Ativos</small><b>'+active+'</b></div>'+
  '<div class="card hub-stat"><small>Inativos</small><b>'+(list().length-active)+'</b></div><div class="card hub-stat"><small>Gestão</small><b>'+(isAdmin()?'Admin':'Leitura')+'</b></div></div>'+
  '<section class="card hub-panel"><div class="hub-filters"><input class="hub-filter hub-query" type="search" id="venue-q" placeholder="Pesquisar espaço ou área…" value="'+esc(q)+'">'+
@@ -104,6 +141,7 @@ function paint(){
  '<div class="venue-list">'+matches.map(x=>'<div class="venue-row"><div><b>'+esc(x.name)+'</b><small>'+esc(x.kind)+' · '+esc(x.authority)+'</small></div><div class="hub-actions"><span class="hub-tag">'+(x.active?'Ativo':'Inativo')+'</span>'+
  (isAdmin()?'<button class="btn" data-v-edit="'+esc(x.id)+'">Gerenciar</button>':'')+'</div></div>').join('')+'</div>'+
  '<p class="hub-note">Nomes e competências iniciais consultados no portal institucional e no Ato da Mesa 24/2023. Verifique a disponibilidade e obtenha a autorização pelo fluxo próprio da ALESP. Fonte: <a href="https://www.al.sp.gov.br/repositorio/legislacao/ato.da.mesa/2023/ato.da.mesa-24-25.05.2023.html" target="_blank" rel="noopener noreferrer">Ato da Mesa nº 24/2023</a>.</p></section></div>';
+ paintOccupancy();
 }
 async function render(){
  $('#view').innerHTML='<section class="card p"><h2>Carregando espaços da ALESP…</h2></section>';
@@ -118,12 +156,12 @@ document.addEventListener('click',e=>{
  if(refresh){load(true).then(paint).catch(x=>window.DCS_BRIDGE.toast(x.message));}
 });
 document.addEventListener('input',e=>{if(e.target.id==='venue-q'){q=e.target.value;paint();$('#venue-q')?.focus();}});
-document.addEventListener('change',e=>{if(e.target.id==='venue-filter'){filter=e.target.value;paint();}});
+document.addEventListener('change',e=>{if(e.target.id==='occupancy-day'){occupancyDay=e.target.value;paintOccupancy();}if(e.target.id==='occupancy-venue'){occupancyVenue=e.target.value;paintOccupancy();}if(e.target.id==='venue-filter'){filter=e.target.value;paint();}});
 document.addEventListener('submit',e=>{
  if(e.target.id!=='venue-form')return;
  e.preventDefault();
  const button=e.target.querySelector('[type=submit]');button.disabled=true;
  save(e.target).catch(x=>window.DCS_BRIDGE.toast('Erro: '+x.message)).finally(()=>{button.disabled=false;});
 });
-window.DCS_VENUES={seed,load,list,get,fromName,options,selectMarkup,render,reset};
+window.DCS_VENUES={seed,load,list,get,fromName,options,selectMarkup,render,reset,conflicts};
 })();
