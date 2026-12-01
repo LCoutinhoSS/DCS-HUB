@@ -41,6 +41,7 @@ export function toUiEvent(row,checklist,history,labelFor) {
     kind:row.event_kind||null,requester_id:row.requester_id||null,requester_name:row.requester_name_snapshot||'',team:row.team||'DCS',briefing:row.briefing||{},
     chk:checklist.filter(c=>c.event_id===row.id).sort((a,b)=>a.position-b.position)
       .map(c=>({id:c.id,x:c.label,d:c.completed,section:c.phase||'Etapas',applicable:c.applicable!==false,assignee_label:labelFor(c.assignee_id),team:c.team||'DCS',due_at:c.due_at||null,priority:c.priority||'medium'})),
+    audit:history.filter(h=>h.event_id===row.id).map(h=>({id:h.id,action:h.action,description:describeHistory(h),at:h.created_at,actor:h.actor_id?labelFor(h.actor_id):null})),
     hist:history.filter(h=>h.event_id===row.id)
       .sort((a,b)=>new Date(b.created_at)-new Date(a.created_at)).map(describeHistory)
   };
