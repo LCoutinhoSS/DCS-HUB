@@ -226,7 +226,28 @@ function openPal(){ov(`<div class="bk" data-close></div><div class="card pal" ro
 function palr(q){const all=[...NAV.map(n=>({t:n[1],k:'Página',i:n[2],go:n[0]})),{t:'Nova atividade',k:'Ação',i:'plus',nw:1},...E.map(e=>({t:e.t,k:'Evento',i:'cal',ev:e.id})),...T.map(t=>({t:t.t,k:'Tarefa',i:'check',go:'tarefas'}))];pr=all.filter(x=>nm(x.t).includes(nm(q))).slice(0,8);pi=0;palp()}
 function palp(){$('#pl').innerHTML=pr.length?pr.map((x,i)=>`<button class="pi${i===pi?' on':''}" role="option" aria-selected="${i===pi}" data-pi="${i}">${ic(x.i)}<span>${esc(x.t)}</span><em>${x.k}</em></button>`).join(''):'<p class="mu" style="padding:22px;text-align:center">Nada encontrado. Tente outro termo.</p>'}
 function palgo(i){const x=pr[i];if(!x)return;closeOv();if(x.go)location.hash=x.go;else if(x.nw)openNew();else openEv(x.ev)}
-function openNotif(){ov(`<div class="bk" style="background:none;backdrop-filter:none" data-close></div><div class="card dd" role="dialog" aria-label="Notificações"><div class="hd" style="padding:4px 8px 6px;align-items:center"><h2>Notificações</h2><button class="btn" style="height:30px" data-readall>Marcar como lidas</button></div>${N.map(n=>`<div class="fd" style="padding:8px"><i style="background:${n.u?'var(--acc)':'var(--bd)'}"></i><span>${esc(n.t)}<br><small class="mu">${esc(n.w)}</small></span>${n.task_id?`<button class="btn" style="height:28px;margin-left:auto" data-notif-task="${esc(n.task_id)}">Ver tarefa</button>`:''}</div>`).join('')}</div>`)}
+let noticeFilter='all';
+function notificationAlerts(){
+ const real=!!window.DCS_BACKEND?.enabled;
+ const me=real?window.DCS_BACKEND.currentUserId():null;
+ const mine=t=>real?!!me&&t.assigneeId===me:t.w==='Você'||!!window.DCS_DEMO_NOTIFY?.isMine(t.w);
+ const alerts=T.filter(t=>mine(t)&&!t.done&&!['Concluído','Cancelado'].includes(ts(t))).flatMap(t=>{
+  const overdue=window.DCS_TASKS?.isOverdue(t),soon=window.DCS_TASKS?.isDueSoon(t);
+  if(!overdue&&!soon)return [];
+  return [{title:t.t,detail:(overdue?'Prazo vencido':'Vence hoje ou amanhã')+' · '+(t.due||'Sem prazo'),task:t.id}];
+ });
+ if(['Administrador','Gestor'].includes(S.role)){
+  for(const ev of E.filter(x=>['Pendente','Aguardando aprovação'].includes(x.st)))alerts.push({title:ev.t,detail:'Aguardando confirmação do gestor',event:ev.id});
+ }
+ return alerts;
+}
+function openNotif(){
+ const unread=N.filter(n=>n.u).length,alerts=notificationAlerts();
+ const filtered=N.filter(n=>noticeFilter!=='unread'||n.u);
+ const received=noticeFilter==='alerts'?'':filtered.map(n=>'<div class="fd" style="padding:9px"><i style="background:'+(n.u?'var(--acc)':'var(--bd)')+'"></i><span style="min-width:0;overflow-wrap:anywhere">'+esc(n.t)+'<br><small class="mu">'+esc(n.w)+(n.u?' · Não lida':'')+'</small></span>'+(n.task_id?'<button class="btn" type="button" data-notif-task="'+esc(n.task_id)+'">Ver tarefa</button>':'')+'</div>').join('')||'<p class="mu" style="padding:8px">Nenhuma notificação neste filtro.</p>';
+ const calculated=noticeFilter==='unread'?'':'<h3 style="padding:8px 8px 0">Alertas de trabalho · '+alerts.length+'</h3><p class="mu" style="padding:0 8px">Calculados com os dados atuais do HUB. Não são mensagens recebidas.</p>'+(alerts.length?alerts.map(a=>'<div class="fd" style="padding:9px"><span style="min-width:0;overflow-wrap:anywhere"><b>'+esc(a.title)+'</b><br><small class="mu">'+esc(a.detail)+'</small></span>'+(a.task?'<button class="btn" type="button" data-notif-task="'+esc(a.task)+'">Abrir</button>':'<button class="btn" type="button" data-wk="'+esc(a.event)+'">Abrir</button>')+'</div>').join(''):'<p class="mu" style="padding:8px">Nenhum alerta identificado.</p>');
+ ov('<div class="bk" style="background:none;backdrop-filter:none" data-close></div><div class="card dd" role="dialog" aria-label="Central de notificações" style="width:min(480px,calc(100vw - 24px));max-height:75vh;overflow:auto"><div class="hd" style="padding:4px 8px 6px;align-items:center;flex-wrap:wrap"><h2>Notificações</h2><button class="btn" type="button" data-close>Fechar</button></div><p class="mu" style="padding:0 8px">'+unread+' não lida(s) · '+alerts.length+' alerta(s) de trabalho</p><div style="display:flex;flex-wrap:wrap;gap:6px;padding:8px">'+[['all','Todas'],['unread','Não lidas'],['alerts','Alertas']].map(([key,label])=>'<button type="button" class="btn'+(noticeFilter===key?' pri':'')+'" data-notice-filter="'+key+'" aria-pressed="'+(noticeFilter===key)+'">'+label+'</button>').join('')+'</div>'+(noticeFilter==='alerts'?'':'<div style="padding:8px"><button class="btn" type="button" data-readall>Marcar mensagens como lidas</button></div><h3 style="padding:0 8px">Mensagens recebidas</h3>'+received)+calculated+'<p class="mu" style="padding:8px">Notificações internas. Não enviam e-mails ou avisos pelo Outlook.</p></div>');
+}
 function theme(t){document.documentElement.dataset.theme=t;try{localStorage.setItem('dcs-theme',t)}catch(e){}$('#th').innerHTML=ic(t==='dark'?'sun':'moon')}
 document.addEventListener('click',e=>{const g=k=>e.target.closest('['+k+']');let x;
  if(x=g('data-go'))location.hash=x.dataset.go;
@@ -242,6 +263,7 @@ document.addEventListener('click',e=>{const g=k=>e.target.closest('['+k+']');let
  else if(x=g('data-st')){if(!can())return;if(window.DCS_BACKEND?.enabled){const[i,s]=x.dataset.st.split(':');DCS_BACKEND.run(()=>DCS_BACKEND.changeEventStatus(i,s));return;}const[i,s]=x.dataset.st.split(':'),ev=E.find(y=>y.id===i);ev.st=s;ev.hist.unshift('Status alterado para “'+s+'” por Servidor Demo, agora');act(ev.t+' — '+s.toLowerCase());closeOv();toast('Atividade '+(s==='Concluído'?'concluída':'cancelada'));refresh()}
  else if(g('data-task-mine')){S.tw=S.tw==='my'?'all':'my';S.focusTask=null;rr()}
  else if(g('data-task-overdue')){S.onlyOverdue=!S.onlyOverdue;rr()}
+ else if(x=g('data-notice-filter')){if(['all','unread','alerts'].includes(x.dataset.noticeFilter)){noticeFilter=x.dataset.noticeFilter;openNotif()}}
  else if(x=g('data-notif-task')){
   S.tw='all';S.tg='all';S.focusTask=x.dataset.notifTask;closeOv();
   if(S.route==='tarefas')rr();else location.hash='tarefas';
