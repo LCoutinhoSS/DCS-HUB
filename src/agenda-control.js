@@ -196,11 +196,31 @@ function exportReport(){
  const url=URL.createObjectURL(new Blob(['\uFEFF',lines],{type:'text/csv;charset=utf-8'}));
  const a=document.createElement('a');a.href=url;a.download='dcs-hub-relatorio-'+(reportFrom||'inicio')+'_'+(reportTo||'fim')+'.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
+let auditOpen=false,auditQuery='';
+function auditRows(){
+ return (B()?.E||[]).flatMap(ev=>Array.isArray(ev.audit)?ev.audit.map(h=>({...h,event:ev.t,eventId:ev.id})):
+ (ev.hist||[]).map(description=>({description,event:ev.t,eventId:ev.id,at:null,actor:null})))
+ .filter(h=>norm([h.event,h.description,h.actor].join(' ')).includes(norm(auditQuery)))
+ .sort((a,b)=>(Date.parse(b.at)||0)-(Date.parse(a.at)||0));
+}
+function auditBody(){
+ const rows=auditRows();
+ return '<p class="mu">'+rows.length+' registro(s) no filtro. Exibindo até 100.</p>'+
+ '<div style="overflow-x:auto"><table style="width:100%;text-align:left;border-collapse:collapse"><thead><tr><th>Data e hora</th><th>Evento</th><th>Ação</th><th>Responsável</th></tr></thead><tbody>'+
+ rows.slice(0,100).map(h=>'<tr>'+[h.at?new Date(h.at).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}):'Não registrada',h.event,h.description,h.actor||'Não identificado'].map(v=>'<td style="padding:8px;border-bottom:1px solid #d1d5db">'+esc(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'+
+ (!rows.length?'<p class="mu">Nenhum registro disponível neste filtro.</p>':'');
+}
+function auditMarkup(){
+ return '<details class="card" data-audit-panel style="padding:16px;margin:12px 0"'+(auditOpen?' open':'')+'><summary style="cursor:pointer;font-weight:600;font-size:18px">Histórico de atividades</summary>'+
+ '<p class="mu">'+(live()?'Histórico operacional disponível ao usuário: até os 500 registros mais recentes consultados pelo HUB. Não é uma auditoria completa de todas as operações.':'Demonstração: registros fictícios sem autoria ou horário verificável.')+'</p>'+
+ '<label>Buscar evento, ação ou responsável<input class="fi" type="search" data-audit-search value="'+esc(auditQuery)+'"></label><div data-audit-body aria-live="polite">'+(auditOpen?auditBody():'')+'</div></details>';
+}
+function refreshAudit(){const el=document.querySelector('[data-audit-body]');if(el)el.innerHTML=auditBody();}
 function renderPulse(selector){
  const host=document.querySelector(selector);if(!host)return;
  if(!initialized)queueMicrotask(()=>ensure());
  const cnt=summarize(B()?.E||[]),ready=manual()?.hasLoaded?.()||!live();
- host.innerHTML=operationalMarkup()+reportMarkup()+'<section class="card" style="padding:16px;margin:12px 0"><h2>Documentos e aprovações</h2><div data-document-summary aria-live="polite">Consultando documentos…</div></section><section class="agenda-pulse"><div><span class="hub-kicker">Agenda da equipe · Controle manual</span>'+
+ host.innerHTML=operationalMarkup()+reportMarkup()+auditMarkup()+'<section class="card" style="padding:16px;margin:12px 0"><h2>Documentos e aprovações</h2><div data-document-summary aria-live="polite">Consultando documentos…</div></section><section class="agenda-pulse"><div><span class="hub-kicker">Agenda da equipe · Controle manual</span>'+
  '<h2>'+(!ready?'Consultando pendências…':cnt.attention+' ponto(s) de atenção')+'</h2>'+
  '<p>Eventos sem registro, alterações e cancelamentos que exigem conferência no Outlook.</p></div>'+
  '<div class="agenda-pulse-summary"><span><strong>'+cnt.unrecorded+'</strong> sem registro</span>'+
@@ -293,6 +313,7 @@ document.addEventListener('click',e=>{
  }
 });
 document.addEventListener('toggle',e=>{
+ if(e.target.matches?.('[data-audit-panel]')){auditOpen=e.target.open;if(auditOpen)refreshAudit();}
  if(e.target.matches?.('[data-report-panel]')){reportOpen=e.target.open;if(reportOpen)refreshReport();}
 },true);
 document.addEventListener('change',e=>{
@@ -300,6 +321,7 @@ document.addEventListener('change',e=>{
  if(e.target.matches?.('[data-report-to]')){reportTo=e.target.value;refreshReport();}
 });
 document.addEventListener('input',e=>{
+ if(e.target.matches?.('[data-audit-search]')){auditQuery=e.target.value;refreshAudit();}
  if(e.target.matches?.('[data-control-search]')){
   query=e.target.value;
   drawRows();
