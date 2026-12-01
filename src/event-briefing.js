@@ -193,6 +193,36 @@ function renderBriefing(ev){
  }).join('')+'</div>';
 }
 let guestFilter='all';
+function invitationDraft(ev,kind){
+ const date=new Date(ev.d);
+ const valid=!!ev.d&&Number.isFinite(date.getTime());
+ const format=opts=>valid?new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',...opts}).format(date):'A confirmar';
+ const title=String(ev.t||'Evento institucional');
+ const facts=['Evento: '+title,'Data: '+format({day:'2-digit',month:'2-digit',year:'numeric'}),'Horário: '+format({hour:'2-digit',minute:'2-digit'}),'Local: '+(ev.loc||'A confirmar')];
+ if(ev.requester_name)facts.push('Solicitante: '+ev.requester_name);
+ const messages={
+ convite:['Convite — '+title,'Temos a satisfação de convidá-lo(a) para participar do evento abaixo:','Contamos com sua presença.'],
+ confirmacao:['Confirmação de presença — '+title,'Solicitamos, por gentileza, a confirmação de sua presença no evento abaixo:','Em caso de representação, solicitamos a indicação do nome e cargo do representante.'],
+ lembrete:['Lembrete — '+title,'Reiteramos as informações referentes ao evento abaixo:','Agradecemos a atenção.']
+ };
+ const [subject,intro,closing]=messages[kind]||messages.convite;
+ return {subject,body:['Prezados(as),','',intro,'',...facts,'',closing,'','Atenciosamente,','Cerimonial – Assembleia Legislativa do Estado de São Paulo'].join('\n')};
+}
+function invitationPanel(ev){
+ if(!editable(ev))return '';
+ return '<section class="gab-protocol-panel"><h3>Convites institucionais</h3><p class="gab-hint">Prepare uma minuta editável com os dados do evento. Revise antes de copiar para o Outlook.</p>'+
+ (ev.st!=='Confirmado'?'<p class="hub-note">O evento não consta como confirmado. Utilize apenas como minuta de trabalho; confira a autorização e o espaço antes de enviar.</p>':'<p class="gab-hint">A confirmação no HUB não substitui a autorização de uso do espaço.</p>')+
+ '<label>Modelo<select class="fi" id="invitation-kind"><option value="convite">Convite institucional</option><option value="confirmacao">Solicitação de confirmação de presença</option><option value="lembrete">Lembrete do evento</option></select></label>'+
+ '<button type="button" class="btn" data-invitation-generate="'+esc(ev.id)+'">Gerar minuta</button><div id="invitation-result" aria-live="polite"></div>'+
+ '<p class="gab-hint">Utilize o gerador de mailing acima para obter os destinatários. Nenhuma mensagem é enviada pelo HUB.</p></section>';
+}
+function fillInvitation(ev){
+ const host=$('#invitation-result'),kind=$('#invitation-kind')?.value;if(!host||!ev||!editable(ev))return;
+ if(host.querySelector('textarea')&&!window.confirm('Substituir a minuta em edição?'))return;
+ const draft=invitationDraft(ev,kind);
+ host.innerHTML='<label>Assunto<input class="fi" id="invitation-subject" value="'+esc(draft.subject)+'"></label><button type="button" class="btn" data-invitation-copy="subject">Copiar assunto</button>'+
+ '<label>Mensagem<textarea class="fi" id="invitation-body" rows="13">'+esc(draft.body)+'</textarea></label><button type="button" class="btn pri" data-invitation-copy="body">Copiar mensagem</button><p class="gab-hint">Minuta temporária: copie antes de sair da aba ou alterar os filtros.</p>';
+}
 function guestMailPanel(ev,people){
  const counts=Object.entries(presenceLabel).map(([key,label])=>'<button type="button" class="btn'+(guestFilter===key?' pri':'')+'" data-guest-filter="'+esc(key)+'" aria-pressed="'+(guestFilter===key)+'">'+esc(label)+' · '+people.filter(p=>p.invitation_status===key).length+'</button>').join('');
  return '<section class="gab-protocol-panel"><h3>Controle de convidados</h3><p class="gab-hint">'+people.length+' participante(s) ativo(s). Filtre pela situação do convite.</p><div class="hub-actions" style="flex-wrap:wrap"><button type="button" class="btn'+(guestFilter==='all'?' pri':'')+'" data-guest-filter="all" aria-pressed="'+(guestFilter==='all')+'">Todos</button>'+counts+'</div>'+
@@ -247,7 +277,7 @@ function renderParticipants(ev){
  '<div class="hub-actions"><button class="btn" data-gab-refresh="'+esc(ev.id)+'">Atualizar dados</button>'+
  (editable(ev)?'<button class="btn pri" data-person-add="'+esc(ev.id)+'">+ Adicionar pessoa</button>':'')+'</div></div>'+
  '<div class="hub-note">O <b>Diretório de autoridades</b> serve para consultar ou vincular registros conhecidos. Aqui é onde você informa quem ocupará a mesa, falará, será homenageado ou participará da comitiva. A situação de presença é registrada individualmente.</div>'+
- guestMailPanel(ev,people)+orderHtml+'<div class="gab-participant-summary">'+(counters.length?counters.map(x=>'<span>'+esc(x[1])+': <b>'+x[2]+'</b></span>').join(''):'<span>Ainda não há participantes cadastrados.</span>')+'</div>'+
+ guestMailPanel(ev,people)+invitationPanel(ev)+orderHtml+'<div class="gab-participant-summary">'+(counters.length?counters.map(x=>'<span>'+esc(x[1])+': <b>'+x[2]+'</b></span>').join(''):'<span>Ainda não há participantes cadastrados.</span>')+'</div>'+
  (people.filter(p=>guestFilter==='all'||p.invitation_status===guestFilter).length?'<div class="gab-people">'+people.filter(p=>guestFilter==='all'||p.invitation_status===guestFilter).map(p=>
   '<article class="gab-person"><div><span class="gab-status gab-status-'+esc(p.invitation_status)+'">'+esc(presenceLabel[p.invitation_status]||p.invitation_status)+'</span>'+
   '<h3>'+esc(p.full_name)+'</h3><p>'+esc([p.honorific,p.role_title,p.organization].filter(Boolean).join(' · ')||'Cargo a confirmar')+'</p>'+
@@ -342,6 +372,8 @@ document.addEventListener('change',e=>{
  form.elements.namedItem('organization').value=a.org||'';
 });
 document.addEventListener('click',e=>{
+ const ig=e.target.closest('[data-invitation-generate]');if(ig){fillInvitation(B()?.E?.find(x=>x.id===ig.dataset.invitationGenerate));return;}
+ const ic=e.target.closest('[data-invitation-copy]');if(ic){const field=$('#invitation-'+ic.dataset.invitationCopy);if(!field)return;if(navigator.clipboard?.writeText)navigator.clipboard.writeText(field.value).then(()=>B().toast('Texto copiado')).catch(()=>{field.select();B().toast('Use Ctrl+C para copiar');});else{field.select();B().toast('Use Ctrl+C para copiar');}return;}
  const gf=e.target.closest('[data-guest-filter]');if(gf){guestFilter=gf.dataset.guestFilter;B().rr();return;}
  const gm=e.target.closest('[data-guest-mail]');if(gm){guestMail(gm.dataset.guestMail,gm);return;}
  if(e.target.closest('[data-guest-copy]')){const box=$('#guest-mail-text');if(box&&navigator.clipboard?.writeText)navigator.clipboard.writeText(box.value).then(()=>B().toast('Lista copiada')).catch(()=>{box.select();B().toast('Use Ctrl+C para copiar');});else box?.select();return;}
