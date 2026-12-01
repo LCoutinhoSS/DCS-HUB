@@ -7,7 +7,7 @@ const kinds=()=>window.DCS_CHECKLISTS?.TYPES||[];
 const ck=()=>window.DCS_CHECKLISTS;
 const live=()=>!!window.DCS_BACKEND?.enabled;
 let step=0,busy=false,checklistFilter='pending';
-const steps=['Tipo e solicitante','Data, local e pauta','Tarefas por responsável','Conferência'];
+const steps=['Informações básicas','Data e local','Checklist','Revisão'];
 const pad=n=>String(n).padStart(2,'0');
 function isoDate(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
 function meetingFields(){
@@ -47,16 +47,16 @@ function createMarkup(date){
  const d=date instanceof Date?date:new Date(Date.now()+86400000);
  const ty=kinds(),defaultKind='sessao_solene';
  return '<div class="bk" data-close></div><div class="card flow-sheet" role="dialog" aria-modal="true" aria-label="Criar atividade" id="flow-sheet">'+
- '<div class="flow-top"><div><span class="hub-kicker">Nova atividade · Planejamento guiado</span><h2>Criar evento sem esquecer etapas</h2><p>Informe o solicitante, organize a reunião e atribua os itens do checklist.</p></div><button class="ib" data-close type="button" aria-label="Fechar">×</button></div>'+
+ '<div class="flow-top"><div><span class="hub-kicker">Nova atividade · Planejamento guiado</span><h2>Nova atividade</h2><p>Preencha os dados essenciais. Os detalhes e responsáveis podem ser complementados depois.</p></div><button class="ib" data-close type="button" aria-label="Fechar">×</button></div>'+
  '<div class="flow-progress">'+steps.map((s,i)=>'<button type="button" data-flow-step="'+i+'" class="flow-step'+(i===0?' active':'')+'"><span>'+(i+1)+'</span>'+esc(s)+'</button>').join('')+'</div>'+
  '<form id="event-wizard-form" class="flow-form">'+
  '<section class="flow-pane" data-pane="0"><div class="flow-section-title">01 / Informações essenciais</div>'+
- '<label>Tipo de evento<select class="fi" name="kind" id="flow-kind" required>'+ty.map(([id,label])=>'<option value="'+id+'">'+esc(label)+'</option>').join('')+'</select></label>'+
- '<label>Título claro e objetivo<input class="fi" name="t" maxlength="160" required placeholder="Ex.: Audiência pública sobre mobilidade no Alto Tietê"></label>'+
+ '<label>Tipo de evento *<select class="fi" name="kind" id="flow-kind" required>'+ty.map(([id,label])=>'<option value="'+id+'">'+esc(label)+'</option>').join('')+'</select></label>'+
+ '<label>Título do evento *<input class="fi" name="t" maxlength="160" required placeholder="Ex.: Audiência pública sobre mobilidade no Alto Tietê"></label>'+
  (window.DCS_REQUESTERS?.picker()||'<p>Carregando solicitantes…</p>')+
  '<div class="flow-grid"><label>Equipe organizadora<select class="fi" name="team">'+(window.DCS_TEAMS?.groupOptions('DCS')||'<option>DCS</option>')+'</select></label>'+
- '<label>Contato do gabinete/solicitante<input class="fi" name="contact" maxlength="180" placeholder="Contato de trabalho (sem dados sensíveis)"></label></div>'+
- '<label>Contexto do pedido<textarea class="fi" name="description" maxlength="2000" placeholder="O que foi solicitado? Quais são as condições já conhecidas?"></textarea></label>'+
+ '<label>Contato (opcional)<input class="fi" name="contact" maxlength="180" placeholder="Contato de trabalho (sem dados sensíveis)"></label></div>'+
+ '<label>Contexto do pedido (opcional)<textarea class="fi" name="description" maxlength="2000" placeholder="O que foi solicitado? Quais são as condições já conhecidas?"></textarea></label>'+
  '<div class="hub-note">Solicitante, responsável pelo planejamento e executor de tarefas são funções diferentes. O cadastro não constitui autorização de uso do espaço.</div></section>'+
  '<section class="flow-pane" data-pane="1" hidden><div class="flow-section-title">02 / Agenda e preparação</div>'+
  '<div class="flow-grid"><label>Data de início<input class="fi" name="d" type="date" required value="'+isoDate(d)+'"></label>'+
@@ -64,25 +64,26 @@ function createMarkup(date){
  '<label>Data de término<input class="fi" name="e" type="date" value="'+isoDate(d)+'"></label>'+
  '<label>Horário de término<input class="fi" name="end_h" type="time" value="11:00"></label></div>'+
  (window.DCS_VENUES?.selectMarkup()||'<p>Carregando espaços…</p>')+
- '<label>Público estimado<input class="fi" name="audience" type="number" min="0" max="100000" placeholder="Ex.: 120"></label>'+ 
+ '<label>Público estimado (opcional)<input class="fi" name="audience" type="number" min="0" max="100000" placeholder="Ex.: 120"></label>'+ 
  '<div class="hub-note">Quem ocupa a mesa ou participará do evento será registrado depois na aba <b>Pessoas e mesa</b>. As respostas do gabinete terão uma ficha própria.</div>'+ 
  meetingFields()+
- '<label>Observações operacionais<textarea class="fi" name="notes" maxlength="2000" placeholder="Acessibilidade, montagem, necessidades técnicas, providências…"></textarea></label></section>'+
+ '<label>Observações operacionais (opcional)<textarea class="fi" name="notes" maxlength="2000" placeholder="Acessibilidade, montagem, necessidades técnicas, providências…"></textarea></label></section>'+
  '<section class="flow-pane" data-pane="2" hidden><div class="flow-section-title">03 / Tarefas e responsáveis</div>'+
- '<p class="mu">O modelo da planilha foi convertido em etapas. Você decide quais se aplicam e pode indicar uma pessoa e um prazo para cada uma. Itens sem pessoa ficam na fila da equipe.</p>'+
+ '<p class="mu">O checklist já vem preenchido conforme o tipo de evento. Desmarque o que não se aplica. Atribuir pessoas e prazos agora é opcional.</p>'+
  '<div id="flow-task-list">'+checklistRows(defaultKind)+'</div>'+
  '<div class="hub-note">No banco real, o gestor confirma o evento antes de disparar as tarefas geradas e seus avisos. Tarefas manuais criadas na área do evento são atribuídas imediatamente.</div></section>'+
  '<section class="flow-pane" data-pane="3" hidden><div class="flow-section-title">04 / Conferir antes de salvar</div><div id="flow-review"></div>'+
  '<label class="flow-review-consent"><input type="checkbox" name="ack" required> Confirmo que estas informações são de homologação e que a reserva do espaço segue o procedimento institucional.</label></section>'+
- '<div class="flow-bottom"><button class="btn" type="button" data-flow-prev>Voltar</button><span class="flow-current">Etapa 1 de 4</span><button class="btn pri" type="button" data-flow-next>Continuar</button><button class="btn pri" type="submit" data-flow-save hidden>Criar evento e planejamento</button></div></form></div>';
+ '<div class="flow-bottom"><button class="btn" type="button" data-flow-prev>Voltar</button><span class="flow-current">Etapa 1 de 4</span><button class="btn" type="button" data-flow-skip hidden>Revisar sem atribuir agora</button><button class="btn pri" type="button" data-flow-next>Continuar</button><button class="btn pri" type="submit" data-flow-save hidden>Criar evento e planejamento</button></div></form></div>';
 }
 function showStep(next){
  step=Math.max(0,Math.min(3,next));
  document.querySelectorAll('#flow-sheet [data-pane]').forEach(x=>{x.hidden=Number(x.dataset.pane)!==step;});
- document.querySelectorAll('#flow-sheet [data-flow-step]').forEach(x=>{const n=Number(x.dataset.flowStep);x.classList.toggle('active',n===step);x.classList.toggle('done',n<step);});
+ document.querySelectorAll('#flow-sheet [data-flow-step]').forEach(x=>{const n=Number(x.dataset.flowStep);x.classList.toggle('active',n===step);x.classList.toggle('done',n<step);if(n===step)x.setAttribute('aria-current','step');else x.removeAttribute('aria-current');});
  $('[data-flow-prev]').hidden=step===0;
  $('[data-flow-next]').hidden=step===3;
  $('[data-flow-save]').hidden=step!==3;
+ $('[data-flow-skip]').hidden=step!==2;
  $('.flow-current').textContent='Etapa '+(step+1)+' de 4';
  if(step===3)review();
  const panel=$('#flow-sheet');panel.scrollTop=0;
@@ -98,7 +99,7 @@ function updateKind(){
 function validate(stepNumber){
  const frm=$('#event-wizard-form');
  if(stepNumber===0){
-  for(const name of ['kind','t','requester_id']){const field=frm.elements.namedItem(name);if(!field?.value){field?.focus();B().toast('Preencha tipo, título e solicitante');return false;}}
+  for(const name of ['kind','t','requester_id']){const field=frm.elements.namedItem(name);if(!String(field?.value||'').trim()){field?.focus();B().toast('Preencha tipo, título e solicitante');return false;}}
  }
  if(stepNumber===1){
   for(const name of ['d','h','e','end_h','venue_id']){
@@ -150,7 +151,7 @@ function review(){
    ['Atividade',data.title],['Tipo',ck().find(data.kind)[1]],['Solicitante',data.requester_name],
    ['Local',data.venue_name],['Início',data.start_date+' '+data.start_time],['Término',data.end_date+' '+data.end_time],
    ['Equipe',data.team],['Itens aplicáveis',app.length+' de '+data.tasks.length],
-   ['Tarefas atribuídas',people.length+' pessoa(s) definida(s)']
+   ['Itens com responsável',people.length+' de '+app.length],['Itens sem responsável',app.length-people.length]
   ].map(([k,v])=>'<div><small>'+esc(k)+'</small><strong>'+esc(v||'Não informado')+'</strong></div>').join('')+'</div>'+
   '<div class="hub-note">A criação deixa o evento PENDENTE. Após confirmação do gestor, o banco gera tarefas sem duplicar, com os responsáveis definidos. Essa confirmação não é reserva de espaço.</div>';
  }catch(e){box.textContent=e.message;}
@@ -291,6 +292,7 @@ document.addEventListener('click',e=>{
  const delegate=e.target.closest('[data-flow-delegate]');if(delegate){const [id,i]=delegate.dataset.flowDelegate.split(':');delegationModal(id,Number(i));return;}
  const meeting=e.target.closest('[data-flow-meeting-edit]');if(meeting){meetingModal(meeting.dataset.flowMeetingEdit);return;}
  if(!e.target.closest('#flow-sheet'))return;
+ if(e.target.closest('[data-flow-skip]')){showStep(3);return;}
  if(e.target.closest('[data-flow-next]')){if(validate(step))showStep(step+1);return;}
  if(e.target.closest('[data-flow-prev]')){showStep(step-1);return;}
  const nav=e.target.closest('[data-flow-step]');
@@ -310,7 +312,8 @@ document.addEventListener('submit',e=>{
  if(e.target.id==='flow-assign-form'){e.preventDefault();const btn=e.target.querySelector('[type=submit]');btn.disabled=true;submitDelegation(e.target).catch(x=>B().toast('Erro: '+x.message)).finally(()=>{if(btn.isConnected)btn.disabled=false;});return;}
  if(e.target.id==='flow-meeting-form'){e.preventDefault();const btn=e.target.querySelector('[type=submit]');btn.disabled=true;submitMeeting(e.target).catch(x=>B().toast('Erro: '+x.message)).finally(()=>{if(btn.isConnected)btn.disabled=false;});return;}
  if(e.target.id!=='event-wizard-form')return;
- e.preventDefault();if(validate(0)&&validate(1))save();
+ e.preventDefault();if(step!==3){if(validate(step))showStep(step+1);return;}
+ if(!validate(0)){showStep(0);return;}if(!validate(1)){showStep(1);return;}save().catch(x=>B().toast('Não foi possível criar: '+x.message));
 });
 window.DCS_EVENTFLOW={openCreate,extraHtml,meetingHtml,checklistHtml,collect};
 // Na recuperação de uma sessão demo, o login pode iniciar antes dos módulos defer.
