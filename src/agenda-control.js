@@ -150,11 +150,57 @@ function operationalMarkup(){
  const groups=operationalRows(B()?.E,B()?.T);
  return '<section class="card" style="padding:16px;margin:12px 0"><h2 style="margin:0 0 6px">Central de pendências operacionais</h2><p class="mu">Acompanhe os registros disponíveis no HUB. O Outlook permanece manual.</p><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">'+[['all','Todas'],['mine','Minhas pendências'],['Cerimonial','Cerimonial'],['DCS','DCS']].map(([key,label])=>'<button type="button" class="btn'+(operationalScope===key?' pri':'')+'" data-operational-scope="'+key+'" aria-pressed="'+String(operationalScope===key)+'">'+label+'</button>').join('')+'</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px">'+groups.map(g=>'<section class="card" style="padding:12px;min-width:0"><h3 style="margin:0 0 8px">'+esc(g.label)+' · '+g.items.length+'</h3>'+g.items.slice(0,3).map(x=>'<div style="margin:8px 0;overflow-wrap:anywhere">'+(x.id?'<button type="button" class="btn" data-wk="'+esc(x.id)+'" style="white-space:normal;text-align:left">'+esc(x.title)+'</button>':'<strong>'+esc(x.title)+'</strong>')+'<small class="mu" style="display:block">'+esc(x.detail)+'</small></div>').join('')+(g.items.length?'':'<p class="mu">Nenhuma pendência identificada.</p>')+'<button class="btn" type="button" data-go="'+g.route+'">Abrir área</button></section>').join('')+'</div></section>';
 }
+let reportFrom='',reportTo='',reportOpen=false;
+function reportDate(v){
+ if(!v)return '';
+ const d=new Date(v);if(!Number.isFinite(d.getTime()))return '';
+ return new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
+}
+function reportInside(date){return !!date&&(!reportFrom||date>=reportFrom)&&(!reportTo||date<=reportTo);}
+function reportRows(){
+ const events=(B()?.E||[]).filter(e=>reportInside(reportDate(e.d)));
+ const tasks=(B()?.T||[]).filter(t=>reportFrom||reportTo?reportInside(t.dueAt||''):true);
+ const rows=[];
+ const add=(category,items,key,done)=>{
+  const groups=new Map();
+  for(const item of items){const label=key(item)||'Não informado';const g=groups.get(label)||[0,0];g[0]++;if(done(item))g[1]++;groups.set(label,g);}
+  for(const [label,[total,closed]] of [...groups].sort((a,b)=>b[1][0]-a[1][0]||String(a[0]).localeCompare(String(b[0]),'pt-BR')))rows.push([category,label,total,closed]);
+ };
+ const complete=e=>e.st==='Concluído';
+ add('Eventos por mês',events,e=>reportDate(e.d).slice(0,7),complete);
+ add('Eventos por solicitante',events,e=>e.requester_name,complete);
+ add('Eventos por espaço',events,e=>e.loc,complete);
+ add('Eventos por situação',events,e=>e.st,complete);
+ add('Tarefas por responsável',tasks,t=>t.w, t=>!!t.done||t.s==='Concluído');
+ return {rows,events,tasks};
+}
+function reportBody(){
+ if(reportFrom&&reportTo&&reportFrom>reportTo)return '<p role="alert">A data inicial deve ser anterior ou igual à final.</p>';
+ const {rows,events,tasks}=reportRows();
+ const done=events.filter(e=>e.st==='Concluído').length,closed=tasks.filter(t=>t.done||t.s==='Concluído').length;
+ const pct=(n,d)=>d?Math.round(n/d*100)+'%':'—';
+ return '<p><strong>'+events.length+'</strong> eventos · <strong>'+done+'</strong> concluídos ('+pct(done,events.length)+') · <strong>'+tasks.length+'</strong> tarefas · <strong>'+closed+'</strong> concluídas ('+pct(closed,tasks.length)+')</p>'+
+ '<div style="overflow-x:auto"><table style="width:100%;text-align:left;border-collapse:collapse"><thead><tr><th>Indicador</th><th>Grupo</th><th>Total</th><th>Concluídos</th></tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(v=>'<td style="padding:6px;border-bottom:1px solid #d1d5db">'+esc(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'+
+ (!rows.length?'<p class="mu">Nenhum registro neste período.</p>':'')+'<button class="btn" type="button" data-report-export>Exportar relatório CSV</button>';
+}
+function reportMarkup(){
+ return '<details class="card" data-report-panel style="padding:16px;margin:12px 0"'+(reportOpen?' open':'')+'><summary style="cursor:pointer;font-weight:600;font-size:18px">Relatórios gerenciais</summary><p class="mu">Eventos pela data de início e tarefas pelo prazo. Sem filtro, todas as tarefas são incluídas; com filtro, tarefas sem prazo cadastrado são excluídas. Os totais incluem cancelamentos. Dados disponíveis ao usuário conectado.</p><div style="display:flex;gap:12px;flex-wrap:wrap"><label>Data inicial<input class="fi" type="date" data-report-from value="'+esc(reportFrom)+'"></label><label>Data final<input class="fi" type="date" data-report-to value="'+esc(reportTo)+'"></label><button class="btn" type="button" data-report-clear>Limpar período</button></div><div data-report-body aria-live="polite">'+(reportOpen?reportBody():'')+'</div></details>';
+}
+function refreshReport(){
+ const el=document.querySelector('[data-report-body]');if(el)el.innerHTML=reportBody();
+}
+function exportReport(){
+ if(reportFrom&&reportTo&&reportFrom>reportTo)return;
+ const quote=v=>{let x=String(v??'');if(typeof v==='string'&&/^[\\s]*[=+@-]|^[\\t\\r]/.test(x))x="'"+x;return '"'+x.replace(/"/g,'""')+'"';};
+ const lines=[['Indicador','Grupo','Total','Concluídos'],...reportRows().rows].map(row=>row.map(quote).join(';')).join('\\r\\n');
+ const url=URL.createObjectURL(new Blob(['\\uFEFF',lines],{type:'text/csv;charset=utf-8'}));
+ const a=document.createElement('a');a.href=url;a.download='dcs-hub-relatorio-'+(reportFrom||'inicio')+'_'+(reportTo||'fim')+'.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
 function renderPulse(selector){
  const host=document.querySelector(selector);if(!host)return;
  if(!initialized)queueMicrotask(()=>ensure());
  const cnt=summarize(B()?.E||[]),ready=manual()?.hasLoaded?.()||!live();
- host.innerHTML=operationalMarkup()+'<section class="card" style="padding:16px;margin:12px 0"><h2>Documentos e aprovações</h2><div data-document-summary aria-live="polite">Consultando documentos…</div></section><section class="agenda-pulse"><div><span class="hub-kicker">Agenda da equipe · Controle manual</span>'+
+ host.innerHTML=operationalMarkup()+reportMarkup()+'<section class="card" style="padding:16px;margin:12px 0"><h2>Documentos e aprovações</h2><div data-document-summary aria-live="polite">Consultando documentos…</div></section><section class="agenda-pulse"><div><span class="hub-kicker">Agenda da equipe · Controle manual</span>'+
  '<h2>'+(!ready?'Consultando pendências…':cnt.attention+' ponto(s) de atenção')+'</h2>'+
  '<p>Eventos sem registro, alterações e cancelamentos que exigem conferência no Outlook.</p></div>'+
  '<div class="agenda-pulse-summary"><span><strong>'+cnt.unrecorded+'</strong> sem registro</span>'+
@@ -204,6 +250,12 @@ function render(){
  else{const scroll=v.scrollTop;paint();v.scrollTop=scroll;}
 }
 document.addEventListener('click',e=>{
+ if(e.target.closest?.('[data-report-export]')){exportReport();return;}
+ if(e.target.closest?.('[data-report-clear]')){
+  reportFrom='';reportTo='';
+  for(const el of document.querySelectorAll('[data-report-from],[data-report-to]'))el.value='';
+  refreshReport();return;
+ }
  const doc=e.target.closest?.('[data-document-event]');
  if(doc){
   B().S.ev=doc.dataset.documentEvent;B().S.tb='materiais';
@@ -239,6 +291,13 @@ document.addEventListener('click',e=>{
   }).catch(err=>{error=err.message||'Consulta indisponível';B()?.toast?.('Não foi possível atualizar: '+error);})
   .finally(()=>{busy=false;if(B()?.S?.route==='controle-agenda')render();});
  }
+});
+document.addEventListener('toggle',e=>{
+ if(e.target.matches?.('[data-report-panel]')){reportOpen=e.target.open;if(reportOpen)refreshReport();}
+},true);
+document.addEventListener('change',e=>{
+ if(e.target.matches?.('[data-report-from]')){reportFrom=e.target.value;refreshReport();}
+ if(e.target.matches?.('[data-report-to]')){reportTo=e.target.value;refreshReport();}
 });
 document.addEventListener('input',e=>{
  if(e.target.matches?.('[data-control-search]')){
