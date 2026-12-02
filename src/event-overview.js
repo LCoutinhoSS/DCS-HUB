@@ -140,6 +140,31 @@ function materialsSection(ev){
  return section('Materiais de trabalho',body,'<button class="btn" type="button" data-sum-materials="'+esc(ev.id)+'">Consultar situação</button>');
 }
 const materialCache=new WeakMap();
+const closingDrafts=new WeakMap();
+function closingData(ev){
+ let d=closingDrafts.get(ev);if(!d){d={audience:'',occurrences:'',followup:'',evaluation:'',author:''};closingDrafts.set(ev,d);}return d;
+}
+function registeredArrivals(s){
+ return s.people.filter(p=>{const line=String(p.notes||'').split('\n').filter(x=>x.startsWith('[Chegada manual] ')).at(-1);return !!line&&line.includes(' · Registrada · ');});
+}
+function closingSection(ev,s){
+ const d=closingData(ev),present=registeredArrivals(s);
+ const field=(key,label)=>'<label style="display:block;margin:10px 0">'+label+'<textarea class="fi" rows="3" maxlength="2000" data-closing-field="'+key+'">'+esc(d[key])+'</textarea></label>';
+ return '<details class="sum-section" style="margin-top:16px"><summary style="cursor:pointer;font-weight:600;padding:16px">Encerramento e relatório pós-evento</summary><div style="padding:16px"><p class="mu">Minuta local e temporária. Copie ou baixe o relatório antes de sair; não altera o status do evento nem grava no banco.</p><p><b>'+present.length+'</b> chegadas registradas · <b>'+s.pendingTasks.length+'</b> tarefas pendentes · <b>'+(s.checks.length-s.checksDone)+'</b> etapas abertas</p>'+
+ '<label>Público efetivo (deixe em branco se desconhecido)<input class="fi" type="number" min="0" max="1000000" step="1" data-closing-field="audience" value="'+esc(d.audience)+'"></label>'+
+ field('occurrences','Ocorrências durante o evento')+field('followup','Providências e encaminhamentos')+field('evaluation','Avaliação e melhorias')+
+ '<label>Responsável pela minuta<input class="fi" maxlength="160" data-closing-field="author" value="'+esc(d.author)+'"></label>'+
+ '<div class="hub-actions" style="margin-top:14px;flex-wrap:wrap"><button class="btn" type="button" data-closing-copy="'+esc(ev.id)+'">Copiar relatório</button><button class="btn pri" type="button" data-closing-download="'+esc(ev.id)+'">Baixar relatório TXT</button></div><p class="mu">Confirmações de convite não equivalem à presença efetiva. Revise as chegadas e os dados antes de arquivar.</p></div></details>';
+}
+function closingText(ev,s){
+ const d=closingData(ev),present=registeredArrivals(s),n=d.audience;
+ if(n!==''&&(!Number.isInteger(Number(n))||Number(n)<0||Number(n)>1000000))throw Error('Informe um público efetivo válido');
+ return ['RELATÓRIO PÓS-EVENTO — MINUTA','Evento: '+ev.t,'Status no HUB: '+ev.st,'Solicitante: '+(ev.requester_name||'Não informado'),'Data e hora: '+fmt(ev.d,{dateStyle:'short',timeStyle:'short',timeZone:'America/Sao_Paulo'}),'Local: '+(ev.loc||'Não informado'),'Público estimado: '+(ev.briefing?.audience||'Não informado'),'Público efetivo: '+(n===''?'Não informado':n),'Responsável declarado: '+(d.author||'Não informado'),'','CHEGADAS REGISTRADAS ('+present.length+')',...present.map(p=>'- '+p.full_name+' · '+(p.role_title||'Cargo não informado')+(p.represented_for?' · Representa: '+p.represented_for:'')),'','CHECKLIST: '+s.checksDone+'/'+s.checks.length+' concluídas',...s.checks.filter(c=>!c.d).map(c=>'- '+c.x),'','TAREFAS PENDENTES',...s.pendingTasks.map(t=>'- '+t.t+' · '+(t.w||'Sem responsável')+' · '+(t.due||'Sem prazo')),'','OCORRÊNCIAS',d.occurrences||'Não informado','','ENCAMINHAMENTOS',d.followup||'Não informado','','AVALIAÇÃO',d.evaluation||'Não informado','','Minuta gerada pelo HUB. Chegadas declaradas não constituem lista oficial de presença.'].join('\n');
+}
+document.addEventListener('input',e=>{
+ const key=e.target.dataset?.closingField;if(!['audience','occurrences','followup','evaluation','author'].includes(key))return;
+ const ev=B()?.E?.find(x=>x.id===B()?.S?.ev);if(ev)closingData(ev)[key]=e.target.value;
+});
 function render(ev){
  const s=details(ev);
  if(s.loading)return '<section class="sum-loading">Preparando visão rápida com as respostas compartilhadas…</section>';
@@ -147,7 +172,7 @@ function render(ev){
  ' <button class="btn" data-sum-refresh="'+esc(ev.id)+'">Tentar novamente</button></section>';
  return '<div class="sum-shell">'+(window.DCS_BACKEND?.enabled?'':'<div class="sum-demo-note">Prévia demonstrativa · informações fictícias</div>')+
  header(ev,s)+'<div class="sum-grid"><div class="sum-main">'+pendingSection(s)+answersSection(ev,s)+meetingSection(s)+'</div>'+
- '<div class="sum-aside">'+tasksSection(s)+peopleSection(s)+materialsSection(ev)+'</div></div></div>';
+ '<div class="sum-aside">'+tasksSection(s)+peopleSection(s)+materialsSection(ev)+'</div></div>'+closingSection(ev,s)+'</div>';
 }
 function summaryText(ev){
  const s=details(ev);
@@ -173,6 +198,14 @@ function summaryText(ev){
  return lines.join('\n');
 }
 document.addEventListener('click',e=>{
+ const exportButton=e.target.closest('[data-closing-copy],[data-closing-download]');
+ if(exportButton){
+  const ev=B()?.E?.find(x=>x.id===(exportButton.dataset.closingCopy||exportButton.dataset.closingDownload));if(!ev)return;
+  try{const state=details(ev);if(state.loading||state.error)throw Error('Atualize a ficha antes de gerar o relatório');const report=closingText(ev,state);
+   if(exportButton.hasAttribute('data-closing-copy')){if(!navigator.clipboard?.writeText)throw Error('Cópia indisponível; utilize o download');navigator.clipboard.writeText(report).then(()=>B().toast('Relatório copiado')).catch(()=>B().toast('Não foi possível copiar; utilize o download'));}
+   else{const url=URL.createObjectURL(new Blob([report],{type:'text/plain;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='relatorio-pos-evento.txt';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+  }catch(err){B().toast(err.message);}return;
+ }
  const materials=e.target.closest('[data-sum-materials]');
  if(materials){const id=materials.dataset.sumMaterials,ev=B()?.E?.find(x=>x.id===id);if(!ev)return;materials.disabled=true;Promise.resolve().then(()=>window.DCS_MATERIALS.load(id,true)).then(rows=>materialCache.set(ev,rows)).catch(()=>materialCache.set(ev,{error:true})).finally(()=>{if(B()?.S?.route==='eventos'&&B()?.S?.ev===id&&B()?.S?.tb==='geral')B().rr();});return;}
  const tab=e.target.closest('[data-sum-tab]');
