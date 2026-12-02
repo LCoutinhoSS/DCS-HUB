@@ -290,6 +290,39 @@ async function saveInviteLog(form){
  else p.notes=notes;
  B().closeOv();B().rr();B().toast('Envio manual registrado');
 }
+function arrival(p){
+ const lines=String(p.notes||'').split('\n').filter(x=>x.startsWith('[Chegada manual] '));
+ return lines.at(-1)||'';
+}
+function dayOperation(ev,people){
+ const sorted=[...people].sort((a,b)=>Number(!arrival(a))-Number(!arrival(b))||a.full_name.localeCompare(b.full_name,'pt-BR'));
+ const checks=(ev.chk||[]).filter(c=>c.applicable!==false&&!c.d);
+ return '<details class="gab-protocol-panel" style="margin-bottom:12px"><summary style="cursor:pointer;font-weight:700">Operação no dia do evento</summary><p><b>'+esc(ev.t)+'</b> · '+esc(ev.loc||'Local a definir')+' · '+esc(new Date(ev.d).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}))+'</p><p class="gab-hint">Chegadas declaradas: '+people.filter(p=>arrival(p)&&!arrival(p).includes(' · Cancelada · ')).length+' · Providências abertas: '+checks.length+'. Chegada não altera confirmação do convite.</p><div class="hub-actions" style="flex-wrap:wrap"><button type="button" class="btn" data-gab-jump="materiais">Nominata e roteiro</button><button type="button" class="btn" data-gab-jump="chk">Checklist final</button></div><div style="margin-top:12px">'+sorted.map(p=>{
+ const last=arrival(p),present=last&&!last.includes(' · Cancelada · ');
+ return '<div class="gab-protocol-row" style="flex-wrap:wrap"><div style="min-width:0;flex:1"><b>'+esc(p.full_name)+'</b><small>'+esc([p.role_title,p.represented_for?'Representa: '+p.represented_for:'',p.participation==='mesa'?'Mesa: '+(p.protocol_order||'a definir'):''].filter(Boolean).join(' · '))+'</small><small>'+esc(present?last:'Sem chegada registrada')+'</small></div>'+
+ (editable(ev)?'<button class="btn'+(present?'':' pri')+'" type="button" data-day-arrival="'+esc(p.id)+'" data-day-event="'+esc(ev.id)+'">'+(present?'Desfazer chegada':'Registrar chegada')+'</button>':'')+'</div>';
+ }).join('')+(people.length?'':'<p class="gab-hint">Nenhum participante cadastrado.</p>')+'</div><p class="gab-hint">Registros operacionais nas observações compartilhadas. Confira a composição da mesa com o Cerimonial.</p></details>';
+}
+async function recordArrival(eventId,personId,btn){
+ const ev=B()?.E?.find(e=>e.id===eventId);if(!ev||!editable(ev))return;
+ const original=current(eventId).participants.find(x=>x.id===personId&&x.active!==false);if(!original)return;
+ const old=arrival(original),undo=!!old&&!old.includes(' · Cancelada · ');
+ if(!window.confirm((undo?'Desfazer registro de chegada de ':'Registrar chegada de ')+original.full_name+'?'))return;
+ btn.disabled=true;
+ try{
+  if(live())await ensure(eventId,true);
+  const p=current(eventId).participants.find(x=>x.id===personId&&x.active!==false);
+  if(!p||arrival(p)!==old)throw Error('Registro alterado. Atualize a ficha e tente novamente.');
+  const operator=($('.me b')?.textContent?.trim()||'Operador').replace(/\s+/g,' ').slice(0,100);
+  const timestamp=new Date().toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'});
+  const line='[Chegada manual] '+timestamp+' · '+(undo?'Cancelada':'Registrada')+' · '+operator;
+  const notes=[String(p.notes||'').trim(),line].filter(Boolean).join('\n');
+  if(notes.length>1000)throw Error('Limite de observações atingido; nenhuma alteração gravada.');
+  if(live()){await window.DCS_BACKEND.updateEventParticipant(personId,{notes});await ensure(eventId,true);}else p.notes=notes;
+  if(B()?.S?.ev===eventId&&B()?.S?.tb==='participantes')B().rr();
+  B().toast(undo?'Chegada desfeita':'Chegada registrada');
+ }catch(e){B().toast(e.message);}finally{if(btn.isConnected)btn.disabled=false;}
+}
 function renderParticipants(ev){
  const waiting=info(ev.id);if(waiting)return waiting;
  const people=(current(ev.id).participants||[]).filter(p=>p.active!==false).sort((a,b)=>{const pa=a.participation==='mesa'?(a.protocol_order||999):1000,pb=b.participation==='mesa'?(b.protocol_order||999):1000;return pa-pb||a.full_name.localeCompare(b.full_name,'pt-BR');});
@@ -315,12 +348,12 @@ function renderParticipants(ev){
  '<div class="hub-actions"><button class="btn" data-gab-refresh="'+esc(ev.id)+'">Atualizar dados</button>'+
  (editable(ev)?'<button class="btn pri" data-person-add="'+esc(ev.id)+'">+ Adicionar pessoa</button>':'')+'</div></div>'+
  '<div class="hub-note">O <b>Diretório de autoridades</b> serve para consultar ou vincular registros conhecidos. Aqui é onde você informa quem ocupará a mesa, falará, será homenageado ou participará da comitiva. A situação de presença é registrada individualmente.</div>'+
- guestMailPanel(ev,people)+invitationPanel(ev)+'<section class="gab-protocol-panel"><h3>Acompanhamento de envios</h3><p class="gab-hint">'+people.filter(p=>inviteLog(p).length).length+' com envio registrado · '+people.filter(p=>!inviteLog(p).length&&p.invitation_status!=='declined').length+' sem registro (exceto recusas) · '+people.filter(p=>p.invitation_status==='confirmed').length+' presenças confirmadas. A ausência de registro não significa que o convite não foi enviado.</p></section>'+orderHtml+'<div class="gab-participant-summary">'+(counters.length?counters.map(x=>'<span>'+esc(x[1])+': <b>'+x[2]+'</b></span>').join(''):'<span>Ainda não há participantes cadastrados.</span>')+'</div>'+
+ dayOperation(ev,people)+guestMailPanel(ev,people)+invitationPanel(ev)+'<section class="gab-protocol-panel"><h3>Acompanhamento de envios</h3><p class="gab-hint">'+people.filter(p=>inviteLog(p).length).length+' com envio registrado · '+people.filter(p=>!inviteLog(p).length&&p.invitation_status!=='declined').length+' sem registro (exceto recusas) · '+people.filter(p=>p.invitation_status==='confirmed').length+' presenças confirmadas. A ausência de registro não significa que o convite não foi enviado.</p></section>'+orderHtml+'<div class="gab-participant-summary">'+(counters.length?counters.map(x=>'<span>'+esc(x[1])+': <b>'+x[2]+'</b></span>').join(''):'<span>Ainda não há participantes cadastrados.</span>')+'</div>'+
  (people.filter(p=>guestFilter==='all'||p.invitation_status===guestFilter).length?'<div class="gab-people">'+people.filter(p=>guestFilter==='all'||p.invitation_status===guestFilter).map(p=>
   '<article class="gab-person"><div><span class="gab-status gab-status-'+esc(p.invitation_status)+'">'+esc(presenceLabel[p.invitation_status]||p.invitation_status)+'</span>'+
   '<h3>'+esc(p.full_name)+'</h3><p>'+esc([p.honorific,p.role_title,p.organization].filter(Boolean).join(' · ')||'Cargo a confirmar')+'</p>'+
   '<small>'+esc(roles[p.participation]||'Participante')+(p.protocol_order?' · Ordem Cerimonial: '+p.protocol_order:' · Ordem pendente')+(p.authority_id?' · Diretório':' · Cadastro no evento')+'</small>'+ (p.represented_for?'<p class="gab-person-note">Neste ato representando: '+esc(p.represented_for)+'</p>':'')+
-  (p.notes?'<p class="gab-person-note">'+esc(String(p.notes).split('\n').filter(line=>!line.startsWith('[Convite manual] ')).join('\n'))+'</p>':'')+inviteFollowup(p)+'</div>'+
+  (p.notes?'<p class="gab-person-note">'+esc(String(p.notes).split('\n').filter(line=>!line.startsWith('[Convite manual] ')&&!line.startsWith('[Chegada manual] ')).join('\n'))+'</p>':'')+inviteFollowup(p)+'</div>'+
   (editable(ev)?'<button class="btn" type="button" data-invite-log="'+esc(p.id)+'" data-invite-event="'+esc(ev.id)+'">Registrar envio</button>':'')+
   (editable(ev)?'<button class="btn" data-person-edit="'+esc(p.id)+'" data-person-event="'+esc(ev.id)+'">Editar</button>':'')+'</article>'
  ).join('')+'</div>':'<section class="gab-empty"><h3>Nenhum participante neste filtro</h3><p>Altere o filtro ou adicione pessoas ao evento.</p></section>')+
@@ -412,6 +445,7 @@ document.addEventListener('change',e=>{
  form.elements.namedItem('organization').value=a.org||'';
 });
 document.addEventListener('click',e=>{
+ const ar=e.target.closest('[data-day-arrival]');if(ar){recordArrival(ar.dataset.dayEvent,ar.dataset.dayArrival,ar);return;}
  const il=e.target.closest('[data-invite-log]');if(il){openInviteLog(il.dataset.inviteEvent,il.dataset.inviteLog);return;}
  const ig=e.target.closest('[data-invitation-generate]');if(ig){fillInvitation(B()?.E?.find(x=>x.id===ig.dataset.invitationGenerate));return;}
  const ic=e.target.closest('[data-invitation-copy]');if(ic){const field=$('#invitation-'+ic.dataset.invitationCopy);if(!field)return;if(navigator.clipboard?.writeText)navigator.clipboard.writeText(field.value).then(()=>B().toast('Texto copiado')).catch(()=>{field.select();B().toast('Use Ctrl+C para copiar');});else{field.select();B().toast('Use Ctrl+C para copiar');}return;}
