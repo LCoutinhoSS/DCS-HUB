@@ -252,6 +252,44 @@ async function guestMail(eventId,button){
  }catch(e){if(host.isConnected)host.textContent='Não foi possível consultar os contatos: '+e.message;}
  finally{if(button.isConnected)button.disabled=false;}
 }
+function inviteLog(p){
+ return String(p.notes||'').split('\n').filter(line=>/^\[Convite manual\] /.test(line));
+}
+function inviteFollowup(p){
+ const entries=inviteLog(p),last=entries.at(-1);
+ return '<div style="margin-top:8px"><small>'+esc(last||'Nenhum envio manual registrado')+'</small>'+
+ (entries.length?'<small>'+entries.length+' registro(s) de envio/reenvio</small>':'')+'</div>';
+}
+function openInviteLog(eventId,personId){
+ const ev=B()?.E?.find(e=>e.id===eventId),p=current(eventId).participants.find(x=>x.id===personId&&x.active!==false);
+ if(!ev||!p||!editable(ev))return;
+ const operator=$('.me b')?.textContent?.trim()||'';
+ const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+ $('#ov').innerHTML='<div class="bk" data-close></div><form class="card md" id="invite-log-form" role="dialog" aria-modal="true" aria-label="Registrar envio manual"><h2>Registrar envio manual</h2><p>'+esc(p.full_name)+'</p>'+
+ '<input type="hidden" name="event_id" value="'+esc(eventId)+'"><input type="hidden" name="person_id" value="'+esc(personId)+'">'+
+ '<label>Tipo<select class="fi" name="kind"><option value="Envio">Envio inicial</option><option value="Reenvio">Reenvio</option><option value="Lembrete">Lembrete</option></select></label>'+
+ '<label>Data do envio<input class="fi" type="date" name="date" value="'+esc(today)+'" max="'+esc(today)+'" required></label>'+
+ '<label>Responsável declarado<input class="fi" name="operator" maxlength="100" required value="'+esc(operator)+'"></label>'+
+ '<label><input type="checkbox" name="ack" required> Confirmo que o envio foi realizado fora do HUB.</label>'+
+ '<p class="gab-hint">O registro é acrescentado às observações compartilhadas do participante. Não altera a situação de presença e não comprova entrega.</p><div class="hub-actions"><button class="btn" type="button" data-close>Cancelar</button><button class="btn pri" type="submit">Registrar</button></div></form>';
+}
+async function saveInviteLog(form){
+ const f=new FormData(form),eventId=String(f.get('event_id')),personId=String(f.get('person_id'));
+ const ev=B()?.E?.find(e=>e.id===eventId);
+ if(!ev||!editable(ev)||!f.has('ack'))throw Error('Confirme o envio e verifique a permissão');
+ const date=String(f.get('date')||''),kind=String(f.get('kind')),operator=String(f.get('operator')||'').trim().replace(/\s+/g,' ');
+ const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(Date.parse(date))||date>today||!['Envio','Reenvio','Lembrete'].includes(kind)||!operator||operator.length>100)throw Error('Confira os dados do envio');
+ if(live())await ensure(eventId,true);
+ const p=current(eventId).participants.find(x=>x.id===personId&&x.active!==false);
+ if(!p)throw Error('Participante indisponível');
+ const line='[Convite manual] '+date.split('-').reverse().join('/')+' · '+kind+' · '+operator;
+ const notes=[String(p.notes||'').trim(),line].filter(Boolean).join('\n');
+ if(notes.length>1000)throw Error('Limite de observações atingido. Preserve o histórico antes de editar; nenhum registro foi gravado.');
+ if(live()){await window.DCS_BACKEND.updateEventParticipant(personId,{notes});await ensure(eventId,true);}
+ else p.notes=notes;
+ B().closeOv();B().rr();B().toast('Envio manual registrado');
+}
 function renderParticipants(ev){
  const waiting=info(ev.id);if(waiting)return waiting;
  const people=(current(ev.id).participants||[]).filter(p=>p.active!==false).sort((a,b)=>{const pa=a.participation==='mesa'?(a.protocol_order||999):1000,pb=b.participation==='mesa'?(b.protocol_order||999):1000;return pa-pb||a.full_name.localeCompare(b.full_name,'pt-BR');});
@@ -277,12 +315,13 @@ function renderParticipants(ev){
  '<div class="hub-actions"><button class="btn" data-gab-refresh="'+esc(ev.id)+'">Atualizar dados</button>'+
  (editable(ev)?'<button class="btn pri" data-person-add="'+esc(ev.id)+'">+ Adicionar pessoa</button>':'')+'</div></div>'+
  '<div class="hub-note">O <b>Diretório de autoridades</b> serve para consultar ou vincular registros conhecidos. Aqui é onde você informa quem ocupará a mesa, falará, será homenageado ou participará da comitiva. A situação de presença é registrada individualmente.</div>'+
- guestMailPanel(ev,people)+invitationPanel(ev)+orderHtml+'<div class="gab-participant-summary">'+(counters.length?counters.map(x=>'<span>'+esc(x[1])+': <b>'+x[2]+'</b></span>').join(''):'<span>Ainda não há participantes cadastrados.</span>')+'</div>'+
+ guestMailPanel(ev,people)+invitationPanel(ev)+'<section class="gab-protocol-panel"><h3>Acompanhamento de envios</h3><p class="gab-hint">'+people.filter(p=>inviteLog(p).length).length+' com envio registrado · '+people.filter(p=>!inviteLog(p).length&&p.invitation_status!=='declined').length+' sem registro (exceto recusas) · '+people.filter(p=>p.invitation_status==='confirmed').length+' presenças confirmadas. A ausência de registro não significa que o convite não foi enviado.</p></section>'+orderHtml+'<div class="gab-participant-summary">'+(counters.length?counters.map(x=>'<span>'+esc(x[1])+': <b>'+x[2]+'</b></span>').join(''):'<span>Ainda não há participantes cadastrados.</span>')+'</div>'+
  (people.filter(p=>guestFilter==='all'||p.invitation_status===guestFilter).length?'<div class="gab-people">'+people.filter(p=>guestFilter==='all'||p.invitation_status===guestFilter).map(p=>
   '<article class="gab-person"><div><span class="gab-status gab-status-'+esc(p.invitation_status)+'">'+esc(presenceLabel[p.invitation_status]||p.invitation_status)+'</span>'+
   '<h3>'+esc(p.full_name)+'</h3><p>'+esc([p.honorific,p.role_title,p.organization].filter(Boolean).join(' · ')||'Cargo a confirmar')+'</p>'+
   '<small>'+esc(roles[p.participation]||'Participante')+(p.protocol_order?' · Ordem Cerimonial: '+p.protocol_order:' · Ordem pendente')+(p.authority_id?' · Diretório':' · Cadastro no evento')+'</small>'+ (p.represented_for?'<p class="gab-person-note">Neste ato representando: '+esc(p.represented_for)+'</p>':'')+
-  (p.notes?'<p class="gab-person-note">'+esc(p.notes)+'</p>':'')+'</div>'+
+  (p.notes?'<p class="gab-person-note">'+esc(String(p.notes).split('\n').filter(line=>!line.startsWith('[Convite manual] ')).join('\n'))+'</p>':'')+inviteFollowup(p)+'</div>'+
+  (editable(ev)?'<button class="btn" type="button" data-invite-log="'+esc(p.id)+'" data-invite-event="'+esc(ev.id)+'">Registrar envio</button>':'')+
   (editable(ev)?'<button class="btn" data-person-edit="'+esc(p.id)+'" data-person-event="'+esc(ev.id)+'">Editar</button>':'')+'</article>'
  ).join('')+'</div>':'<section class="gab-empty"><h3>Nenhum participante neste filtro</h3><p>Altere o filtro ou adicione pessoas ao evento.</p></section>')+
  '</div>';
@@ -358,6 +397,7 @@ async function savePerson(form){
  B().closeOv();B().rr();B().toast('Participante salvo na ficha do evento');
 }
 document.addEventListener('submit',e=>{
+ if(e.target.id==='invite-log-form'){e.preventDefault();const frm=e.target,btn=frm.querySelector('[type=submit]');btn.disabled=true;saveInviteLog(frm).catch(err=>B().toast('Não foi possível registrar: '+err.message)).finally(()=>{if(btn.isConnected)btn.disabled=false;});return;}
  if(!['gab-answer-form','gab-person-form'].includes(e.target.id)&&!e.target.hasAttribute('data-gab-form'))return;
  e.preventDefault();const frm=e.target,btn=frm.querySelector('[type=submit]');if(btn)btn.disabled=true;
  (frm.id==='gab-person-form'?savePerson(frm):saveAnswer(frm))
@@ -372,6 +412,7 @@ document.addEventListener('change',e=>{
  form.elements.namedItem('organization').value=a.org||'';
 });
 document.addEventListener('click',e=>{
+ const il=e.target.closest('[data-invite-log]');if(il){openInviteLog(il.dataset.inviteEvent,il.dataset.inviteLog);return;}
  const ig=e.target.closest('[data-invitation-generate]');if(ig){fillInvitation(B()?.E?.find(x=>x.id===ig.dataset.invitationGenerate));return;}
  const ic=e.target.closest('[data-invitation-copy]');if(ic){const field=$('#invitation-'+ic.dataset.invitationCopy);if(!field)return;if(navigator.clipboard?.writeText)navigator.clipboard.writeText(field.value).then(()=>B().toast('Texto copiado')).catch(()=>{field.select();B().toast('Use Ctrl+C para copiar');});else{field.select();B().toast('Use Ctrl+C para copiar');}return;}
  const gf=e.target.closest('[data-guest-filter]');if(gf){guestFilter=gf.dataset.guestFilter;B().rr();return;}
