@@ -28,8 +28,18 @@ test('guia de piloto é acessível no menu e marca passo sem alterar evento',asy
  expect(after).toBe(before);
  await page.locator('[data-pilot-go="agenda"]').click();
  await expect(page.getByRole('heading',{name:'Agenda integrada'})).toBeVisible();
- await page.locator('#nav [data-go="piloto"]').click();
+ await expect(page.locator('#pilot-trail')).toBeVisible();
+ await expect(page.locator('#pilot-trail')).toContainText('Conferir a agenda');
+ await page.locator('[data-pilot-return]').click();
+ await expect(page.getByRole('heading',{name:'Guia do Piloto'})).toBeVisible();
  await expect(page.locator('.pilot-summary')).toContainText('1 de 6');
+ // "Testado" exige ação deliberada do usuário e permite voltar num clique.
+ await page.locator('[data-pilot-go="evento"]').click();
+ await expect(page.getByRole('heading',{name:'O que fazer agora?'})).toBeVisible();
+ await expect(page.locator('#pilot-trail')).toBeVisible();
+ await page.locator('[data-pilot-complete]').click();
+ await expect(page.getByRole('heading',{name:'Guia do Piloto'})).toBeVisible();
+ await expect(page.locator('.pilot-summary')).toContainText('2 de 6');
 });
 test('guia de Gestor orienta aprovação e Leitor não recebe passo administrativo',async({page})=>{
  await login(page,'Gestor');

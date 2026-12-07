@@ -24,6 +24,15 @@ O cadastro de **94 deputados estaduais** da aplicação Autoridades SP é consul
 
 **Correção de acesso — 19/11/2026:** no Autoridades SP, a tabela `public.autoridades` tem RLS de leitura, mas não concede `SELECT` direto ao papel `authenticated`. Isso causava `permission denied for table autoridades` na homologação. A migração **008** instalou a função `dcs_list_authorities`, restrita a membros ativos do HUB, que reutiliza `consultar_autoridades_seguras()` e devolve somente campos públicos/autorizados. A UI de **Autoridades SP** e o seletor de **Solicitantes** passaram a usar essa função. Os testes com perfil ativo retornaram 150 registros (94 deputados); sem perfil DCS, zero. Nenhuma permissão da tabela original foi modificada.
 
+## Atualização 0.25 — Retorno rápido ao Guia do Piloto
+
+- Após abrir uma tela pelo Guia, aparece uma faixa com **“Teste em andamento”** e dois botões: **Voltar ao guia** (não marca) e **Marcar como testado e voltar** (marca somente após clique).
+- A faixa mantém o contexto ao consultar agenda, ficha, checklist, tarefas e áreas administrativas; é ocultada ao retornar ao Guia, sair da sessão ou trocar de perfil.
+- Sem alterações no Supabase, sem criação de contas nem inclusão de dados reais. O relatório TXT manual permanece disponível.
+- Testes unitários cobrem retorno, marcação, isolamento de sessão e sincronização com a versão portátil; suíte Playwright do Guia ampliada.
+
+[Plano do piloto controlado e teste de duas contas ainda pendente](docs/PILOTO_RETORNO_025.md).
+
 ## Atualização 0.24 — Guia do Piloto com roteiro por perfil
 
 - Nova tela **Guia do Piloto** no menu e no **Acesso rápido** do Dashboard, com passos distintos para Administrador, Gestor, DCS, Cerimonial e Leitor.

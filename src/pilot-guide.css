@@ -35,3 +35,20 @@
  .pilot-step-actions .btn{justify-content:center}
  .pilot-summary{flex-direction:column}
 }
+/* 0.25: retorno sempre acessível após abrir uma tela pelo roteiro. */
+.pilot-trail{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+ padding:12px 15px;border-radius:12px;border:1px solid var(--bd);
+ background:linear-gradient(110deg,rgba(59,108,162,.12),rgba(197,163,106,.08)),var(--gl2)}
+.pilot-trail[hidden]{display:none!important}
+.pilot-trail-content{display:flex;align-items:center;gap:10px;min-width:220px;flex:1}
+.pilot-trail-icon{display:grid;place-items:center;flex:none;width:30px;height:30px;
+ border-radius:50%;background:var(--hv);border:1px solid var(--bd);font-size:15px}
+.pilot-trail-content strong{display:block;font-size:12px;line-height:1.45}
+.pilot-trail-content small{display:block;color:var(--mu);font-size:10.5px;line-height:1.5}
+.pilot-trail-actions{display:flex;flex-wrap:wrap;gap:7px}
+.pilot-trail-actions .btn{height:auto;min-height:34px;padding:8px 11px;font-size:11px;white-space:normal;text-align:center}
+@media(max-width:600px){
+ .pilot-trail{padding:11px;gap:10px}
+ .pilot-trail-actions{width:100%}
+ .pilot-trail-actions .btn{flex:1}
+}

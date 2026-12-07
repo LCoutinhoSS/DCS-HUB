@@ -1,4 +1,4 @@
-/* DCS HUB 0.24 — Guia de piloto. Checklist LOCAL e efêmero:
+/* DCS HUB 0.25 — Guia de piloto. Checklist LOCAL e efêmero:
  * nunca grava respostas, avaliações ou perfis no Supabase.
  */
 (function(){
@@ -24,7 +24,7 @@ const extra={
  reader:{id:'restricao',name:'Validar o perfil somente leitura',help:'Confira se a Ficha do Gabinete pode ser consultada sem permitir alterar uma resposta.',route:'eventos',tab:'gabinete',label:'Ver permissões'}
 };
 const done=new Set();
-let note='',lastRole='',selectedEventId='';
+let note='',lastRole='',selectedEventId='',activeStep=null;
 function role(){
  const value=B()?.S?.role||'Leitor';
  return roleMap[value]?value:'Leitor';
@@ -36,7 +36,7 @@ function stepsForRole(roleName){
 }
 function reconcileRole(){
  const current=role();
- if(lastRole!==current){done.clear();note='';selectedEventId='';lastRole=current;}
+ if(lastRole!==current){done.clear();note='';selectedEventId='';activeStep=null;lastRole=current;const bar=document.querySelector('#pilot-trail');if(bar)bar.hidden=true;}
  return current;
 }
 function render(){
@@ -108,6 +108,26 @@ function download(){
  document.body.appendChild(a);a.click();a.remove();
  setTimeout(()=>URL.revokeObjectURL(url),1500);
 }
+function syncTrail(){
+ const bar=document.querySelector('#pilot-trail'),b=B();
+ if(!bar)return;
+ const step=activeStep&&stepsForRole(role()).find(s=>s.id===activeStep.id);
+ const visible=!!(step&&activeStep.role===role()&&b?.S?.in!==0&&b?.S?.route!=='piloto');
+ if(!visible){bar.hidden=true;bar.innerHTML='';return;}
+ bar.hidden=false;
+ bar.innerHTML='<div class="pilot-trail-content"><span class="pilot-trail-icon" aria-hidden="true">✓</span><div><strong>Teste em andamento: '+esc(step.name)+'</strong>'+
+  '<small>Confira esta tela. Você decide quando marcar a etapa como testada.</small></div></div>'+
+  '<div class="pilot-trail-actions"><button type="button" class="btn" data-pilot-return>Voltar ao guia</button>'+
+  '<button type="button" class="btn pri" data-pilot-complete>Marcar como testado e voltar</button></div>';
+}
+function finishStep(mark){
+ reconcileRole();
+ if(mark&&activeStep?.role===role()&&stepsForRole(role()).some(s=>s.id===activeStep.id))done.add(activeStep.id);
+ activeStep=null;
+ syncTrail();
+ if(B()?.S?.route==='piloto')paint();
+ else location.hash='piloto';
+}
 function openStep(id){
  const current=reconcileRole(),item=stepsForRole(current).find(x=>x.id===id),b=B();
  if(!item||!b)return;
@@ -126,17 +146,21 @@ function openStep(id){
    location.hash='eventos';
    return;
   }
+  activeStep={id:item.id,role:current};
   b.S.ev=event.id;b.S.tb=item.tab||'geral';
   if(b.S.route==='eventos')b.rr();else location.hash='eventos';
   return;
  }
+ activeStep={id:item.id,role:current};
  location.hash=item.route;
 }
 function reset(){
- done.clear();note='';selectedEventId='';lastRole='';
+ done.clear();note='';selectedEventId='';activeStep=null;lastRole='';syncTrail();
 }
 document.addEventListener('click',e=>{
- if(B()?.S?.route!=='piloto')return;
+ if(e.target.closest?.('[data-pilot-complete]')){finishStep(true);return;}
+ if(e.target.closest?.('[data-pilot-return]')){finishStep(false);return;}
+ if(B()?.S?.route!=='piloto'){syncTrail();return;}
  const go=e.target.closest?.('[data-pilot-go]');
  if(go){openStep(go.dataset.pilotGo);return;}
  const mark=e.target.closest?.('[data-pilot-done]');
@@ -169,5 +193,6 @@ document.addEventListener('change',e=>{
  selectedEventId=(B()?.E||[]).some(ev=>ev.id===id)?id:'';
  paint();
 });
-window.DCS_PILOT_GUIDE=Object.freeze({render,paint,reset,buildReport,stepsForRole});
+window.addEventListener?.('hashchange',syncTrail);
+window.DCS_PILOT_GUIDE=Object.freeze({render,paint,reset,buildReport,stepsForRole,syncTrail});
 })();
