@@ -7,8 +7,9 @@ test('index portátil incorpora todos os CSS e scripts do modo demonstração',(
  const styles=[...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)];
  const scripts=[...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
  const embeddedStyles=[...html.matchAll(/<style\s+data-inline-source=/gi)];
- assert.equal(styles.length,embeddedStyles.length+2,'CSS do projeto e as duas regras base/offline precisam estar embutidos');
+ assert.equal(styles.length,embeddedStyles.length+3,'CSS do projeto e as três regras base/offline/identidade precisam estar embutidos');
  for(const p of ['src/pilot-guide.css','src/event-overview.css'])assert.match(html,new RegExp('data-inline-source="'+p.replace(/\./g,'\\.')+'"'));
+ assert.match(html,/Identidade visual do HTML de referência/);
  const embeddedScripts=[...html.matchAll(/<script\s+data-inline-source=/gi)];
  assert.equal(scripts.length,embeddedScripts.length+1,'script principal e todos os módulos embutidos');
  assert.doesNotMatch(html,/<script\b[^>]*\bsrc=/i);
@@ -18,6 +19,7 @@ test('index portátil incorpora todos os CSS e scripts do modo demonstração',(
  assert.match(html,/data-inline-source="src\/agenda-control\.js"/);
  assert.match(html,/data-inline-source="src\/event-briefing\.js"/);
  assert.match(html,/data-inline-source="src\/demo-auth\.js"/);
+ assert.match(html,/data-inline-source="src\/avatar-profile\.js"/);
 });
 test('todos os scripts clássicos do index portátil compilam isoladamente',()=>{
  for(const [index,match] of [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].entries())
