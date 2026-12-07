@@ -24,6 +24,15 @@ O cadastro de **94 deputados estaduais** da aplicação Autoridades SP é consul
 
 **Correção de acesso — 19/11/2026:** no Autoridades SP, a tabela `public.autoridades` tem RLS de leitura, mas não concede `SELECT` direto ao papel `authenticated`. Isso causava `permission denied for table autoridades` na homologação. A migração **008** instalou a função `dcs_list_authorities`, restrita a membros ativos do HUB, que reutiliza `consultar_autoridades_seguras()` e devolve somente campos públicos/autorizados. A UI de **Autoridades SP** e o seletor de **Solicitantes** passaram a usar essa função. Os testes com perfil ativo retornaram 150 registros (94 deputados); sem perfil DCS, zero. Nenhuma permissão da tabela original foi modificada.
 
+## Atualização 0.28 — Notificações e alertas de trabalho
+
+- Atalho no Dashboard para a central já existente; mensagens recebidas continuam separadas dos alertas calculados.
+- Alertas pessoais ordenados por urgência: prazo vencido, prazo próximo e aceite pendente. Gestores mantêm alertas de confirmação.
+- Filtro de equipe DCS/Cerimonial aplica-se somente aos alertas com equipe registrada; Todas também inclui registros sem equipe.
+- Abrir uma tarefa pelo aviso remove filtros que poderiam ocultá-la. A abertura da central restaura os filtros.
+- Alterações também no HTML portátil. Sem alteração do banco, permissões ou integração Microsoft. Não representa notificações em tempo real de alterações de eventos.
+- Homologação colaborativa 0.27: [protocolo](docs/HOMOLOGACAO_COLABORATIVA_027.md), ainda depende de contas autorizadas.
+
 ## Atualização 0.26 — Correções do piloto e testes offline
 
 - Na homologação, tentar abrir uma ficha **sem escolher um evento de teste** agora mantém o usuário no Guia do Piloto, mostra um aviso e direciona o foco para o seletor. Não abre automaticamente eventos institucionais.
