@@ -163,6 +163,7 @@ function renderBriefing(ev){
  const rows=current(ev.id).answers||[],byKey=new Map(rows.map(x=>[x.question_key,x]));
  const qs=questions(ev.kind||'reuniao');
  const answered=qs.filter(q=>byKey.get(q.key)?.status==='confirmed').length;
+ const resolved=qs.filter(q=>['confirmed','not_applicable'].includes(byKey.get(q.key)?.status)).length;
  const unresolved=qs.filter(q=>!['confirmed','not_applicable'].includes(byKey.get(q.key)?.status)).length;
  const groups=[...new Set(qs.map(q=>q.section))];
  return '<div class="gab-shell"><div class="gab-head"><div><div class="hub-kicker">Informações coletadas com o gabinete</div><h2>Ficha do Gabinete</h2>'+
@@ -170,14 +171,14 @@ function renderBriefing(ev){
  '<div class="hub-actions"><button class="btn" data-gab-refresh="'+esc(ev.id)+'">Atualizar dados</button>'+
  '<button class="btn'+(onlyPending?' pri':'')+'" data-gab-only-pending>'+ (onlyPending?'Mostrar todas':'Somente pendências')+'</button></div></div>'+
  '<div class="gab-stat-row"><div><b>'+answered+'</b><small>Confirmadas</small></div><div><b>'+unresolved+'</b><small>Pendentes</small></div><div><b>'+qs.length+'</b><small>Perguntas do modelo</small></div></div>'+
- '<div class="gab-progress"><span style="width:'+(qs.length?Math.round(100*answered/qs.length):0)+'%"></span></div>'+
+ '<div class="gab-progress"><span style="width:'+(qs.length?Math.round(100*resolved/qs.length):0)+'%"></span></div><p class="mu">'+resolved+' de '+qs.length+' perguntas resolvidas (confirmadas ou não aplicáveis).</p>'+
  '<div class="hub-note">**Solicitante** é quem pediu o evento. Pessoas convidadas, autoridades e integrantes da mesa devem ser registradas na aba <button class="btn" data-gab-jump="participantes">Pessoas e mesa</button>. Não inclua RG, CPF, placas ou dados sensíveis nesta ficha.</div>'+
  groups.map((section,i)=>{
    const all=qs.filter(q=>q.section===section);
    const visible=all.filter(q=>!onlyPending||!['confirmed','not_applicable'].includes(byKey.get(q.key)?.status));
    if(!visible.length)return '';
    const done=all.filter(q=>['confirmed','not_applicable'].includes(byKey.get(q.key)?.status)).length;
-   return '<details class="gab-group" data-gab-section="'+esc(section)+'"'+(i===0||onlyPending?' open':'')+'><summary><span>'+esc(section)+'</span><small>'+done+'/'+all.length+' resolvidas</small></summary><div class="gab-questions">'+visible.map(q=>{
+   return '<details class="gab-group" data-gab-section="'+esc(section)+'"'+(i===0||onlyPending?' open':'')+'><summary><span>'+esc(section)+'</span><span class="gab-phase-summary"><small>'+done+'/'+all.length+' resolvidas</small><progress max="'+all.length+'" value="'+done+'" aria-label="Perguntas resolvidas na seção"></progress></span></summary><div class="gab-questions">'+visible.map(q=>{
      const ans=byKey.get(q.key),st=ans?.status||'pending',textValue=ans?.answer||'';
      const author=ans?.updated_by?(window.DCS_BACKEND?.profileLabel?.(ans.updated_by)||'Equipe'):'';
      return '<div class="gab-question"><div class="gab-question-title"><b>'+esc(q.title)+'</b><span class="gab-status gab-status-'+esc(st)+'">'+esc(statusLabel[st]||st)+'</span></div>'+
@@ -333,8 +334,8 @@ function renderParticipants(ev){
  const unresolved=mesa.filter(p=>p.invitation_status!=='confirmed'||!p.protocol_order||!p.honorific?.trim()||!p.role_title?.trim()).length+repeated.length;
  const orderHtml='<section class="gab-protocol-panel"><div class="gab-protocol-head"><div><h3>Ordem de mesa para nominatas e prismas</h3>'+
  '<p>A ordem é definida pelo Cerimonial, não automaticamente pelo cadastro de autoridades.</p></div>'+
- '<span class="gab-status '+(unresolved?'gab-status-to_confirm':'gab-status-confirmed')+'">'+
- (unresolved?unresolved+' ajuste(s) pendente(s)':'Mesa pronta para conferência')+'</span></div>'+
+ '<span class="gab-status '+(!mesa.length||unresolved?'gab-status-to_confirm':'gab-status-confirmed')+'">'+
+ (!mesa.length?'Mesa não cadastrada':unresolved?unresolved+' ajuste(s) pendente(s)':'Mesa pronta para conferência')+'</span></div>'+
  (mesa.length?'<div class="gab-protocol-list">'+mesa.map(p=>'<div class="gab-protocol-row">'+
  '<span class="gab-protocol-num">'+esc(p.protocol_order||'—')+'</span><div><b>'+esc(p.full_name)+'</b>'+
  '<small>'+esc([p.honorific,p.role_title].filter(Boolean).join(' · ')||'Tratamento/cargo a confirmar')+

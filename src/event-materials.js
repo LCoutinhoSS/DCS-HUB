@@ -128,7 +128,7 @@ function editView(ev){
 function render(ev){
  if(!ensure(ev.id))return '<section class="card p"><p>Carregando documentos do evento…</p></section>';
  return '<div class="materials-shell"><header class="materials-head"><div class="hub-kicker">Cerimonial · Documentos do evento</div>'+
- '<h2>Roteiro e Resumo da Reunião</h2>'+
+ '<h2>Materiais para impressão</h2><p>Roteiro · Resumo da reunião · Nominatas · Prismas</p>'+
  '<p>Prepare, corrija, salve e revise antes de exportar. Os documentos originais não estão armazenados no GitHub público.</p></header>'+
  (editor?.eventId===ev.id?editView(ev):cards(ev))+
  '</div>';

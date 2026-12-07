@@ -225,9 +225,10 @@ function checklistHtml(ev){
   const members=all.map((x,i)=>({x,i})).filter(z=>(z.x.section||'Etapas')===section);
   const visible=members.filter(({x})=>checklistFilter==='all'||(checklistFilter==='pending'&&x.applicable!==false&&!x.d)||(checklistFilter==='done'&&x.d));
   if(!visible.length)return '';
-  const completed=members.filter(({x})=>x.d).length;
+  const applicableMembers=members.filter(({x})=>x.applicable!==false);
+  const completed=applicableMembers.filter(({x})=>x.d).length;
   return '<details class="gab-group"'+(idx===0?' open':'')+'>'+
-  '<summary><span>'+esc(section)+'</span><small>'+completed+' / '+members.length+' etapas concluídas</small></summary>'+
+  '<summary><span>'+esc(section)+'</span><span class="gab-phase-summary"><small>'+completed+' / '+applicableMembers.length+' etapas aplicáveis</small>'+(applicableMembers.length?'<progress max="'+applicableMembers.length+'" value="'+completed+'" aria-label="Etapas concluídas na fase"></progress>':'')+'</span></summary>'+
   '<div style="padding:0 14px">'+visible.map(({x,i})=>row(x,i)).join('')+'</div></details>';
  }).filter(Boolean);
  return '<div class="gab-shell"><div class="gab-head"><div><div class="hub-kicker">Operação · equipes DCS e Cerimonial</div><h2>Checklist de execução</h2>'+
