@@ -24,6 +24,16 @@ O cadastro de **94 deputados estaduais** da aplicação Autoridades SP é consul
 
 **Correção de acesso — 19/11/2026:** no Autoridades SP, a tabela `public.autoridades` tem RLS de leitura, mas não concede `SELECT` direto ao papel `authenticated`. Isso causava `permission denied for table autoridades` na homologação. A migração **008** instalou a função `dcs_list_authorities`, restrita a membros ativos do HUB, que reutiliza `consultar_autoridades_seguras()` e devolve somente campos públicos/autorizados. A UI de **Autoridades SP** e o seletor de **Solicitantes** passaram a usar essa função. Os testes com perfil ativo retornaram 150 registros (94 deputados); sem perfil DCS, zero. Nenhuma permissão da tabela original foi modificada.
 
+## Atualização 0.20 — Estabilidade de formulários e sessões
+
+- Corrige um problema na restauração de formulários: campos antigos não substituem automaticamente valores retornados pelo banco após um salvamento.
+- Preserva somente rascunhos **realmente editados**, inclusive em várias perguntas; respostas do gabinete são identificadas por evento + pergunta, mesmo se o formulário mudar de posição.
+- Confirma o salvamento do gabinete antes de limpar o estado editado, mantendo eventuais alterações posteriores ao envio.
+- Ao sair, limpa o contexto visual da sessão anterior. Preserva rolagem, foco e detalhes expandidos na mesma aba.
+- Atualiza também o `offline/index.html`, sem novas tabelas ou migrações.
+
+[Relatório técnico e critérios de teste da versão 0.20](docs/ESTABILIDADE_020.md).
+
 ## Atualização 0.19 — Central de Pendências do Evento
 
 - Nova aba **Pendências** em **Gestão de eventos**, com botão **Ver pendências** no cabeçalho de cada evento.

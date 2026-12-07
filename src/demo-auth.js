@@ -82,6 +82,9 @@ function logout(){
  const ui=bridge();
  if(ui){ui.S.in=0;ui.S.first=1;ui.S.role='';ui.S.ev=null;}
  if(window.DCS_KNOWLEDGE?.reset)window.DCS_KNOWLEDGE.reset();
+ // A troca de perfil não pode reaproveitar rascunhos, foco e rolagem da sessão anterior.
+ window.DCS_VIEW_STABILITY?.reset();
+ document.querySelector('#view')?.replaceChildren();
  window.DCS_DEMO_NOTIFY?.logout();
  const app=$('#app');if(app)app.hidden=true;
  const login=$('#login');if(login)login.hidden=false;

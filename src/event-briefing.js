@@ -401,6 +401,10 @@ async function saveAnswer(form){
   rows.push({event_id:ev,question_key:key,answer,status,updated_by:'demo',updated_at:new Date().toISOString()});
   data.set(ev,{...state,answers:rows});
  }
+ // Apenas após a persistência confirmada: não reaplicar campos já salvos
+ // por cima da resposta atualizada do backend. Edições posteriores ao envio
+ // continuam como rascunho e não são descartadas.
+ window.DCS_VIEW_STABILITY?.markSaved(form,d);
  if(live())await ensure(ev,true);
  B().rr();B().toast('Resposta salva e disponível para a equipe');
 }

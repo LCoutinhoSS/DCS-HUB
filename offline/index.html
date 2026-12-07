@@ -1242,6 +1242,9 @@ function logout(){
  const ui=bridge();
  if(ui){ui.S.in=0;ui.S.first=1;ui.S.role='';ui.S.ev=null;}
  if(window.DCS_KNOWLEDGE?.reset)window.DCS_KNOWLEDGE.reset();
+ // A troca de perfil não pode reaproveitar rascunhos, foco e rolagem da sessão anterior.
+ window.DCS_VIEW_STABILITY?.reset();
+ document.querySelector('#view')?.replaceChildren();
  window.DCS_DEMO_NOTIFY?.logout();
  const app=$('#app');if(app)app.hidden=true;
  const login=$('#login');if(login)login.hidden=false;
@@ -3523,6 +3526,10 @@ async function saveAnswer(form){
   rows.push({event_id:ev,question_key:key,answer,status,updated_by:'demo',updated_at:new Date().toISOString()});
   data.set(ev,{...state,answers:rows});
  }
+ // Apenas após a persistência confirmada: não reaplicar campos já salvos
+ // por cima da resposta atualizada do backend. Edições posteriores ao envio
+ // continuam como rascunho e não são descartadas.
+ window.DCS_VIEW_STABILITY?.markSaved(form,d);
  if(live())await ensure(ev,true);
  B().rr();B().toast('Resposta salva e disponível para a equipe');
 }
@@ -4947,100 +4954,160 @@ window.DCS_CALENDAR_MANUAL=Object.freeze({snapshot,stale,statusOf,getRecord(id){
 })();
 
 </script><script data-inline-source="src/view-stability.js">
-/* DCS HUB 0.17.1 — preserva posição, detalhes e edição durante atualizações da tela.
- * A navegação explícita pode mudar de aba; atualizações do mesmo painel não reiniciam o trabalho.
+/* DCS HUB 0.20 — estabilidade das telas com rascunhos seguros.
+ * Atualizações na mesma aba preservam apenas CAMPOS ALTERADOS;
+ * dados reconsultados não são sobrescritos por valores antigos de outros campos.
  */
 (function(){
 'use strict';
 let lastKey=null;
+let changed=new WeakSet(),clean=new WeakSet();
 const snapshots=new Map();
-const fieldSelector='input,textarea,select';
-function key(state){
- const s=state||{};
- const route=s.route||'dashboard';
+const fields='input,textarea,select';
+const key=state=>{
+ const s=state||{},route=s.route||'dashboard';
  return [route,route==='eventos'?(s.ev||'lista'):'',route==='eventos'?(s.tb||'geral'):'',route==='agenda'?(s.vw||'mes'):''].join('|');
-}
+};
 function detailKey(node,index){
  const explicit=node.getAttribute?.('data-gab-section')||node.getAttribute?.('data-detail-key')||node.id;
  return String(node.className||'details')+'|'+(explicit||String(index));
 }
-function captureForm(view){
- const active=document.activeElement;
- if(!active||!view.contains(active)||!['INPUT','TEXTAREA','SELECT'].includes(active.tagName))return null;
- const forms=Array.from(view.querySelectorAll('form'));
- const form=active.closest?.('form')||null,formIndex=form?forms.indexOf(form):-1;
- const elements=form?Array.from(form.querySelectorAll(fieldSelector)):Array.from(view.querySelectorAll(fieldSelector));
- const activeIndex=elements.indexOf(active);
- if(activeIndex<0)return null;
- const values=elements.map(el=>({
-  tag:el.tagName,type:el.type,name:el.name||'',value:el.value,
-  checked:el.type==='checkbox'||el.type==='radio'?el.checked:null
- }));
- let start=null,end=null;
- try{if(active.tagName!=='SELECT'&&active.type!=='number'&&active.type!=='date')start=active.selectionStart,end=active.selectionEnd;}catch(_){}
- return {formIndex,activeIndex,values,start,end};
+function allFields(form){return Array.from(form?.querySelectorAll?.(fields)||[]);}
+function formKey(form,index){
+ if(form.id)return 'id:'+form.id;
+ const tokens=allFields(form).filter(x=>x.type==='hidden'&&['event_id','question_key','id','task_id'].includes(x.name))
+  .map(x=>x.name+'='+String(x.value));
+ return tokens.length?'hidden:'+tokens.join('|'):'position:'+index;
 }
-function restoreForm(view,saved){
- if(!saved)return;
- const forms=Array.from(view.querySelectorAll('form'));
- const form=saved.formIndex>=0?forms[saved.formIndex]:null;
- if(saved.formIndex>=0&&!form)return;
- const elements=Array.from((form||view).querySelectorAll(fieldSelector));
- for(let i=0;i<saved.values.length;i++){
-  const old=saved.values[i],field=elements[i];
-  if(!field||field.tagName!==old.tag||field.name!==old.name||field.type!==old.type||field.type==='file')continue;
-  if(old.checked!==null)field.checked=old.checked;
-  else field.value=old.value;
+function signature(form){
+ return allFields(form).map(x=>[x.tagName,x.type,x.name].join(':')).join('|');
+}
+function candidateChanged(el){
+ if(el.disabled||el.type==='hidden'||el.type==='file'||el.type==='password')return false;
+ if(changed.has(el))return true;
+ if(clean.has(el))return false;
+ if(el.type==='checkbox'||el.type==='radio')return !!(el.checked!==el.defaultChecked);
+ if(el.tagName==='SELECT'){
+  const options=Array.from(el.options||[]);
+  if(options.length){
+   const original=options.find(x=>x.defaultSelected)||options[0];
+   return String(el.value)!==String(original?.value??'');
+  }
+  return false;
  }
- const active=elements[saved.activeIndex];
- if(active&&active.tagName===saved.values[saved.activeIndex]?.tag){
-  try{active.focus({preventScroll:true});}catch(_){active.focus();}
-  try{if(saved.start!==null&&saved.end!==null)active.setSelectionRange(saved.start,saved.end);}catch(_){}
+ if(typeof el.defaultValue!=='undefined')return String(el.value)!==String(el.defaultValue);
+ // Test doubles and browser controls without a defaultValue: only the active field is eligible.
+ return el===document.activeElement;
+}
+function identity(el,index,form,formIndex){
+ return {formKey:form?formKey(form,formIndex):'root',formIndex,
+  sig:form?signature(form):'',fieldIndex:index,
+  name:el.name||'',tag:el.tagName,type:el.type||''};
+}
+function captureForms(view){
+ const forms=Array.from(view.querySelectorAll('form')),dirty=[],active=document.activeElement;
+ let focus=null;
+ function captureField(el,i,form,fi){
+  const id=identity(el,i,form,fi),focused=el===active;
+  if(focused){
+   let start=null,end=null;
+   try{if(el.tagName!=='SELECT'&&el.type!=='number'&&el.type!=='date'){
+    start=el.selectionStart;end=el.selectionEnd;
+   }}catch(_){}
+   focus={...id,start,end};
+  }
+  if(candidateChanged(el))dirty.push({...id,
+   value:el.value,checked:el.type==='checkbox'||el.type==='radio'?!!el.checked:null});
+ }
+ forms.forEach((form,fi)=>allFields(form).forEach((el,i)=>captureField(el,i,form,fi)));
+ Array.from(view.querySelectorAll(fields)).filter(el=>!el.closest?.('form'))
+  .forEach((el,i)=>captureField(el,i,null,-1));
+ return {dirty,focus};
+}
+function locate(view,record){
+ let elements;
+ if(record.formKey==='root'){
+  elements=Array.from(view.querySelectorAll(fields)).filter(el=>!el.closest?.('form'));
+ }else{
+  const forms=Array.from(view.querySelectorAll('form'));
+  const form=forms.find((form,i)=>formKey(form,i)===record.formKey);
+  if(!form||signature(form)!==record.sig)return null;
+  elements=allFields(form);
+ }
+ const el=elements[record.fieldIndex];
+ return el&&el.tagName===record.tag&&el.type===record.type&&(el.name||'')===record.name?el:null;
+}
+function restoreForms(view,saved){
+ if(!saved)return;
+ for(const entry of saved.dirty||[]){
+  const field=locate(view,entry);
+  if(!field||field.disabled||field.type==='file'||field.type==='hidden')continue;
+  if(entry.checked!==null)field.checked=entry.checked;
+  else field.value=entry.value;
+  changed.add(field);clean.delete(field);
+ }
+ const focus=saved.focus,field=focus&&locate(view,focus);
+ if(!field)return;
+ try{field.focus({preventScroll:true});}catch(_){field.focus();}
+ if(focus.start!==null&&focus.end!==null){
+  try{field.setSelectionRange(focus.start,focus.end);}catch(_){}
  }
 }
 function capture(view){
- const detailNodes=Array.from(view.querySelectorAll('details'));
- return {
-  scrollTop:view.scrollTop,scrollLeft:view.scrollLeft,
-  details:detailNodes.map((node,i)=>[detailKey(node,i),node.open]),
-  activeForm:captureForm(view)
- };
+ const forms=captureForms(view);
+ return {scrollTop:view.scrollTop,scrollLeft:view.scrollLeft,
+  details:Array.from(view.querySelectorAll('details')).map((node,i)=>[detailKey(node,i),node.open]),
+  ...forms};
 }
 function restore(view,saved,same){
- if(!saved){if(!same){view.scrollTop=0;view.scrollLeft=0;}return;}
+ if(!saved){view.scrollTop=0;view.scrollLeft=0;return;}
  const expanded=new Map(saved.details);
  Array.from(view.querySelectorAll('details')).forEach((node,i)=>{
   const name=detailKey(node,i);
   if(expanded.has(name))node.open=expanded.get(name);
  });
- if(same)restoreForm(view,saved.activeForm);
- view.scrollTop=same?saved.scrollTop:Math.max(0,saved.scrollTop||0);
- view.scrollLeft=saved.scrollLeft||0;
+ if(same)restoreForms(view,saved);
+ view.scrollTop=Math.max(0,saved.scrollTop||0);
+ view.scrollLeft=Math.max(0,saved.scrollLeft||0);
 }
 function adopt(view,viewKey){
  if(!view||lastKey!==null)return;
- lastKey=viewKey;
- snapshots.set(viewKey,capture(view));
+ lastKey=viewKey;snapshots.set(viewKey,capture(view));
 }
 function render(view,viewKey,paint){
  if(typeof paint!=='function')throw Error('Renderização inválida');
  if(!view){paint();return;}
  if(lastKey===null)adopt(view,viewKey);
  if(lastKey!==null)snapshots.set(lastKey,capture(view));
- const existing=snapshots.get(viewKey);
- const same=lastKey===viewKey;
- paint();
- restore(view,existing,same);
- lastKey=viewKey;
- // Limite de memória para navegações longas.
+ const existing=snapshots.get(viewKey),same=lastKey===viewKey;
+ paint();restore(view,existing,same);lastKey=viewKey;
+ // Rascunhos nunca atravessam uma mudança explícita de aba/rota.
  if(snapshots.size>35){const oldest=snapshots.keys().next().value;snapshots.delete(oldest);}
 }
-function reset(){lastKey=null;snapshots.clear();}
-window.DCS_VIEW_STABILITY=Object.freeze({key,render,adopt,reset});
+function markSaved(form,submitted){
+ if(!form)return;
+ for(const el of allFields(form)){
+  if(!el.name||el.type==='file')continue;
+  const hasSubmitted=submitted?.has?.(el.name)??false;
+  const sent=hasSubmitted?submitted.get(el.name):undefined;
+  const same=hasSubmitted&&(el.type==='checkbox'||el.type==='radio'?
+   (!!el.checked===(String(sent??'')===String(el.value))):
+   String(el.value)===String(sent??''));
+  if(!hasSubmitted||!same)continue;
+  changed.delete(el);clean.add(el);
+ }
+}
+function reset(){lastKey=null;snapshots.clear();changed=new WeakSet();clean=new WeakSet();}
+document.addEventListener?.('input',e=>{if(e.target&&['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName)){
+ changed.add(e.target);clean.delete(e.target);
+}});
+document.addEventListener?.('change',e=>{if(e.target&&['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName)){
+ changed.add(e.target);clean.delete(e.target);
+}});
+window.DCS_VIEW_STABILITY=Object.freeze({key,render,adopt,markSaved,reset});
 const B=window.DCS_BRIDGE;
 if(B?.S)adopt(document.querySelector('#view'),key(B.S));
 })();
-
 </script><script data-inline-source="src/agenda-control.js">
 /* DCS HUB v0.18 — central operacional de pendências de calendário.
  * Exibe somente dados já cadastrados no HUB. Não consulta calendários Microsoft.

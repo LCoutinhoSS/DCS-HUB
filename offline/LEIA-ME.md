@@ -1,5 +1,7 @@
 # DCS HUB — versão portátil sem banco de dados
 
+**Atualizada junto da versão 0.20:** preservação de rascunhos por pergunta, tratamento de respostas atualizadas e limpeza do estado visual ao sair do perfil.
+
 Este \`index.html\` é a **demonstração completa incorporada em um único arquivo** para abrir diretamente no navegador, inclusive sem internet. O aplicativo não depende de Node, Vite, servidor web, Supabase, Microsoft Graph ou banco de dados.
 
 ## Como usar
