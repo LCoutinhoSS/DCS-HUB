@@ -24,6 +24,16 @@ O cadastro de **94 deputados estaduais** da aplicação Autoridades SP é consul
 
 **Correção de acesso — 19/11/2026:** no Autoridades SP, a tabela `public.autoridades` tem RLS de leitura, mas não concede `SELECT` direto ao papel `authenticated`. Isso causava `permission denied for table autoridades` na homologação. A migração **008** instalou a função `dcs_list_authorities`, restrita a membros ativos do HUB, que reutiliza `consultar_autoridades_seguras()` e devolve somente campos públicos/autorizados. A UI de **Autoridades SP** e o seletor de **Solicitantes** passaram a usar essa função. Os testes com perfil ativo retornaram 150 registros (94 deputados); sem perfil DCS, zero. Nenhuma permissão da tabela original foi modificada.
 
+## Atualização 0.22 — Controle transacional de edições do Gabinete
+
+- Migração SQL versionada **018** prepara o RPC `dcs_save_event_briefing_atomic`, que valida a revisão e grava **na mesma transação**, serializando alterações da ficha.
+- O backend deixa de usar o RPC antigo, que será revogado para usuários autenticados quando a migração for aplicada. Conflitos mostram aviso sem descartar o rascunho.
+- Se a migração ainda não estiver disponível, o sistema **bloqueia o envio** em vez de fazer uma gravação insegura. Demonstração offline permanece local e independente.
+- **Estado atual:** o projeto Supabase compartilhado aparece **INACTIVE**. A migração foi apenas adicionada ao repositório; **não foi aplicada nem verificada no banco real**. Os testes de duas contas estão pendentes.
+- Nenhum dado do Autoridades SP foi modificado.
+
+[Guia técnico, ativação segura e testes pendentes](docs/BRIEFING_ATOMICO_022.md).
+
 ## Atualização 0.21 — Testes de navegador e revisão preventiva das respostas
 
 - A lista de **Gestão de eventos** mostra primeiro as atividades ativas e deixa as concluídas ao final, evitando que a equipe abra um evento já encerrado por engano.

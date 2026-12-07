@@ -440,7 +440,7 @@ document.addEventListener('submit',e=>{
  e.preventDefault();const frm=e.target,btn=frm.querySelector('[type=submit]');if(btn)btn.disabled=true;
  (frm.id==='gab-person-form'?savePerson(frm):saveAnswer(frm))
  .catch(err=>{
-   if(err.code==='DCS_BRIEFING_CONFLICT'){
+   if(['DCS_BRIEFING_CONFLICT','DCS_BRIEFING_MIGRATION_PENDING'].includes(err.code)){
     const note=document.createElement('div');note.className='hub-note';note.setAttribute('role','alert');
     note.textContent=err.message;
     frm.querySelector('.gab-concurrency-warning')?.remove();

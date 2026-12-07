@@ -21,12 +21,13 @@ test('edição ou criação por outra sessão bloqueia envio preventivamente',()
   assert.throws(()=>assertBriefingRevision(expected,actual),err=>err.code===REVISION_CONFLICT_CODE&&/Copie seu rascunho/.test(err.message));
  }
 });
-test('backend verifica revisão antes de chamar RPC; front exibe aviso e retém digitação',()=>{
+test('backend usa CAS atômico (0.22); formulário preserva aviso e revisão esperada',()=>{
  const backend=read('../src/backend.js'),briefing=read('../src/event-briefing.js');
  const method=backend.slice(backend.indexOf('async saveEventBriefingAnswer('),backend.indexOf('async createEventParticipant('));
- assert.match(method,/\.select\('updated_at'\)/);
- assert.match(method,/assertBriefingRevision\(expectedUpdatedAt,row\)/);
- assert.ok(method.indexOf('assertBriefingRevision')<method.indexOf("rpc('dcs_save_event_briefing'"));
+ assert.match(method,/rpc\('dcs_save_event_briefing_atomic'/);
+ assert.match(method,/p_expected_updated_at:expectedUpdatedAt\|\|null/);
+ assert.match(method,/mapBriefingRpcError\(result.error\)/);
+ assert.doesNotMatch(method,/rpc\('dcs_save_event_briefing'/);
  assert.match(briefing,/name="expected_updated_at"/);
  assert.match(briefing,/DCS_BRIEFING_CONFLICT/);
  assert.match(briefing,/role','alert/);
