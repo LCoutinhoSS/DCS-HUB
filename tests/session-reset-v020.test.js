@@ -30,7 +30,7 @@ test('versão offline acompanha o adaptador de estabilidade e o salvamento do ga
   assert.ok(embedded,path+' está incorporado no index offline');
   if(path==='src/demo-auth.js'){
    assert.match(embedded,/DCS_OFFLINE_STORAGE\?\.clear\(\)/);
-   assert.equal(embedded.replace("window.DCS_OFFLINE_STORAGE?.clear();",''),src);
+   assert.equal(embedded,src,'modo online e offline devem usar a mesma rotina de limpeza, que só chama clear quando disponível');
   }else assert.equal(embedded,src);
   assert.doesNotThrow(()=>new vm.Script(embedded,{filename:path}));
  }

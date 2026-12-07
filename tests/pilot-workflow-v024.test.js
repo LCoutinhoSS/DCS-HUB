@@ -74,12 +74,13 @@ test('homologação exige escolha explícita de evento autorizado',()=>{
  const x=setup({connected:true});
  assert.match(x.guide.render(),/Selecione manualmente um evento de homologação/);
  x.callbacks.click({target:x.target('data-pilot-go','gabinete')});
- assert.equal(x.location.hash,'eventos');
+ assert.equal(x.location.hash,'#piloto','sem evento selecionado, manter o usuário no roteiro');
  assert.equal(x.bridge.S.ev,null);
- assert.match(x.calls.join('|'),/Abra primeiro um evento autorizado/);
- // Simula retorno ao guia e seleção expressa do evento.
- x.location.hash='#piloto';
+ assert.match(x.view.innerHTML,/role="alert"/);
+ assert.match(x.view.innerHTML,/Escolha um evento fictício autorizado/);
+ // A escolha expressa do evento remove o alerta e libera a navegação.
  x.callbacks.change({target:x.target('data-pilot-event','e2')});
+ assert.doesNotMatch(x.view.innerHTML,/role="alert"/);
  x.callbacks.click({target:x.target('data-pilot-go','gabinete')});
  assert.equal(x.bridge.S.ev,'e2');
  assert.equal(x.bridge.S.tb,'gabinete');

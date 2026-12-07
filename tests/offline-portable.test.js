@@ -6,8 +6,11 @@ const html=readFileSync(new URL('../offline/index.html',import.meta.url),'utf8')
 test('index portátil incorpora todos os CSS e scripts do modo demonstração',()=>{
  const styles=[...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)];
  const scripts=[...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
- assert.equal(styles.length,15,'CSS do projeto e regra visual offline devem estar embutidos');
- assert.equal(scripts.length,26,'script principal, 24 módulos e armazenamento local');
+ const embeddedStyles=[...html.matchAll(/<style\s+data-inline-source=/gi)];
+ assert.equal(styles.length,embeddedStyles.length+2,'CSS do projeto e as duas regras base/offline precisam estar embutidos');
+ for(const p of ['src/pilot-guide.css','src/event-overview.css'])assert.match(html,new RegExp('data-inline-source="'+p.replace(/\./g,'\\.')+'"'));
+ const embeddedScripts=[...html.matchAll(/<script\s+data-inline-source=/gi)];
+ assert.equal(scripts.length,embeddedScripts.length+1,'script principal e todos os módulos embutidos');
  assert.doesNotMatch(html,/<script\b[^>]*\bsrc=/i);
  assert.doesNotMatch(html,/<link\b[^>]*\bhref=/i);
  assert.doesNotMatch(html,/(?:src|href)=["']\.\/src\//i);
@@ -26,7 +29,7 @@ test('modo offline tem login fictício, salvamento local e restauração compat�
  assert.match(html,/DEMONSTRAÇÃO OFFLINE · SEM BANCO DE DADOS/);
  assert.match(html,/dcs-hub-portatil-v1/);
  assert.match(html,/DCS_OFFLINE_STORAGE/);
- assert.match(html,/localStorage\.removeItem\('dcs-hub-preview-data-v1'\);window\.DCS_OFFLINE_STORAGE\?\.clear\(\);/);
+ assert.match(html,/localStorage\.removeItem\('dcs-hub-preview-data-v1'\);\s*window\.DCS_OFFLINE_STORAGE\?\.clear\(\);/);
  assert.doesNotMatch(html,/type="module"|src="\.\/src\/backend\.js"|src="\.\/src\/boot\.js"/);
 });
 test('o pacote offline evita buscar CSS, JS ou fontes por rede',()=>{

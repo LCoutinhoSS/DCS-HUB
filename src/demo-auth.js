@@ -110,6 +110,7 @@ function reset(){
   window.DCS_GABINETE?.reset();
   window.DCS_MATERIALS?.reset();
   localStorage.removeItem('dcs-hub-preview-data-v1');
+  window.DCS_OFFLINE_STORAGE?.clear();
  }catch(_){}
  window.location.reload();
  return true;

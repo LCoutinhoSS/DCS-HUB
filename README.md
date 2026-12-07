@@ -24,6 +24,16 @@ O cadastro de **94 deputados estaduais** da aplicação Autoridades SP é consul
 
 **Correção de acesso — 19/11/2026:** no Autoridades SP, a tabela `public.autoridades` tem RLS de leitura, mas não concede `SELECT` direto ao papel `authenticated`. Isso causava `permission denied for table autoridades` na homologação. A migração **008** instalou a função `dcs_list_authorities`, restrita a membros ativos do HUB, que reutiliza `consultar_autoridades_seguras()` e devolve somente campos públicos/autorizados. A UI de **Autoridades SP** e o seletor de **Solicitantes** passaram a usar essa função. Os testes com perfil ativo retornaram 150 registros (94 deputados); sem perfil DCS, zero. Nenhuma permissão da tabela original foi modificada.
 
+## Atualização 0.26 — Correções do piloto e testes offline
+
+- Na homologação, tentar abrir uma ficha **sem escolher um evento de teste** agora mantém o usuário no Guia do Piloto, mostra um aviso e direciona o foco para o seletor. Não abre automaticamente eventos institucionais.
+- O campo de observações inicializa o perfil antes de salvar o texto, evitando perder a primeira anotação do teste.
+- **Restaurar demonstração** agora limpa também o armazenamento do `index.html` portátil, após confirmação, impedindo que os registros fictícios reapareçam ao recarregar.
+- Testes de regressão cobrem essas situações e a sincronização offline; atualizamos as verificações antigas que contavam quantidades fixas de módulos CSS e JS.
+- Nenhuma migração, novo usuário ou alteração de registros no Supabase ou Autoridades SP.
+
+[Detalhes técnicos e roteiro da versão 0.26](docs/CORRECOES_PILOTO_026.md).
+
 ## Atualização 0.25 — Retorno rápido ao Guia do Piloto
 
 - Após abrir uma tela pelo Guia, aparece uma faixa com **“Teste em andamento”** e dois botões: **Voltar ao guia** (não marca) e **Marcar como testado e voltar** (marca somente após clique).

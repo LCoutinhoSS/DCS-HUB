@@ -52,3 +52,6 @@
  .pilot-trail-actions{width:100%}
  .pilot-trail-actions .btn{flex:1}
 }
+
+/* 0.26 — erro de seleção visível no próprio Guia, sem navegação inesperada. */
+.pilot-picker-warning{border:1px solid rgba(216,93,84,.38);border-radius:9px;background:rgba(216,93,84,.08);padding:9px 11px;font-size:12px;line-height:1.5;color:var(--tx);margin:10px 0 0}

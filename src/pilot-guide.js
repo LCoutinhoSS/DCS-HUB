@@ -1,4 +1,4 @@
-/* DCS HUB 0.25 — Guia de piloto. Checklist LOCAL e efêmero:
+/* DCS HUB 0.26 — Guia de piloto. Checklist LOCAL e efêmero:
  * nunca grava respostas, avaliações ou perfis no Supabase.
  */
 (function(){
@@ -24,7 +24,7 @@ const extra={
  reader:{id:'restricao',name:'Validar o perfil somente leitura',help:'Confira se a Ficha do Gabinete pode ser consultada sem permitir alterar uma resposta.',route:'eventos',tab:'gabinete',label:'Ver permissões'}
 };
 const done=new Set();
-let note='',lastRole='',selectedEventId='',activeStep=null;
+let note='',lastRole='',selectedEventId='',activeStep=null,guideError='';
 function role(){
  const value=B()?.S?.role||'Leitor';
  return roleMap[value]?value:'Leitor';
@@ -36,7 +36,7 @@ function stepsForRole(roleName){
 }
 function reconcileRole(){
  const current=role();
- if(lastRole!==current){done.clear();note='';selectedEventId='';activeStep=null;lastRole=current;const bar=document.querySelector('#pilot-trail');if(bar)bar.hidden=true;}
+ if(lastRole!==current){done.clear();note='';selectedEventId='';activeStep=null;guideError='';lastRole=current;const bar=document.querySelector('#pilot-trail');if(bar)bar.hidden=true;}
  return current;
 }
 function render(){
@@ -46,7 +46,7 @@ function render(){
  const picker=online?'<div class="pilot-event-picker"><label for="pilot-event">Evento autorizado para o teste</label>'+
   '<select id="pilot-event" class="fi" data-pilot-event><option value="">Selecione manualmente um evento de homologação</option>'+
   candidates.map(e=>'<option value="'+esc(e.id)+'"'+(selectedEventId===e.id?' selected':'')+'>'+esc(e.t||'Evento sem título')+'</option>').join('')+
-  '</select><small>O guia não cria nem modifica eventos. Escolha somente um evento autorizado para testes.</small></div>':'';
+  '</select><small>O guia não cria nem modifica eventos. Escolha somente um evento autorizado para testes.</small>'+  (guideError?'<p class="pilot-picker-warning" role="alert">'+esc(guideError)+'</p>':'')+'</div>':'';
  const rows=steps.map((s,i)=>{
   const checked=done.has(s.id);
   return '<article class="pilot-step" data-pilot-id="'+esc(s.id)+'">'+
@@ -136,8 +136,9 @@ function openStep(id){
   // No banco compartilhado, nunca escolher automaticamente um evento que
   // poderia ser institucional e não destinado a testes.
   if(window.DCS_BACKEND?.enabled&&!active){
-   b.toast?.('Abra primeiro um evento autorizado para homologação na Gestão de eventos.');
-   location.hash='eventos';
+   guideError='Escolha um evento fictício autorizado no seletor acima antes de abrir esta etapa.';
+   paint();
+   document.querySelector('#pilot-event')?.focus?.();
    return;
   }
   const event=active||b.E?.find(ev=>!['Concluído','Cancelado'].includes(ev.st))||b.E?.[0];
@@ -155,7 +156,7 @@ function openStep(id){
  location.hash=item.route;
 }
 function reset(){
- done.clear();note='';selectedEventId='';activeStep=null;lastRole='';syncTrail();
+ done.clear();note='';selectedEventId='';activeStep=null;guideError='';lastRole='';syncTrail();
 }
 document.addEventListener('click',e=>{
  if(e.target.closest?.('[data-pilot-complete]')){finishStep(true);return;}
@@ -185,12 +186,14 @@ document.addEventListener('click',e=>{
  }
 });
 document.addEventListener('input',e=>{
- if(B()?.S?.route==='piloto'&&e.target.matches?.('[data-pilot-note]'))note=String(e.target.value).slice(0,800);
+ if(B()?.S?.route==='piloto'&&e.target.matches?.('[data-pilot-note]')){reconcileRole();note=String(e.target.value).slice(0,800);}
 });
 document.addEventListener('change',e=>{
  if(B()?.S?.route!=='piloto'||!e.target.matches?.('[data-pilot-event]'))return;
  const id=String(e.target.value||'');
+ reconcileRole();
  selectedEventId=(B()?.E||[]).some(ev=>ev.id===id)?id:'';
+ guideError='';
  paint();
 });
 window.addEventListener?.('hashchange',syncTrail);

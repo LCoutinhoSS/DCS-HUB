@@ -1,6 +1,6 @@
 # DCS HUB — versão portátil sem banco de dados
 
-**Atualizada até a versão 0.25:** preservação de rascunhos por pergunta, tratamento de respostas atualizadas e limpeza do estado visual ao sair do perfil. A checagem de conflito entre servidores é exclusiva da homologação conectada; esta demonstração não tem edição compartilhada.
+**Atualizada até a versão 0.26:** preservação de rascunhos por pergunta, tratamento de respostas atualizadas e limpeza do estado visual ao sair do perfil. A checagem de conflito entre servidores é exclusiva da homologação conectada; esta demonstração não tem edição compartilhada.
 
 Este \`index.html\` é a **demonstração completa incorporada em um único arquivo** para abrir diretamente no navegador, inclusive sem internet. O aplicativo não depende de Node, Vite, servidor web, Supabase, Microsoft Graph ou banco de dados.
 
@@ -44,3 +44,7 @@ Abra **Guia do Piloto** no menu principal para seguir um roteiro de apresentaç�
 ## Retorno ao roteiro (0.25)
 
 Ao abrir uma área pelo Guia do Piloto, a faixa **“Teste em andamento”** aparece acima do conteúdo. Use **Voltar ao guia** sem marcar ou **Marcar como testado e voltar** para registrar manualmente a etapa. Essas informações são temporárias e não são enviadas ao Supabase.
+
+## Ajuste de segurança e usabilidade (0.26)
+
+A opção **Restaurar demonstração** do Administrador agora limpa também o snapshot portátil, após confirmação, e impede que alterações de teste reapareçam ao abrir novamente o arquivo. Para conservar um teste, use primeiro o backup JSON local. O Guia do Piloto mantém a primeira observação digitada e alerta sobre seleção de evento na homologação conectada.
