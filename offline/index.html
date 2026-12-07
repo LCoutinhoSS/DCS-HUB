@@ -844,6 +844,31 @@ label{display:block;font-size:12px;color:var(--mu);margin-top:12px}
 /* 0.26 — erro de seleção visível no próprio Guia, sem navegação inesperada. */
 .pilot-picker-warning{border:1px solid rgba(216,93,84,.38);border-radius:9px;background:rgba(216,93,84,.08);padding:9px 11px;font-size:12px;line-height:1.5;color:var(--tx);margin:10px 0 0}
 
+</style><style>
+/* Identidade visual do HTML de referência — v0.31 */
+:root{--r:20px;--ring:0 0 0 3px color-mix(in srgb,var(--acc) 28%,transparent);--sh2:0 1px 0 rgba(255,255,255,.6) inset,0 1px 2px rgba(16,36,58,.06),0 18px 40px -22px rgba(16,36,58,.32)}
+:root[data-theme="dark"]{--sh2:0 1px 0 rgba(255,255,255,.06) inset,0 20px 44px -20px rgba(0,0,0,.75)}
+body{background:radial-gradient(70% 55% at 0 0,rgba(57,125,204,.26),transparent 60%),radial-gradient(55% 45% at 100% 0,rgba(197,163,106,.22),transparent 60%),radial-gradient(60% 50% at 50% 115%,rgba(35,75,115,.2),transparent 60%),var(--bg);-webkit-font-smoothing:antialiased;letter-spacing:-.003em}
+::selection{background:color-mix(in srgb,var(--acc) 30%,transparent)}*{scrollbar-width:thin;scrollbar-color:rgba(120,140,165,.4) transparent}
+h1,h2{letter-spacing:-.022em}
+.card{border-radius:var(--r);box-shadow:var(--sh2)}
+.top{border-radius:18px;backdrop-filter:blur(22px) saturate(1.7);-webkit-backdrop-filter:blur(22px) saturate(1.7)}
+.sb{background:linear-gradient(180deg,#10243A,#183A5C);border-color:rgba(255,255,255,.08);color:#dbe6f3}
+.sb .lo{color:#fff}.sb .nv{color:#b8c9dc}.sb .nav-group-label{color:#aebed2}.sb .nv:hover,.sb .nv.on{background:rgba(255,255,255,.09);color:#fff}
+.sb .nv.on::before{background:var(--gold);box-shadow:0 0 14px var(--gold)}.sb .pl{background:rgba(197,163,106,.14);color:#e3cfa4}
+.btn{border-radius:12px;transition:background .2s,transform .15s,box-shadow .2s}.btn:active{transform:translateY(1px)}
+.pri{box-shadow:0 10px 22px -10px rgba(57,125,204,.85),0 1px 0 rgba(255,255,255,.28) inset}.pri:hover{transform:translateY(-1px)}
+.fi:focus{border-color:var(--acc);box-shadow:var(--ring)}
+.pill{font-weight:500;border:1px solid var(--bd)}.pill.bad{background:rgba(212,80,63,.14);color:var(--rd);border-color:transparent}
+.k{position:relative;overflow:hidden}.k::before{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,var(--acc),var(--gold))}
+.k .ci{box-shadow:0 10px 18px -8px rgba(16,36,58,.5)}.ev,.tk{border:1px solid transparent}.ev:hover,.tk:hover{border-color:var(--bd)}.q{border-radius:16px}.q:hover{box-shadow:var(--sh2)}
+.av[data-avatar-edit]{width:36px;height:36px;position:relative;cursor:pointer;box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--gold)}
+.av[data-avatar-edit]::after{content:"✎";position:absolute;right:-5px;bottom:-5px;width:15px;height:15px;border-radius:50%;display:grid;place-items:center;font-size:9px;color:#fff;background:var(--acc);border:2px solid var(--bg)}
+.av>svg,.av>img{width:100%;height:100%;border-radius:50%;display:block;object-fit:cover}
+.avatar-preview{width:112px;height:112px;margin:12px auto;border-radius:50%;overflow:hidden;display:grid;place-items:center;font:600 38px Fraunces,Georgia,serif;color:#fff;background:linear-gradient(135deg,var(--acc),var(--gold));box-shadow:0 0 0 4px var(--bg),0 0 0 6px var(--gold)}
+.avatar-preview svg,.avatar-preview img{width:100%;height:100%;object-fit:cover;display:block}.avatar-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.avatar-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+#dcs-stale{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:95;display:flex;flex-wrap:wrap;gap:12px;align-items:center;width:max-content;max-width:calc(100vw - 24px);padding:10px 14px;border-radius:14px;background:#10243A;color:#fff}
+@media(max-width:900px){#dcs-save:not(.bad){display:none}}
 </style></head><body>
 <div id="login" class="lg auth-login">
  <div class="auth-shell">
@@ -1165,11 +1190,20 @@ window.DCS_BRIDGE={E,T,PPL,A,N,S,route,refresh,rr,openEv,openNt,closeOv,toast,be
   cache=null;
   try{localStorage.removeItem(key);}catch(_){}
  }
+ let revision=Number(stored?.rev)||0,stale=false,lastBody=null;
+ const notify=detail=>window.dispatchEvent(new CustomEvent('dcs-save',{detail}));
+ window.addEventListener('storage',e=>{if(e.key===key&&!disabled){stale=true;notify({stale:true,ok:false});}});
  function writeSnapshot(snapshot){
-  if(disabled)return;
-  try{const raw=JSON.stringify(snapshot);localStorage.setItem(key,raw);cache=snapshot;}catch(err){
-   console.warn('[DCS HUB Offline] Não foi possível guardar os dados locais:',err.message);
-  }
+  if(disabled||stale)return;
+  try{
+   const body=JSON.stringify({...snapshot,savedAt:undefined,rev:undefined});
+   if(body===lastBody)return;
+   const current=Number(JSON.parse(localStorage.getItem(key)||'{}')?.rev)||0;
+   if(current!==revision){stale=true;notify({stale:true,ok:false});return;}
+   snapshot.rev=revision+1;
+   localStorage.setItem(key,JSON.stringify(snapshot));revision++;lastBody=body;cache=snapshot;
+   notify({ok:true,time:Date.now()});
+  }catch(err){notify({ok:false});console.warn('[DCS HUB Offline] Não foi possível guardar os dados locais:',err.message);}
  }
  function compact(){
   if(!B)return null;
@@ -5949,4 +5983,33 @@ window.addEventListener?.('hashchange',syncTrail);
 window.DCS_PILOT_GUIDE=Object.freeze({render,paint,reset,buildReport,stepsForRole,syncTrail});
 })();
 
+</script><script data-inline-source="src/avatar-profile.js">
+/* Perfil visual local de demonstração — nunca utilizado para autenticação. */
+(function(){
+'use strict';
+const $=s=>document.querySelector(s),B=()=>window.DCS_BRIDGE,K='dcs-hub-avatars-v1';
+const colors={bg:['#397DCC','#C5A36A','#2FA37A','#8A6BD1','#D4503F','#10243A'],sk:['#F5D5BE','#EBB98F','#D09468','#A56B45','#7A4A2E','#523222'],hc:['#1B1B1F','#4A2F1B','#8A5A2B','#C9A227','#B5452D','#9AA3AD'],cl:['#234B73','#C5A36A','#2FA37A','#8A6BD1','#D4503F','#E7EDF4']};
+const active=()=>!!B()?.S?.in&&!window.DCS_BACKEND?.enabled&&!window.DCS_REAL_BUILD_CONFIG;
+const key=()=>active()?window.DCS_DEMO_AUTH?.currentEmail?.():null;
+const initials=()=>String($('.me b')?.textContent||'Demo').trim().split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase();
+function read(){try{const x=JSON.parse(localStorage.getItem(K)||'{}');return x&&typeof x==='object'&&!Array.isArray(x)?x:{}}catch(_){return {}}}
+const valid=u=>typeof u==='string'&&u.length<400000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(u);
+const cfg=c=>Object.fromEntries(Object.keys(colors).map(k=>[k,Number.isInteger(c?.[k])&&c[k]>=0&&c[k]<colors[k].length?c[k]:0]).concat([['hs',Number.isInteger(c?.hs)&&c.hs>=0&&c.hs<5?c.hs:0],['gl',c?.gl?1:0]]));
+function avatar(c){c=cfg(c);const h=colors.hc[c.hc],s=colors.sk[c.sk];return '<svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="'+colors.bg[c.bg]+'"/>'+(c.hs===1?'<path d="M23 50c0-28 10-38 27-38s27 10 27 38v24H23z" fill="'+h+'"/>':'')+'<path d="M16 100c0-21 15-31 34-31s34 10 34 31z" fill="'+colors.cl[c.cl]+'"/><rect x="43" y="58" width="14" height="16" rx="6" fill="'+s+'"/><ellipse cx="50" cy="44" rx="19" ry="22" fill="'+s+'"/>'+(c.hs===4?'':c.hs===3?'<g fill="'+h+'"><circle cx="31" cy="34" r="9"/><circle cx="41" cy="24" r="10"/><circle cx="55" cy="22" r="10"/><circle cx="67" cy="32" r="9"/></g>':'<path d="M30 42c0-17 8-24 20-24s20 7 20 24c-6-9-12-12-20-12s-14 3-20 12z" fill="'+h+'"/>')+(c.hs===2?'<circle cx="50" cy="14" r="8" fill="'+h+'"/>':'')+'<circle cx="43" cy="45" r="2.2"/><circle cx="57" cy="45" r="2.2"/><path d="M44 54q6 5 12 0" stroke="#1B1B1F" stroke-width="2" fill="none" stroke-linecap="round"/>'+(c.gl?'<g fill="none" stroke="#10243A" stroke-width="2"><circle cx="42.5" cy="45" r="6.5"/><circle cx="57.5" cy="45" r="6.5"/><path d="M49 45h2"/></g>':'')+'</svg>'}
+function content(r){return r?.mode==='avatar'?avatar(r.cfg):r?.mode==='photo'&&valid(r.photo)?'<img alt="" src="'+r.photo+'">':''}
+function paint(){const a=$('#av'),k=key();if(!a||!k)return;a.setAttribute('data-avatar-edit','');a.tabIndex=0;a.setAttribute('role','button');a.setAttribute('aria-label','Personalizar perfil de demonstração');const h=content(read()[k]);if(h){if(a.innerHTML!==h&&a.firstElementChild?.outerHTML!==h)a.innerHTML=h;}else if(a.firstElementChild)a.textContent=initials();}
+const app=$('#app');if(app)new MutationObserver(()=>{if(!app.hidden)paint()}).observe(app,{attributes:true,attributeFilter:['hidden']});
+function open(){const k=key();if(!k)return;const old=read()[k]||{},w={mode:old.mode||'initials',cfg:cfg(old.cfg),photo:valid(old.photo)?old.photo:''};
+const opts=(q,labels)=>'<label>'+labels[0]+'<select class="fi" data-avatar-cfg="'+q+'">'+labels.slice(1).map((n,i)=>'<option value="'+i+'"'+(w.cfg[q]===i?' selected':'')+'>'+n+'</option>').join('')+'</select></label>';
+B().closeOv();const av=$('#av');B().S.lf=av;$('#ov').innerHTML='<div class="bk" data-close></div><div class="card md" role="dialog" aria-modal="true" aria-label="Perfil de demonstração"><h2>Personalizar perfil</h2><p class="mu">Somente neste navegador e na conta fictícia. Não envie fotos institucionais.</p><div class="avatar-preview"></div><label>Tipo<select class="fi" id="avatar-mode"><option value="initials">Iniciais</option><option value="avatar">Criar avatar</option><option value="photo">Enviar foto</option></select></label><div id="avatar-settings"></div><div class="avatar-actions"><button class="btn" data-close>Cancelar</button><button class="btn pri" id="avatar-save">Salvar</button></div></div>';
+const mode=$('#avatar-mode'),settings=$('#avatar-settings'),preview=$('.avatar-preview');mode.value=w.mode;
+function draw(){const h=content(w);if(h)preview.innerHTML=h;else preview.textContent=initials();}
+function fields(){settings.innerHTML=w.mode==='avatar'?'<div class="avatar-controls">'+opts('bg',['Fundo','Azul','Dourado','Verde','Roxo','Vermelho','Marinho'])+opts('sk',['Pele','1','2','3','4','5','6'])+opts('hs',['Cabelo','Curto','Longo','Coque','Cacheado','Careca'])+opts('hc',['Cor do cabelo','Preto','Castanho','Marrom','Loiro','Ruivo','Grisalho'])+opts('cl',['Roupa','Azul','Dourado','Verde','Roxo','Vermelho','Claro'])+opts('gl',['Óculos','Não','Sim'])+'</div>':w.mode==='photo'?'<label>Imagem local<input class="fi" id="avatar-file" type="file" accept="image/jpeg,image/png,image/webp"></label>':'';draw();}
+mode.onchange=()=>{w.mode=mode.value;fields()};settings.onchange=e=>{const t=e.target;if(t.dataset.avatarCfg){w.cfg[t.dataset.avatarCfg]=+t.value;draw();return}const f=t.files?.[0];if(!f||!['image/jpeg','image/png','image/webp'].includes(f.type)||f.size>8000000){B().toast('Escolha uma imagem JPEG, PNG ou WebP de até 8 MB.');return}const url=URL.createObjectURL(f),im=new Image();im.onload=()=>{try{const n=Math.min(im.width,im.height),c=document.createElement('canvas');c.width=c.height=192;c.getContext('2d').drawImage(im,(im.width-n)/2,(im.height-n)/2,n,n,0,0,192,192);w.photo=c.toDataURL('image/jpeg',.85);draw()}finally{URL.revokeObjectURL(url)}};im.onerror=()=>{URL.revokeObjectURL(url);B().toast('Imagem inválida.')};im.src=url};
+$('#avatar-save').onclick=()=>{if(key()!==k)return B().closeOv();if(w.mode==='photo'&&!valid(w.photo))return B().toast('Escolha uma foto válida.');try{const db=read();if(w.mode==='initials')delete db[k];else db[k]=w;localStorage.setItem(K,JSON.stringify(db));paint();B().closeOv();B().toast('Perfil demonstrativo salvo neste navegador.')}catch(_){B().toast('Não foi possível salvar o perfil.')}};fields();mode.focus();
+}
+document.addEventListener('click',e=>{if(e.target.closest('#av[data-avatar-edit]'))open()});document.addEventListener('keydown',e=>{if(['Enter',' '].includes(e.key)&&document.activeElement?.matches('#av[data-avatar-edit]')){e.preventDefault();open()}});
+window.addEventListener('dcs-save',e=>{if(!window.DCS_OFFLINE_STORAGE)return;const d=e.detail||{};let s=$('#dcs-save');if(!s){s=document.createElement('span');s.id='dcs-save';s.className='pill';s.setAttribute('role','status');$('.top')?.insertBefore(s,$('#nbtn'))}if(d.stale){if(!$('#dcs-stale')){const b=document.createElement('div');b.id='dcs-stale';b.setAttribute('role','alert');b.innerHTML='Outra aba alterou os dados locais. Salvamento suspenso. <button type="button" class="btn pri">Recarregar</button>';b.querySelector('button').onclick=()=>{if(confirm('Recarregar e descartar alterações locais não salvas?'))location.reload()};document.body.appendChild(b)}return} s.className=d.ok?'pill':'pill bad';s.textContent=d.ok?'Salvo localmente às '+new Date(d.time).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'Falha ao salvar localmente'});
+paint();
+})();
 </script></body></html>
