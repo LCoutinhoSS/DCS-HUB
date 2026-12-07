@@ -75,6 +75,12 @@ Usar somente um evento e perguntas **fictícias**, criados para homologação:
 
 **Testes automatizados em CI:** `tests/briefing-atomic-v022.test.js` verificam o contrato, a autorização, a serialização, a proibição de fallback e o tratamento de erro, mas **não substituem** a execução dessa migração nem os testes reais de duas transações simultâneas.
 
+## Ensaio reversível preparado
+
+O repositório inclui `tests/briefing-atomic-v022.sql` para validar a migração com um editor autorizado e **dados inteiramente fictícios dentro de uma transação `ROLLBACK`**. Ele verifica criação, atualização, recusa de revisão antiga, recusa de criação concorrente, histórico e recusa sem identidade. Não substitui testes de simultaneidade com duas conexões reais.
+
+Em 07/12/2026, foi solicitada pelo conector a **reativação** do projeto compartilhado, que inicialmente retornou `COMING_UP`. A ativação completa da migração só pode ocorrer após o Supabase indicar `ACTIVE_HEALTHY`.
+
 ## Próximo passo
 
 Depois de ativar e comprovar o RPC, preparar um piloto com servidores de DCS e Cerimonial, com roteiro de tarefas e observação de usabilidade. Evitar novas funções de grande porte até isso estar estável.
