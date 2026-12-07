@@ -18,6 +18,16 @@ O cadastro de **94 deputados estaduais** da aplicação Autoridades SP é consul
 
 **Correção de acesso — 19/11/2026:** no Autoridades SP, a tabela `public.autoridades` tem RLS de leitura, mas não concede `SELECT` direto ao papel `authenticated`. Isso causava `permission denied for table autoridades` na homologação. A migração **008** instalou a função `dcs_list_authorities`, restrita a membros ativos do HUB, que reutiliza `consultar_autoridades_seguras()` e devolve somente campos públicos/autorizados. A UI de **Autoridades SP** e o seletor de **Solicitantes** passaram a usar essa função. Os testes com perfil ativo retornaram 150 registros (94 deputados); sem perfil DCS, zero. Nenhuma permissão da tabela original foi modificada.
 
+## Atualização 0.19 — Central de Pendências do Evento
+
+- Nova aba **Pendências** em **Gestão de eventos**, com botão **Ver pendências** no cabeçalho de cada evento.
+- Cinco seções: respostas do gabinete sem confirmação, convidados e autoridades a confirmar (incluindo informações essenciais de mesa), tarefas atrasadas, checklist aberto e documentos já criados que aguardam revisão.
+- Indicadores, resumo de até seis itens por seção e acesso direto à aba onde cada pendência pode ser resolvida. **Atualizar pendências** consulta novamente os dados existentes.
+- Documentos não iniciados e pessoas não cadastradas **não** são classificados automaticamente como pendências obrigatórias; eventos concluídos e cancelados continuam consultivos.
+- Mantém correção de navegação estável e permissões existentes. **Nenhuma mudança no Supabase ou no Autoridades SP**.
+
+[Manual e roteiro de apresentação da versão 0.19](docs/CENTRAL_PENDENCIAS_019.md).
+
 ## Correção 0.17.1 — Navegação estável durante preenchimento
 
 - Correção urgente de usabilidade: o HUB agora preserva **rolagem vertical e horizontal** após atualizar a mesma aba.
