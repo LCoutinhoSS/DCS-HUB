@@ -24,6 +24,14 @@ O cadastro de **94 deputados estaduais** da aplicação Autoridades SP é consul
 
 **Correção de acesso — 19/11/2026:** no Autoridades SP, a tabela `public.autoridades` tem RLS de leitura, mas não concede `SELECT` direto ao papel `authenticated`. Isso causava `permission denied for table autoridades` na homologação. A migração **008** instalou a função `dcs_list_authorities`, restrita a membros ativos do HUB, que reutiliza `consultar_autoridades_seguras()` e devolve somente campos públicos/autorizados. A UI de **Autoridades SP** e o seletor de **Solicitantes** passaram a usar essa função. Os testes com perfil ativo retornaram 150 registros (94 deputados); sem perfil DCS, zero. Nenhuma permissão da tabela original foi modificada.
 
+## Atualização 0.30 — Preparação da apresentação institucional
+
+- Nova página Primeiros passos, no menu e no acesso rápido, com roteiro de agenda, eventos, tarefas e Guia do Piloto.
+- Aviso de ambiente no Dashboard diferencia demonstração fictícia de homologação com login.
+- Página explica recursos disponíveis para teste, limites de acesso e integrações Microsoft ainda indisponíveis.
+- Nenhuma alteração no Supabase ou nas permissões. A versão 1.0 institucional depende da homologação colaborativa e revisão da TI.
+- [Roteiro de apresentação e critérios de lançamento](docs/APRESENTACAO_030.md).
+
 ## Atualização 0.29 — Formulários e uso no celular
 
 - Janelas de formulário têm altura limitada e rolagem interna, inclusive em telas pequenas.
