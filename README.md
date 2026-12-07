@@ -2,6 +2,12 @@
 
 Sistema web para agenda, eventos, checklist operacional, gestão de tarefas, equipes **DCS e Cerimonial**, documentos, matérias em formato editorial e administração de usuários.
 
+## Executar no computador sem banco de dados
+
+Baixe o **[index.html portátil (arquivo único)](offline/index.html)**. Esta cópia é formada pela demonstração já existente, com CSS e JavaScript incorporados no mesmo HTML. Pode ser aberta com clique duplo no Chrome/Edge, sem internet, Node, Vite ou Supabase.
+
+Acesso de apresentação: `admin@demo.dcs-hub.invalid` · `DCSdemo2026!`. O modo portátil guarda os principais registros somente no armazenamento local do navegador, sujeito às limitações de `file://`. Não é ambiente com autenticação institucional nem adequado a informações reais ou sigilosas. Veja [instruções completas](offline/LEIA-ME.md).
+
 ## Acessos
 
 - **[Demonstração pública](https://lcoutinhoss.github.io/DCS-HUB/):** dados e senhas fictícios apenas no navegador. Use para conhecer a interface; não insira dados reais.
