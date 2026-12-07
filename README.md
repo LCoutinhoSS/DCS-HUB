@@ -24,6 +24,14 @@ O cadastro de **94 deputados estaduais** da aplicação Autoridades SP é consul
 
 **Correção de acesso — 19/11/2026:** no Autoridades SP, a tabela `public.autoridades` tem RLS de leitura, mas não concede `SELECT` direto ao papel `authenticated`. Isso causava `permission denied for table autoridades` na homologação. A migração **008** instalou a função `dcs_list_authorities`, restrita a membros ativos do HUB, que reutiliza `consultar_autoridades_seguras()` e devolve somente campos públicos/autorizados. A UI de **Autoridades SP** e o seletor de **Solicitantes** passaram a usar essa função. Os testes com perfil ativo retornaram 150 registros (94 deputados); sem perfil DCS, zero. Nenhuma permissão da tabela original foi modificada.
 
+## Atualização 0.32 — Redesign das páginas internas
+
+- Cabeçalhos institucionais em azul-marinho e dourado no Dashboard, Agenda, Eventos e Tarefas.
+- Agenda com células e destaque do dia atual refinados; quadro de tarefas com cores por coluna e contadores.
+- Cartões de eventos com categoria, situação e progresso do checklist separados, além de estado vazio.
+- Abas do evento com maior área de toque. Ajustes responsivos e versão portátil sincronizados.
+- Nenhuma mudança de banco, autorização, fluxo de tarefas ou autenticação. Testes automatizados e revisão visual ainda necessários.
+
 ## Atualização 0.31 — Identidade visual e perfil demonstrativo
 
 - Mescla a identidade azul-marinho/dourada do HTML de referência com a base 0.30: menu, cartões, sombras, botões e indicadores.
