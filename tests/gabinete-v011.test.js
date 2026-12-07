@@ -59,7 +59,7 @@ test('backend guarda respostas, convidados e equipe compartilha somente em perfi
  assert.match(backend,/async saveEventBriefingAnswer\(/);
  assert.match(backend,/async createEventParticipant\(/);
  assert.match(backend,/async updateEventParticipant\(/);
- assert.match(backend,/rpc\('dcs_save_event_briefing'/);
+ assert.match(backend,/rpc\('dcs_save_event_briefing_atomic'/);
 });
 test('o checklist operacional é filtrável e o formulário de evento não mistura autoridades convidadas',()=>{
  assert.match(flow,/checklistFilter='pending'/);
