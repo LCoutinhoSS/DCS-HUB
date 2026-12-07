@@ -24,6 +24,15 @@ O cadastro de **94 deputados estaduais** da aplicação Autoridades SP é consul
 
 **Correção de acesso — 19/11/2026:** no Autoridades SP, a tabela `public.autoridades` tem RLS de leitura, mas não concede `SELECT` direto ao papel `authenticated`. Isso causava `permission denied for table autoridades` na homologação. A migração **008** instalou a função `dcs_list_authorities`, restrita a membros ativos do HUB, que reutiliza `consultar_autoridades_seguras()` e devolve somente campos públicos/autorizados. A UI de **Autoridades SP** e o seletor de **Solicitantes** passaram a usar essa função. Os testes com perfil ativo retornaram 150 registros (94 deputados); sem perfil DCS, zero. Nenhuma permissão da tabela original foi modificada.
 
+## Atualização 0.29 — Formulários e uso no celular
+
+- Janelas de formulário têm altura limitada e rolagem interna, inclusive em telas pequenas.
+- Campos de formulário móvel usam fonte de 16px, áreas de texto maiores e botões com área de toque mínima de 44px.
+- Foco inicial ignora campos ocultos e desabilitados e evita rolagem involuntária quando suportado.
+- Envio de tarefa e reagendamento revalidam o perfil Leitor na interface; título em branco ou só com espaços é recusado, e reagendamento de evento indisponível mostra aviso.
+- Mesmas alterações no HTML portátil. Nenhuma alteração no Supabase ou nas políticas de acesso. A autorização real permanece responsabilidade do backend.
+- Revisão visual em dispositivo móvel e execução completa de CI ainda necessárias.
+
 ## Atualização 0.28 — Notificações e alertas de trabalho
 
 - Atalho no Dashboard para a central já existente; mensagens recebidas continuam separadas dos alertas calculados.
