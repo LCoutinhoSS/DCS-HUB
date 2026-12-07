@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import {assertBriefingRevision} from './briefing-revision.js';
 import {ROLE_LABEL,EVENT_STATUS_CODE,TASK_STATUS_CODE,PRIORITY_CODE,eventPeriod,localDatetime,toUiEvent,toUiTask,describeHistory} from './model.js';
 
 const url=import.meta.env.VITE_SUPABASE_URL;
@@ -299,8 +300,14 @@ export const backend={
     ]);
     return {answers:check(answers),participants:check(participants)};
   },
-  async saveEventBriefingAnswer(eventId,key,answer,status){
+  async saveEventBriefingAnswer(eventId,key,answer,status,expectedUpdatedAt=null){
     ensureUser();
+    // Leitura preventiva com RLS. O RPC existente não tem CAS atômico:
+    // nesta versão detectamos alterações já persistidas antes do envio,
+    // mas ainda é possível uma disputa entre a leitura e a gravação.
+    const row=check(await supabase.from('event_briefing_answers')
+      .select('updated_at').eq('event_id',eventId).eq('question_key',key).maybeSingle());
+    assertBriefingRevision(expectedUpdatedAt,row);
     check(await supabase.rpc('dcs_save_event_briefing',{
       p_event:eventId,p_key:key,p_answer:answer,p_status:status
     }));

@@ -182,7 +182,7 @@ function renderBriefing(ev){
      const author=ans?.updated_by?(window.DCS_BACKEND?.profileLabel?.(ans.updated_by)||'Equipe'):'';
      return '<div class="gab-question"><div class="gab-question-title"><b>'+esc(q.title)+'</b><span class="gab-status gab-status-'+esc(st)+'">'+esc(statusLabel[st]||st)+'</span></div>'+
       (q.hint?'<p class="gab-hint">'+esc(q.hint)+'</p>':'')+
-      (editable(ev)?'<form class="gab-answer-form" data-gab-form><input type="hidden" name="event_id" value="'+esc(ev.id)+'"><input type="hidden" name="question_key" value="'+esc(q.key)+'">'+
+      (editable(ev)?'<form class="gab-answer-form" data-gab-form><input type="hidden" name="event_id" value="'+esc(ev.id)+'"><input type="hidden" name="question_key" value="'+esc(q.key)+'"><input type="hidden" name="expected_updated_at" value="'+esc(ans?.updated_at||'')+'">'+
        '<textarea class="fi" name="answer" rows="2" maxlength="3000" placeholder="Anote a resposta que o gabinete informou…">'+esc(textValue)+'</textarea>'+
        '<div class="gab-answer-bottom"><select class="fi" name="status" aria-label="Situação da resposta">'+Object.entries(statusLabel).map(([code,label])=>'<option value="'+code+'"'+(code===st?' selected':'')+'>'+esc(label)+'</option>').join('')+'</select>'+
        '<small>'+esc(ans?.updated_at?new Date(ans.updated_at).toLocaleString('pt-BR')+' · '+author:'Ainda não preenchido')+'</small><button type="submit" class="btn pri">Salvar resposta</button></div></form>':
@@ -392,10 +392,11 @@ async function openPersonForm(eventId,personId){
 }
 async function saveAnswer(form){
  const d=new FormData(form),ev=String(d.get('event_id')),key=String(d.get('question_key')),
-   answer=String(d.get('answer')||'').trim(),status=String(d.get('status'));
+   answer=String(d.get('answer')||'').trim(),status=String(d.get('status')),
+   expectedUpdatedAt=String(d.get('expected_updated_at')||'')||null;
  if(!questions(B().E.find(x=>x.id===ev)?.kind).some(q=>q.key===key))throw Error('Pergunta desconhecida');
  if(answer.length>3000)throw Error('Resposta muito longa');
- if(live())await window.DCS_BACKEND.saveEventBriefingAnswer(ev,key,answer,status);
+ if(live())await window.DCS_BACKEND.saveEventBriefingAnswer(ev,key,answer,status,expectedUpdatedAt);
  else{
   const state=current(ev),rows=state.answers.filter(x=>x.question_key!==key);
   rows.push({event_id:ev,question_key:key,answer,status,updated_by:'demo',updated_at:new Date().toISOString()});
@@ -438,7 +439,16 @@ document.addEventListener('submit',e=>{
  if(!['gab-answer-form','gab-person-form'].includes(e.target.id)&&!e.target.hasAttribute('data-gab-form'))return;
  e.preventDefault();const frm=e.target,btn=frm.querySelector('[type=submit]');if(btn)btn.disabled=true;
  (frm.id==='gab-person-form'?savePerson(frm):saveAnswer(frm))
- .catch(err=>B()?.toast('Não foi possível salvar: '+err.message))
+ .catch(err=>{
+   if(err.code==='DCS_BRIEFING_CONFLICT'){
+    const note=document.createElement('div');note.className='hub-note';note.setAttribute('role','alert');
+    note.textContent=err.message;
+    frm.querySelector('.gab-concurrency-warning')?.remove();
+    note.classList.add('gab-concurrency-warning');
+    frm.prepend(note);
+   }
+   B()?.toast('Não foi possível salvar: '+err.message);
+  })
  .finally(()=>{if(btn?.isConnected)btn.disabled=false;});
 });
 document.addEventListener('change',e=>{

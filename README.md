@@ -24,6 +24,16 @@ O cadastro de **94 deputados estaduais** da aplicação Autoridades SP é consul
 
 **Correção de acesso — 19/11/2026:** no Autoridades SP, a tabela `public.autoridades` tem RLS de leitura, mas não concede `SELECT` direto ao papel `authenticated`. Isso causava `permission denied for table autoridades` na homologação. A migração **008** instalou a função `dcs_list_authorities`, restrita a membros ativos do HUB, que reutiliza `consultar_autoridades_seguras()` e devolve somente campos públicos/autorizados. A UI de **Autoridades SP** e o seletor de **Solicitantes** passaram a usar essa função. Os testes com perfil ativo retornaram 150 registros (94 deputados); sem perfil DCS, zero. Nenhuma permissão da tabela original foi modificada.
 
+## Atualização 0.21 — Testes de navegador e revisão preventiva das respostas
+
+- **Testes E2E reais com Playwright/Chromium** em um workflow próprio: login demonstrativo, navegação entre abas, rascunho e salvamento da ficha, criação → confirmação → checklist → conclusão e perfil Leitor. Testes **somente com dados fictícios**, sem chamadas ao banco real.
+- Cada resposta da ficha do gabinete informa a revisão (`updated_at`) recebida. Antes do salvamento no Supabase, o frontend reconsulta a revisão atual e informa ao servidor se foi modificada por outro integrante.
+- Em caso de divergência, o aplicativo interrompe o envio e mostra um aviso no formulário, preservando o texto digitado para que o servidor copie e compare com a versão mais recente.
+- **Limitação importante:** a comparação é **preventiva, não atômica**. Ainda existe uma janela de concorrência entre a leitura e o RPC existente; a proteção total exige atualização controlada da função SQL e testes com dois usuários reais.
+- A versão `offline/index.html` incorpora o aviso visual e continua independente de banco de dados.
+
+[Plano de testes e limites da versão 0.21](docs/TESTES_CICLO_021.md).
+
 ## Atualização 0.20 — Estabilidade de formulários e sessões
 
 - Corrige um problema na restauração de formulários: campos antigos não substituem automaticamente valores retornados pelo banco após um salvamento.
