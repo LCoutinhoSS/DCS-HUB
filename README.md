@@ -2,6 +2,10 @@
 
 Sistema web para agenda, eventos, checklist operacional, gestão de tarefas, equipes **DCS e Cerimonial**, documentos, matérias em formato editorial e administração de usuários.
 
+## Ciclo 0.34–0.38
+
+Operações do dia, pesquisa de eventos, produtividade por equipe e relatórios CSV. A 0.38 adiciona testes de regressão e correções de navegação e atualização de relatórios. Recursos usam os dados acessíveis da sessão; não representam integração Microsoft, avaliação individual ou relatório oficial. [Critérios de lançamento](docs/ESTABILIDADE_038.md).
+
 ## Executar no computador sem banco de dados
 
 Baixe o **[index.html portátil (arquivo único)](offline/index.html)**. Esta cópia é formada pela demonstração já existente, com CSS e JavaScript incorporados no mesmo HTML. Pode ser aberta com clique duplo no Chrome/Edge, sem internet, Node, Vite ou Supabase.
