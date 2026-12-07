@@ -1,6 +1,6 @@
 # DCS HUB — versão portátil sem banco de dados
 
-**Atualizada até a versão 0.22:** preservação de rascunhos por pergunta, tratamento de respostas atualizadas e limpeza do estado visual ao sair do perfil. A checagem de conflito entre servidores é exclusiva da homologação conectada; esta demonstração não tem edição compartilhada.
+**Atualizada até a versão 0.23:** preservação de rascunhos por pergunta, tratamento de respostas atualizadas e limpeza do estado visual ao sair do perfil. A checagem de conflito entre servidores é exclusiva da homologação conectada; esta demonstração não tem edição compartilhada.
 
 Este \`index.html\` é a **demonstração completa incorporada em um único arquivo** para abrir diretamente no navegador, inclusive sem internet. O aplicativo não depende de Node, Vite, servidor web, Supabase, Microsoft Graph ou banco de dados.
 
@@ -32,3 +32,7 @@ Na demonstração, algumas funções são intencionalmente temporárias ou não 
 **IMPORTANTE:** este login é ilustrativo e a senha está escrita no próprio arquivo. Não armazene dados institucionais, informações pessoais reais ou material sigiloso nessa versão. Ela não oferece autenticação segura ou colaboração entre computadores.
 
 O Outlook/Teams e links externos não são sincronizados. Abrir um link externo exige conexão à internet, mas o HUB em si não.
+
+## Visão rápida na versão 0.23
+
+Ao abrir um evento, a Visão rápida mostra **“O que fazer agora?”** com confirmações externas, tarefas internas e decisões da gestão. Use os atalhos para consultar as áreas, mesmo sem banco de dados. Os exemplos são fictícios; não significam reserva, presença real ou aprovação externa.

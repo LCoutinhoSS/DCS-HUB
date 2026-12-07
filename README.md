@@ -24,6 +24,16 @@ O cadastro de **94 deputados estaduais** da aplicação Autoridades SP é consul
 
 **Correção de acesso — 19/11/2026:** no Autoridades SP, a tabela `public.autoridades` tem RLS de leitura, mas não concede `SELECT` direto ao papel `authenticated`. Isso causava `permission denied for table autoridades` na homologação. A migração **008** instalou a função `dcs_list_authorities`, restrita a membros ativos do HUB, que reutiliza `consultar_autoridades_seguras()` e devolve somente campos públicos/autorizados. A UI de **Autoridades SP** e o seletor de **Solicitantes** passaram a usar essa função. Os testes com perfil ativo retornaram 150 registros (94 deputados); sem perfil DCS, zero. Nenhuma permissão da tabela original foi modificada.
 
+## Atualização 0.23 — Orientação de próximos passos para o piloto
+
+- A **Visão rápida** de cada evento mostra **“O que fazer agora?”**, com três blocos fáceis de consultar: **Aguardando confirmação**, **Ação da equipe** e **Decisão da gestão**.
+- O painel identifica uma prioridade inicial e oferece atalhos para **Ficha do Gabinete, Participantes, Tarefas, Execução e situação do evento**, evitando que o servidor procure o caminho no menu.
+- Quantidades derivadas de respostas, presenças, tarefas, checklist e status já registrados. Não cria dados, não interpreta reserva de espaço como confirmada e **não declara o evento pronto**.
+- Continua disponível para perfil Leitor (somente consulta), funciona no celular e foi incorporado ao `offline/index.html`.
+- Inclui testes unitários e um novo cenário Playwright para percorrer os atalhos.
+
+[Guia de uso, critérios de aceite e roteiro do piloto](docs/PILOTO_023.md).
+
 ## Atualização 0.22 — Controle transacional de edições do Gabinete
 
 - Migração SQL versionada **018** **aplicada ao Supabase em 07/12/2026**. O RPC `dcs_save_event_briefing_atomic` valida a revisão e grava **na mesma transação**, serializando alterações da ficha.

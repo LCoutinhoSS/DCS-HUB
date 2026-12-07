@@ -80,6 +80,51 @@ function header(ev,s){
  '<div><small>Término previsto</small><strong>'+esc(ev.de?fmt(ev.de,{dateStyle:'short',timeStyle:'short',timeZone:'America/Sao_Paulo'}):'A definir')+'</strong></div>'+
  '</div><div class="sum-metrics">'+result+'</div><div style="margin-top:14px"><strong>Preparação do checklist: '+(progress===null?'Sem itens aplicáveis':progress+'%')+'</strong>'+(progress===null?'':'<progress style="width:100%;height:12px;display:block;margin-top:6px" max="100" value="'+progress+'" aria-label="Preparação do checklist"></progress>')+'<p class="mu">O percentual mede apenas a execução do checklist, não a prontidão integral do evento.</p></div><div class="hub-actions">'+button('gabinete','Ficha do gabinete')+button('participantes','Pessoas e mesa')+button('chk','Checklist')+button('materiais','Documentos')+'</div></div>';
 }
+/* DCS HUB 0.23 — próximos passos da equipe: informativo e somente leitura. */
+function nextActions(ev,s){
+ const ended=['Concluído','Cancelado'].includes(ev.st);
+ const manager=['Pendente','Aguardando aprovação'].includes(ev.st);
+ const pendingAnswers=s.unresolved;
+ const pendingGuests=s.people.filter(p=>p.invitation_status!=='confirmed'&&p.invitation_status!=='declined').length;
+ const pendingTasks=s.pendingTasks.length;
+ const pendingSteps=s.checks.length-s.checksDone;
+ const noQuestions=s.questions.length===0;
+ const lead=ended?'Evento encerrado: consultar histórico e preparar o relatório final':
+  manager?'Solicitar a decisão do gestor para confirmar o evento':
+  pendingAnswers?'Conferir as respostas que faltam na Ficha do Gabinete':
+  pendingGuests?'Conferir as presenças ainda não confirmadas':
+  pendingTasks||pendingSteps?'Resolver as providências internas pendentes':
+  'Conferir as condições reais do evento antes da execução';
+ const cards=[
+  {id:'externas',name:'Aguardando confirmação',count:pendingAnswers+pendingGuests,
+   detail:noQuestions?'Modelo de perguntas não disponível':
+    pendingAnswers+' resposta(s) do gabinete · '+pendingGuests+' presença(s) a confirmar',
+   tab:pendingAnswers||noQuestions?'gabinete':'participantes',
+   action:pendingAnswers||noQuestions?'Abrir ficha do gabinete':'Conferir participantes',
+   empty:'Nenhuma pendência encontrada nas respostas e pessoas cadastradas'},
+  {id:'internas',name:'Ação da equipe',count:pendingTasks+pendingSteps,
+   detail:pendingTasks+' tarefa(s) pendente(s) · '+pendingSteps+' etapa(s) abertas',
+   tab:pendingTasks?'tar':'chk',action:pendingTasks?'Ver tarefas':'Abrir checklist',
+   empty:'Sem tarefas ou etapas abertas nos dados consultados'},
+  {id:'gestao',name:'Decisão da gestão',count:manager?1:0,
+   detail:manager?'Evento aguardando confirmação da gestão':'Status no HUB: '+String(ev.st||'não informado'),
+   action:'Ver situação do evento',event:true,
+   empty:'Nenhuma aprovação pendente identificada pelo status do HUB'}
+ ];
+ const renderCard=c=>'<article class="sum-next-card" data-pilot-group="'+esc(c.id)+'">'+
+   '<div class="sum-next-card-head"><h4>'+esc(c.name)+'</h4><span class="'+
+   (c.count?'sum-next-pending':'sum-next-ok')+'">'+(c.count?c.count+' item(ns)':'Sem itens identificados')+'</span></div>'+
+   '<p>'+esc(c.detail)+'</p>'+(c.count?'':'<small>'+esc(c.empty)+'</small>')+
+   (c.event?'<button class="btn" type="button" data-sum-event="'+esc(ev.id)+'">'+esc(c.action)+'</button>':
+    button(c.tab,c.action))+'</article>';
+ return '<section class="sum-next" aria-labelledby="sum-next-heading">'+
+  '<div class="sum-next-top"><div><span class="hub-kicker">Orientação operacional</span>'+
+  '<h3 id="sum-next-heading">O que fazer agora?</h3><p class="sum-next-lead">'+esc(lead)+'</p></div>'+
+  '<span class="sum-next-status">'+esc(ev.st||'Sem status')+'</span></div>'+
+  (ended?'<p class="sum-next-note">Evento encerrado: as ações abaixo são somente para consulta.</p>':'')+
+  '<div class="sum-next-grid">'+cards.map(renderCard).join('')+'</div>'+
+  '<p class="sum-next-note">Leitura dos registros do HUB; sem pendências identificadas não equivale a evento pronto, reserva do espaço ou confirmação externa. Consulte também a Central de Pendências.</p></section>';
+}
 function resolvedCard(q,a){
  return '<article class="sum-answer"><span class="sum-done-marker">✓</span><div><b>'+esc(q.title)+'</b><p>'+esc(a.answer)+'</p>'+
  '<small>Confirmado '+(a.updated_at?'· '+esc(fmt(a.updated_at)):'')+'</small></div></article>';
@@ -171,7 +216,7 @@ function render(ev){
  if(s.error)return '<section class="sum-loading">Não foi possível consultar a ficha: '+esc(s.error)+
  ' <button class="btn" data-sum-refresh="'+esc(ev.id)+'">Tentar novamente</button></section>';
  return '<div class="sum-shell">'+(window.DCS_BACKEND?.enabled?'':'<div class="sum-demo-note">Prévia demonstrativa · informações fictícias</div>')+
- header(ev,s)+'<div class="sum-grid"><div class="sum-main">'+pendingSection(s)+answersSection(ev,s)+meetingSection(s)+'</div>'+
+ header(ev,s)+nextActions(ev,s)+'<div class="sum-grid"><div class="sum-main">'+pendingSection(s)+answersSection(ev,s)+meetingSection(s)+'</div>'+
  '<div class="sum-aside">'+tasksSection(s)+peopleSection(s)+materialsSection(ev)+'</div></div>'+closingSection(ev,s)+'</div>';
 }
 function summaryText(ev){
@@ -208,6 +253,8 @@ document.addEventListener('click',e=>{
  }
  const materials=e.target.closest('[data-sum-materials]');
  if(materials){const id=materials.dataset.sumMaterials,ev=B()?.E?.find(x=>x.id===id);if(!ev)return;materials.disabled=true;Promise.resolve().then(()=>window.DCS_MATERIALS.load(id,true)).then(rows=>materialCache.set(ev,rows)).catch(()=>materialCache.set(ev,{error:true})).finally(()=>{if(B()?.S?.route==='eventos'&&B()?.S?.ev===id&&B()?.S?.tb==='geral')B().rr();});return;}
+ const openEvent=e.target.closest('[data-sum-event]');
+ if(openEvent){B()?.openEv?.(openEvent.dataset.sumEvent);return;}
  const tab=e.target.closest('[data-sum-tab]');
  if(tab){B().S.tb=tab.dataset.sumTab;B().rr();return;}
  const refresh=e.target.closest('[data-sum-refresh]');

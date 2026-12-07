@@ -93,3 +93,23 @@ test('perfil Leitor consulta a ficha sem poder modificar respostas ou criar even
   await page.locator('#view button[data-new]').first().click();
   await expect(page.locator('#flow-sheet')).toHaveCount(0);
 });
+
+test('v0.23 — orientação operacional guia servidor até a área correta',async({page})=>{
+ await entrar(page);
+ await abrirPrimeiroEvento(page);
+ await page.locator('button[data-tb="geral"]').click();
+ const guide=page.locator('.sum-next');
+ await expect(guide).toBeVisible();
+ await expect(guide).toContainText('O que fazer agora?');
+ await expect(guide).toContainText('Aguardando confirmação');
+ await expect(guide).toContainText('Ação da equipe');
+ await expect(guide).toContainText('Decisão da gestão');
+ await guide.locator('[data-pilot-group="externas"] button').click();
+ await expect(page.locator('h2').filter({hasText:'Ficha do Gabinete'})).toBeVisible();
+ await page.locator('button[data-tb="geral"]').click();
+ await guide.locator('[data-pilot-group="internas"] button').click();
+ await expect.poll(()=>page.evaluate(()=>window.DCS_BRIDGE.S.tb)).toMatch(/^(tar|chk)$/);
+ await page.locator('button[data-tb="geral"]').click();
+ await guide.locator('[data-pilot-group="gestao"] button').click();
+ await expect(page.locator('#ov .dr')).toBeVisible();
+});
