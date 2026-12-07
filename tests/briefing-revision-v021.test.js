@@ -43,3 +43,11 @@ test('testes reais de navegador existem como job separado do build',()=>{
  assert.match(workflow,/playwright install --with-deps chromium/);
  assert.match(spec,/criação, confirmação, checklist e conclusão/);
 });
+
+test('listagem de eventos prioriza atividades em andamento, deixando concluídos ao final',()=>{
+ for(const page of ['../index.html','../demo.html','../offline/index.html']){
+  const html=read(page);
+  assert.match(html,/a\.st==='Concluído'\?1:0/);
+  assert.match(html,/b\.st==='Concluído'\?1:0/);
+ }
+});

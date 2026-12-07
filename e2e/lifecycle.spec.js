@@ -12,7 +12,11 @@ async function entrar(page,perfil='Administrador'){
 async function abrirPrimeiroEvento(page){
   await page.locator('#nav [data-go="eventos"]').click();
   await expect(page.locator('#view h1').first()).toContainText('Gestão de eventos');
-  await page.locator('#view button[data-wk]').first().click();
+  // Uma atividade concluída é de consulta; os testes de edição usam
+  // explicitamente uma Sessão Solene ativa e confirmada do conjunto fictício.
+  const id=await page.evaluate(()=>window.DCS_BRIDGE.E.find(ev=>ev.st==='Confirmado'&&ev.c==='cer')?.id);
+  expect(id).toBeTruthy();
+  await page.locator('#view button[data-wk="'+id+'"]').click();
   await expect(page.locator('#view button[data-tb="gabinete"]')).toBeVisible();
 }
 test('login e navegação não perdem o contexto do evento ou a aba',async({page})=>{

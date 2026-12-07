@@ -26,6 +26,7 @@ O cadastro de **94 deputados estaduais** da aplicação Autoridades SP é consul
 
 ## Atualização 0.21 — Testes de navegador e revisão preventiva das respostas
 
+- A lista de **Gestão de eventos** mostra primeiro as atividades ativas e deixa as concluídas ao final, evitando que a equipe abra um evento já encerrado por engano.
 - **Testes E2E reais com Playwright/Chromium** em um workflow próprio: login demonstrativo, navegação entre abas, rascunho e salvamento da ficha, criação → confirmação → checklist → conclusão e perfil Leitor. Testes **somente com dados fictícios**, sem chamadas ao banco real.
 - Cada resposta da ficha do gabinete informa a revisão (`updated_at`) recebida. Antes do salvamento no Supabase, o frontend reconsulta a revisão atual e informa ao servidor se foi modificada por outro integrante.
 - Em caso de divergência, o aplicativo interrompe o envio e mostra um aviso no formulário, preservando o texto digitado para que o servidor copie e compare com a versão mais recente.
