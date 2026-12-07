@@ -1,10 +1,10 @@
 # DCS HUB 0.22 — Gravação atômica das respostas do Gabinete
 
-**07/12/2026 — código pronto; migração ainda NÃO aplicada à base remota.**
+**07/12/2026 — migração 018 aplicada à base remota, verificada e ensaiada em transação com ROLLBACK.**
 
 ## Estado da implantação
 
-O projeto Supabase compartilhado **BUSCA AUTORIDADE** apareceu com status **INACTIVE** na conexão em 07/12/2026. A tentativa anterior de listar migrações falhou por timeout. **Nenhuma migração foi aplicada** e não foram feitos testes com dois usuários reais no banco nesta entrega. Não considerar a proteção de concorrência ativa na homologação enquanto o projeto estiver inativo e a migração 018 não for executada e verificada.
+O projeto Supabase compartilhado **BUSCA AUTORIDADE** foi restaurado em 07/12/2026 e está **ACTIVE_HEALTHY** na última verificação. Foi aplicada a migração **`dcs_hub_018_briefing_atomic_revisions`** e a função foi conferida no banco. O teste SQL reversível confirmou criação, salvamento com revisão válida, bloqueio de revisão antiga, bloqueio de segunda criação, autorização e auditoria. **Não foram executados testes simultâneos com duas sessões reais de usuário**; essa validação de UX continua pendente.
 
 Arquivo de migração: `supabase/migrations/202612070018_briefing_atomic_revisions.sql`.
 
@@ -12,9 +12,9 @@ Arquivo de migração: `supabase/migrations/202612070018_briefing_atomic_revisio
 
 A v0.21 consultava `updated_at` antes de chamar o RPC legado `dcs_save_event_briefing`. Essa checagem preventiva tinha uma janela entre o SELECT e o UPDATE: outra pessoa poderia salvar nesse intervalo e sua alteração seria sobrescrita.
 
-## Correção projetada
+## Correção implantada
 
-O novo RPC `public.dcs_save_event_briefing_atomic(p_event,p_key,p_answer,p_status,p_expected_updated_at)` será o único caminho de gravação do formulário com Supabase.
+O novo RPC `public.dcs_save_event_briefing_atomic(p_event,p_key,p_answer,p_status,p_expected_updated_at)` é o único caminho de gravação do formulário com Supabase.
 
 Dentro da **mesma transação PostgreSQL**:
 
@@ -38,13 +38,22 @@ Se o banco responder `DCS_BRIEFING_CONFLICT`, o usuário recebe aviso na própri
 
 A versão offline continua local; não simula edição simultânea nem consulta o banco.
 
-## Como ativar, após restabelecer o Supabase
+## Ativação realizada e verificações
 
-1. Confirmar status **ACTIVE_HEALTHY** no painel Supabase e fazer backup conforme procedimento do projeto.
-2. Aplicar exatamente a migração 018, preferencialmente pelo fluxo de migrações versionadas (verificar migrações aplicadas anteriormente para evitar divergência).
-3. Conferir se o RPC de cinco parâmetros existe, se `authenticated` tem `EXECUTE` nele, se `PUBLIC/anon` não têm e se `authenticated` perdeu acesso ao RPC antigo.
-4. Confirmar recarga do schema do PostgREST, login de um usuário editor e leitura da ficha.
-5. Testar gravação, conflito e perfis sem permissão em ambiente controlado com dados fictícios. Consultar os avisos de segurança do Supabase.
+Em 07/12/2026, o estado do projeto passou de `INACTIVE` para `COMING_UP`, `RESTORING` e finalmente `ACTIVE_HEALTHY`. A migração 018 foi aplicada com sucesso e registrada no histórico de migrações do Supabase.
+
+A consulta de permissões retornou:
+
+| RPC | Papel `authenticated` | Papel `anon` |
+| --- | --- | --- |
+| `dcs_save_event_briefing` (legado) | Sem EXECUTE | Sem EXECUTE |
+| `dcs_save_event_briefing_atomic` (novo) | Com EXECUTE | Sem EXECUTE |
+
+Contagens **idênticas antes e depois**, incluindo após o teste reversível: 150 autoridades, 6 usuários Auth, 1 perfil DCS, 2 eventos DCS e 1 resposta de gabinete. Nenhum registro real foi sobrescrito.
+
+O ensaio `tests/briefing-atomic-v022.sql` foi executado sem erro, com `ROLLBACK`; sua versão inicial precisou ser corrigida para selecionar um espaço ativo e usar variável `v_event_id`, sem colisão com a coluna de mesmo nome.
+
+**Pendências:** testar o fluxo autenticado no navegador e o conflito entre duas sessões reais de edição; obter revisão institucional de segurança antes de usar dados reais.
 
 Consultas administrativas de verificação, sem modificar dados:
 
@@ -73,14 +82,14 @@ Usar somente um evento e perguntas **fictícias**, criados para homologação:
 - Confirmar uma entrada de histórico por gravação bem-sucedida e nenhuma para conflitos.
 - Comparar o total de registros e as permissões do Autoridades SP antes/depois: não devem ter sido alterados.
 
-**Testes automatizados em CI:** `tests/briefing-atomic-v022.test.js` verificam o contrato, a autorização, a serialização, a proibição de fallback e o tratamento de erro, mas **não substituem** a execução dessa migração nem os testes reais de duas transações simultâneas.
+**Testes automatizados em CI:** `tests/briefing-atomic-v022.test.js` verificam o contrato, a autorização, a serialização, a proibição de fallback e o tratamento de erro, e **não substituem** os testes reais de duas transações simultâneas. A migração já foi executada e a função foi verificada no Supabase.
 
 ## Ensaio reversível preparado
 
 O repositório inclui `tests/briefing-atomic-v022.sql` para validar a migração com um editor autorizado e **dados inteiramente fictícios dentro de uma transação `ROLLBACK`**. Ele verifica criação, atualização, recusa de revisão antiga, recusa de criação concorrente, histórico e recusa sem identidade. Não substitui testes de simultaneidade com duas conexões reais.
 
-Em 07/12/2026, foi solicitada pelo conector a **reativação** do projeto compartilhado, que inicialmente retornou `COMING_UP`. A ativação completa da migração só pode ocorrer após o Supabase indicar `ACTIVE_HEALTHY`.
+Em 07/12/2026, a reativação foi concluída e o projeto voltou a `ACTIVE_HEALTHY`. A migração 018 e o ensaio com `ROLLBACK` passaram.
 
 ## Próximo passo
 
-Depois de ativar e comprovar o RPC, preparar um piloto com servidores de DCS e Cerimonial, com roteiro de tarefas e observação de usabilidade. Evitar novas funções de grande porte até isso estar estável.
+Preparar uma validação de duas sessões reais e, em seguida, um piloto com servidores de DCS e Cerimonial, com roteiro de tarefas e observação de usabilidade. Evitar novas funções de grande porte até isso estar estável.

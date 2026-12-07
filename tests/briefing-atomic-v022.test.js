@@ -77,3 +77,15 @@ test('demo offline continua incorporando o mesmo formulário sem chamadas ao ban
  assert.equal(embedded[0][1],ui.replace(/<\/script/gi,'<\\/script'));
  assert.doesNotMatch(html,/<script\b[^>]*src=/);
 });
+
+test('ensaio SQL de homologação exige venue válido e garante rollback',()=>{
+ const fixture=read('../tests/briefing-atomic-v022.sql');
+ assert.match(fixture,/^begin;\n/mi);
+ assert.match(fixture,/\nrollback;\s*$/i);
+ assert.match(fixture,/select v\.id into venue_id from public\.venues v where v\.active/);
+ assert.match(fixture,/v_event_id uuid;/);
+ assert.match(fixture,/where a\.event_id=v_event_id/);
+ assert.match(fixture,/where h\.event_id=v_event_id/);
+ assert.match(fixture,/DCS_BRIEFING_CONFLICT/);
+ assert.match(fixture,/raise notice 'OK: revisão CAS/);
+});

@@ -26,11 +26,11 @@ O cadastro de **94 deputados estaduais** da aplicação Autoridades SP é consul
 
 ## Atualização 0.22 — Controle transacional de edições do Gabinete
 
-- Migração SQL versionada **018** prepara o RPC `dcs_save_event_briefing_atomic`, que valida a revisão e grava **na mesma transação**, serializando alterações da ficha.
-- O backend deixa de usar o RPC antigo, que será revogado para usuários autenticados quando a migração for aplicada. Conflitos mostram aviso sem descartar o rascunho.
+- Migração SQL versionada **018** **aplicada ao Supabase em 07/12/2026**. O RPC `dcs_save_event_briefing_atomic` valida a revisão e grava **na mesma transação**, serializando alterações da ficha.
+- O backend não usa mais o RPC antigo, cuja permissão de execução foi **revogada** para usuários autenticados. Conflitos mostram aviso sem descartar o rascunho.
 - Se a migração ainda não estiver disponível, o sistema **bloqueia o envio** em vez de fazer uma gravação insegura. Demonstração offline permanece local e independente.
-- **Estado atual:** o projeto Supabase compartilhado aparece **INACTIVE**. A migração foi apenas adicionada ao repositório; **não foi aplicada nem verificada no banco real**. Os testes de duas contas estão pendentes.
-- Nenhum dado do Autoridades SP foi modificado.
+- **Estado verificado em 07/12/2026:** projeto Supabase **ACTIVE_HEALTHY**; migração 018 registrada; permissões dos dois RPCs verificadas; ensaio SQL reversível de criação, atualização, conflito, autorização e histórico **aprovado**. O teste de duas sessões reais no navegador continua pendente.
+- Nenhum dado do Autoridades SP foi modificado: **150 registros de autoridades, 6 usuários Auth, 2 eventos DCS e 1 resposta de gabinete**, antes e depois da migração e do ensaio com rollback.
 
 [Guia técnico, ativação segura e testes pendentes](docs/BRIEFING_ATOMICO_022.md).
 

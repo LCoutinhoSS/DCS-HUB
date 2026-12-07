@@ -5,7 +5,8 @@ begin;
 do $test$
 declare
  editor_id uuid;
- event_id uuid;
+ v_event_id uuid;
+ venue_id uuid;
  created_at timestamptz;
  updated_at timestamptz;
  new_question_revision timestamptz;
@@ -24,19 +25,24 @@ begin
  perform set_config('request.jwt.claim.sub', editor_id::text, true);
  perform set_config('request.jwt.claim.role', 'authenticated', true);
 
+ select v.id into venue_id from public.venues v where v.active order by v.name limit 1;
+ if venue_id is null then
+  raise exception 'REPROVADO: nenhum espaço DCS ativo para o ensaio';
+ end if;
+
  insert into public.events(
-   title,category,start_at,end_at,status,created_by,owner_id,event_kind,team
+   title,category,start_at,end_at,status,created_by,owner_id,event_kind,team,venue_id
  ) values(
    'DCS HUB - ensaio SQL reversivel', 'cer',
    now()+interval '14 days',now()+interval '14 days 1 hour',
-   'pending',editor_id,editor_id,'sessao_solene','Cerimonial'
- ) returning id into event_id;
+   'pending',editor_id,editor_id,'sessao_solene','Cerimonial',venue_id
+ ) returning id into v_event_id;
 
  -- Duas revisões sequenciais válidas.
  created_at := public.dcs_save_event_briefing_atomic(
-   event_id,'teste_concorrencia','primeira versao','pending',null);
+   v_event_id,'teste_concorrencia','primeira versao','pending',null);
  updated_at := public.dcs_save_event_briefing_atomic(
-   event_id,'teste_concorrencia','segunda versao','confirmed',created_at);
+   v_event_id,'teste_concorrencia','segunda versao','confirmed',created_at);
  if updated_at<=created_at then
   raise exception 'REPROVADO: a revisão não avançou';
  end if;
@@ -44,7 +50,7 @@ begin
  -- Edição com timestamp antigo deve falhar sem sobrescrever.
  begin
   perform public.dcs_save_event_briefing_atomic(
-    event_id,'teste_concorrencia','versao perdida','pending',created_at);
+    v_event_id,'teste_concorrencia','versao perdida','pending',created_at);
   raise exception 'REPROVADO: sobrescrita permitida com revisão antiga';
  exception when others then
   if sqlerrm not like 'DCS_BRIEFING_CONFLICT:%' then raise; end if;
@@ -52,10 +58,10 @@ begin
 
  -- Criação simultânea da mesma pergunta não pode duplicar nem substituir.
  new_question_revision := public.dcs_save_event_briefing_atomic(
-   event_id,'teste_nova_pergunta','primeiro preenchimento','pending',null);
+   v_event_id,'teste_nova_pergunta','primeiro preenchimento','pending',null);
  begin
   perform public.dcs_save_event_briefing_atomic(
-    event_id,'teste_nova_pergunta','preenchimento concorrente','pending',null);
+    v_event_id,'teste_nova_pergunta','preenchimento concorrente','pending',null);
   raise exception 'REPROVADO: criação concorrente sobrepôs resposta';
  exception when others then
   if sqlerrm not like 'DCS_BRIEFING_CONFLICT:%' then raise; end if;
@@ -63,13 +69,13 @@ begin
 
  select a.answer,a.status into answer_text,status_text
  from public.event_briefing_answers a
- where a.event_id=event_id and a.question_key='teste_concorrencia';
+ where a.event_id=v_event_id and a.question_key='teste_concorrencia';
  if answer_text <> 'segunda versao' or status_text <> 'confirmed' then
   raise exception 'REPROVADO: conteúdo ou status foram sobrescritos';
  end if;
 
  select count(*) into count_history from public.event_history h
- where h.event_id=event_id and h.action='briefing_answer_saved';
+ where h.event_id=v_event_id and h.action='briefing_answer_saved';
  if count_history<>3 then
   raise exception 'REPROVADO: histórico: esperado 3; encontrado %',count_history;
  end if;
@@ -78,7 +84,7 @@ begin
  perform set_config('request.jwt.claim.sub','',true);
  begin
   perform public.dcs_save_event_briefing_atomic(
-    event_id,'teste_concorrencia','tentativa sem login','confirmed',updated_at);
+    v_event_id,'teste_concorrencia','tentativa sem login','confirmed',updated_at);
   raise exception 'REPROVADO: alteração sem login autorizada';
  exception when others then
   if sqlerrm not like 'Sem permissão%' then raise; end if;
