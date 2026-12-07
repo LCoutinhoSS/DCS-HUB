@@ -50,6 +50,8 @@ Foram acrescentados testes unitários da faixa de retorno, do comportamento de m
 
 O GitHub registrou `startup_failure` em workflows da versão 0.23 **antes de iniciar jobs**. Isso não é um teste de código reprovado: significa que os jobs não executaram. Não declarar o fluxo validado em Chromium até uma nova execução confirmar sucesso. O GitHub Pages da v0.24 publicou com sucesso.
 
+Os workflows `CI - DCS HUB` e `E2E - Fluxos do DCS HUB (Chromium)` agora também aceitam **disparo manual** (`workflow_dispatch`). No GitHub: **Actions → selecionar o workflow → Run workflow → main**. Essa ação apenas inicia testes e compilação; não adiciona contas nem altera registros no Supabase. O resultado só deve ser considerado aprovado quando o workflow terminar com `success`.
+
 ## Próxima etapa — 0.26
 
 Com os testes automatizados restabelecidos, observar uma demonstração com duas pessoas reais e priorizar os três problemas de navegação mais comuns. Em paralelo, realizar teste controlado com duas contas Supabase editoras somente quando autorizadas e disponíveis.
