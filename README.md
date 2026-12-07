@@ -24,6 +24,16 @@ O cadastro de **94 deputados estaduais** da aplicação Autoridades SP é consul
 
 **Correção de acesso — 19/11/2026:** no Autoridades SP, a tabela `public.autoridades` tem RLS de leitura, mas não concede `SELECT` direto ao papel `authenticated`. Isso causava `permission denied for table autoridades` na homologação. A migração **008** instalou a função `dcs_list_authorities`, restrita a membros ativos do HUB, que reutiliza `consultar_autoridades_seguras()` e devolve somente campos públicos/autorizados. A UI de **Autoridades SP** e o seletor de **Solicitantes** passaram a usar essa função. Os testes com perfil ativo retornaram 150 registros (94 deputados); sem perfil DCS, zero. Nenhuma permissão da tabela original foi modificada.
 
+## Atualização 0.24 — Guia do Piloto com roteiro por perfil
+
+- Nova tela **Guia do Piloto** no menu e no **Acesso rápido** do Dashboard, com passos distintos para Administrador, Gestor, DCS, Cerimonial e Leitor.
+- Cada passo tem um atalho para uma tela existente e uma marcação **manual de testado**. O guia não cria eventos nem modifica o status das atividades.
+- Campo **O que ficou confuso?** e exportação de relatório TXT local, sem gravar comentários no Supabase. A marcação e o texto são descartados ao encerrar a sessão ou recarregar.
+- Na homologação, é necessário **escolher manualmente um evento autorizado para testes**, evitando abrir automaticamente uma atividade real.
+- Integração com a demonstração, a homologação e o `offline/index.html`; reset da sessão inclui o guia. Testes unitários e novos testes Chromium.
+
+[Documentação e roteiro de validação da versão 0.24](docs/GUIA_PILOTO_024.md).
+
 ## Atualização 0.23 — Orientação de próximos passos para o piloto
 
 - A **Visão rápida** de cada evento mostra **“O que fazer agora?”**, com três blocos fáceis de consultar: **Aguardando confirmação**, **Ação da equipe** e **Decisão da gestão**.

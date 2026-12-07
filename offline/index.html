@@ -785,7 +785,45 @@ label{display:block;font-size:12px;color:var(--mu);margin-top:12px}
 @media(max-width:830px){.pendencias-groups{grid-template-columns:1fr}.pendencias-head{flex-direction:column}.pendencias-overview{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:480px){.pendencias-overview{gap:7px}.pendencias-overview>div{padding:11px;min-height:86px}.pendencias-overview strong{font-size:23px}}
 
-</style><style>.offline-label{display:inline-flex;background:#f0e1bd;color:#684b15;border:1px solid #d8bd7c;padding:5px 12px;border-radius:999px;font-size:11px;font-weight:650;margin:7px 0 14px;letter-spacing:.02em}.offline-help{margin-top:9px;color:var(--mu);font-size:11px;line-height:1.5}</style></head><body>
+</style><style>.offline-label{display:inline-flex;background:#f0e1bd;color:#684b15;border:1px solid #d8bd7c;padding:5px 12px;border-radius:999px;font-size:11px;font-weight:650;margin:7px 0 14px;letter-spacing:.02em}.offline-help{margin-top:9px;color:var(--mu);font-size:11px;line-height:1.5}</style><style data-inline-source="src/pilot-guide.css">
+/* DCS HUB 0.24 — roteiro de uso, sem permissões adicionais ou escrita no banco. */
+.pilot-shell{max-width:1100px;margin:0 auto;padding:2px 0 24px;display:flex;flex-direction:column;gap:14px}
+.pilot-hero{padding:23px;border:1px solid var(--bd);border-radius:17px;background:linear-gradient(120deg,rgba(59,108,162,.11),rgba(197,163,106,.08)),var(--gl2)}
+.pilot-hero h1{margin:6px 0;font-size:clamp(26px,3vw,33px)}
+.pilot-hero p{color:var(--mu);font-size:13px;line-height:1.6;max-width:720px;margin:7px 0 15px}
+.pilot-summary{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.pilot-summary span{border:1px solid var(--bd);border-radius:10px;background:var(--gl2);padding:8px 11px;font-size:11.5px}
+.pilot-summary strong{font-weight:650}
+.pilot-hero progress{width:100%;height:12px;display:block;accent-color:var(--acc)}
+.pilot-notice{padding:13px 15px;border-radius:11px;border:1px solid var(--bd);background:var(--gl2);color:var(--mu);font-size:12px;line-height:1.65}
+.pilot-notice strong{color:var(--tx)}
+.pilot-steps{display:grid;gap:10px}
+.pilot-step{border:1px solid var(--bd);border-radius:13px;background:var(--gl2);padding:15px;display:flex;gap:14px;min-width:0}
+.pilot-step-num{flex:none;width:29px;height:29px;display:grid;place-items:center;border-radius:9px;background:var(--hv);font-weight:700;color:var(--tx)}
+.pilot-step-body{min-width:0;flex:1}
+.pilot-step-title{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:9px}
+.pilot-step-title h3{font:600 16px Fraunces,Georgia,serif;margin:0}
+.pilot-step-state{font-size:10px;padding:3px 8px;border-radius:99px;background:var(--hv);border:1px solid var(--bd);white-space:nowrap}
+.pilot-step-body p{font-size:12px;color:var(--mu);line-height:1.65;margin:6px 0 12px}
+.pilot-step-actions{display:flex;flex-wrap:wrap;gap:8px}
+.pilot-step-actions .btn{font-size:11px;min-height:35px;height:auto;padding:8px 12px;white-space:normal;text-align:left}
+.pilot-marked{border-color:rgba(50,153,109,.5);background:rgba(50,153,109,.09)}
+.pilot-feedback,.pilot-event-picker{border:1px solid var(--bd);border-radius:13px;background:var(--gl2);padding:17px}
+.pilot-feedback h2{font-size:19px;margin:0 0 7px}
+.pilot-feedback p{font-size:12px;color:var(--mu);line-height:1.6;margin:0 0 13px}
+.pilot-feedback label,.pilot-event-picker label{display:block;font-weight:600;font-size:12px;margin-bottom:8px}
+.pilot-feedback textarea{width:100%;height:auto;min-height:100px;resize:vertical;margin:0 0 12px}
+.pilot-feedback small,.pilot-event-picker small{font-size:10.5px;color:var(--mu);line-height:1.6;display:block;margin-top:10px}
+.pilot-event-picker select{width:100%;max-width:680px;margin:0}
+@media(max-width:600px){
+ .pilot-hero{padding:15px}
+ .pilot-step{padding:12px;gap:10px}
+ .pilot-step-title{align-items:flex-start}
+ .pilot-step-actions{flex-direction:column;align-items:stretch}
+ .pilot-step-actions .btn{justify-content:center}
+ .pilot-summary{flex-direction:column}
+}
+</style></head><body>
 <div id="login" class="lg auth-login">
  <div class="auth-shell">
   <aside class="auth-brand">
@@ -844,7 +882,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),nm=s=>s.n
 const P={home:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/>',spark:'<path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9zM19 16l.7 1.8L21.5 18.5l-1.8.7L19 21l-.7-1.8-1.8-.7 1.8-.7z"/>',check:'<rect x="3" y="3" width="18" height="18" rx="3"/><path d="m8 12 3 3 5-6"/>',folder:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',book:'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 19a2 2 0 0 0 2 2h13"/>',users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-6 6.5-6s6.5 2.5 6.5 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2.2.6 3.5 2.6 3.5 5"/>',shield:'<path d="M12 3 4 6v6c0 4.5 3.2 7.8 8 9 4.8-1.2 8-4.5 8-9V6z"/>',search:'<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',bell:'<path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9M10 20a2 2 0 0 0 4 0"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/>',moon:'<path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/>',menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',plus:'<path d="M12 5v14M5 12h14"/>',x:'<path d="M6 6l12 12M18 6 6 18"/>',out:'<path d="M9 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M16 8l4 4-4 4M20 12H9"/>',chev:'<path d="m15 6-6 6 6 6"/>'};
 const ic=n=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
 const TICK='<svg class="ic" viewBox="0 0 24 24" style="width:14px;height:14px;stroke-width:3"><path d="m5 12 5 5 9-10"/></svg>';
-const NAV=[['dashboard','Dashboard','home'],['agenda','Agenda integrada','cal'],['controle-agenda','Controle da agenda','cal'],['eventos','Gestão de eventos','spark'],['tarefas','Tarefas','check'],['documentos','Documentos','folder'],['conhecimento','Wiki DCS','book'],['equipes','Equipes','users'],['espacos','Espaços ALESP','cal'],['solicitantes','Solicitantes','users'],['autoridades','Diretório de autoridades','users'],['admin','Administração','shield']];
+const NAV=[['dashboard','Dashboard','home'],['piloto','Guia do Piloto','book'],['agenda','Agenda integrada','cal'],['controle-agenda','Controle da agenda','cal'],['eventos','Gestão de eventos','spark'],['tarefas','Tarefas','check'],['documentos','Documentos','folder'],['conhecimento','Wiki DCS','book'],['equipes','Equipes','users'],['espacos','Espaços ALESP','cal'],['solicitantes','Solicitantes','users'],['autoridades','Diretório de autoridades','users'],['admin','Administração','shield']];
 const DESC={agenda:['Fase 2','Visões mensal, semanal, diária e em lista, com filtros por área, responsável e status.'],'controle-agenda':['v0.18','Pendências de importação, mudanças e cancelamentos do calendário institucional.'],eventos:['Fase 2','Área de trabalho por evento, com modelos que geram tarefas sem duplicação.'],tarefas:['Fase 2','Kanban, lista e calendário com subtarefas, comentários e prazos.'],documentos:['Fase 3','Biblioteca privada com versões, tags, permissões e vínculo a eventos.'],conhecimento:['Fase 3','Matérias de comunicação em página inteira, com fotos e créditos.'],solicitantes:['Fase 4','Lista de deputados e solicitantes cadastrados pela Administração.'],espacos:['Fase 4','Espaços institucionais padronizados.'],equipes:['Fase 4','DCS e Cerimonial, membros e responsáveis.'],autoridades:['Fase 4','Consulta ao Autoridades SP, participantes e nominatas, sem criar uma segunda base. Depende do acesso ao repositório existente.'],admin:['Fase 5','Usuários, perfis, auditoria, integrações e configurações.']};
 const CAT={cer:['Cerimonial','#C5A36A'],exp:['Exposições','#397DCC'],vis:['Visitas guiadas','#2FA37A'],cv:['Comunicação visual','#8A6BD1'],reu:['Reuniões','#6B7F99']};
 const TPL={cer:['Conferir informações do evento','Preparar roteiro','Elaborar nominata','Confirmar autoridades','Organizar receptivo','Arquivar documentos'],exp:['Analisar solicitação','Verificar disponibilidade','Registrar autorização','Organizar montagem','Coordenar desmontagem'],vis:['Verificar disponibilidade','Confirmar nº de visitantes','Designar responsável','Realizar visita','Registrar conclusão'],cv:['Elaborar briefing','Produzir material','Enviar para revisão','Aprovar','Entregar'],reu:['Elaborar pauta','Registrar ata']};
@@ -890,7 +928,7 @@ function agenda(){const ds=[...Array(7)].map((_,i)=>at(i,0));
 function tasks(){$('#tk').innerHTML=T.filter(t=>(window.DCS_DEMO_NOTIFY?.isMine(t.w)||t.w==='Você')&&ts(t)!=='Cancelado').slice(0,6).map(t=>`<button class="tk${t.done?' dn':''}" role="checkbox" aria-checked="${!!t.done}" data-tk="${t.id}"><span class="cb">${t.done?TICK:''}</span><span><b>${esc(t.t)}</b><small class="mu" style="display:block">${t.ev} · ${t.due} · ${esc(window.DCS_TEAMS?window.DCS_TEAMS.groupForTask(t):t.team||"DCS")} · <span style="color:${PRI[t.pri]}">●</span> ${t.pri}</small></span></button>`).join('')}
 function feed(){$('#fd').innerHTML=A.map(a=>`<div class="fd"><i></i><span>${esc(a[0])}<br><small class="mu">${a[1]}</small></span></div>`).join('')}
 function dash(){const h=new Date().getHours(),g=h<12?'Bom dia':h<18?'Boa tarde':'Boa noite';
- const Q=[['Nova atividade','plus','data-new'],['Agenda geral','cal','data-go="agenda"'],['Controle da agenda','cal','data-go="controle-agenda"'],['Gestão de eventos','spark','data-go="eventos"'],['Documentos','folder','data-go="documentos"'],['Procedimentos','book','data-go="conhecimento"'],['Autoridades SP','users','data-go="autoridades"'],['Exposições','spark','data-qc="exp"'],['Visitas guiadas','users','data-qc="vis"']];
+ const Q=[['Nova atividade','plus','data-new'],['Guia do Piloto','book','data-go="piloto"'],['Agenda geral','cal','data-go="agenda"'],['Controle da agenda','cal','data-go="controle-agenda"'],['Gestão de eventos','spark','data-go="eventos"'],['Documentos','folder','data-go="documentos"'],['Procedimentos','book','data-go="conhecimento"'],['Autoridades SP','users','data-go="autoridades"'],['Exposições','spark','data-qc="exp"'],['Visitas guiadas','users','data-qc="vis"']];
  const I=[['Funções internas do HUB',window.DCS_BACKEND?.enabled?'Banco conectado':'Prévia ativa','s2'],['Autoridades SP','Pendente','s0'],['Outlook e Planner (Graph)','Desabilitada','s1'],['SharePoint e OneDrive','Desabilitada','s1']];
  const PB=[['Como preparar uma nominata','Cerimonial · há 2 dias'],['Primeiros passos na DCS','Integração · há 1 semana'],['Fluxo de aprovação de artes','Comunicação visual · há 2 semanas']];
  return `<div class="hd"><div><h1>${g}! Bem-vindo à Central de Operações.</h1><p>Acompanhe as atividades, organize os eventos e acesse os recursos da Divisão.</p></div><div class="hd"><span class="pill">${new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</span><button class="btn pri" data-new>${ic('plus')}Nova atividade</button></div></div>
@@ -905,7 +943,7 @@ function paint(){$('#view').innerHTML=dash();kpis();agenda();tasks();feed();wind
 function route(){const h=location.hash.slice(1),articleId=h.startsWith('materia/')?decodeURIComponent(h.slice(8)):null,r=articleId?'conhecimento':NAV.some(n=>n[0]===h)?h:'dashboard';S.route=r;
  $$('.nv[data-go]').forEach(b=>{const on=b.dataset.go===r;b.classList.toggle('on',on);on?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')});
  $('#bc').innerHTML='DCS HUB / <b>'+NAV.find(n=>n[0]===r)[1]+'</b>';closeSb();const v=$('#view');
- v.classList.remove('re');if(r!=='eventos')S.ev=null;if(r==='agenda'||r==='tarefas'||r==='eventos'){page();return}if(r==='controle-agenda'){if(window.DCS_AGENDA_CONTROL)window.DCS_AGENDA_CONTROL.render();else v.innerHTML='<section class="card p">Carregando controle da agenda…</section>';return}if(r==='admin'&&window.DCS_ADMIN){window.DCS_ADMIN.render();return}if(r==='espacos'&&window.DCS_VENUES){window.DCS_VENUES.render();return}if(r==='solicitantes'&&window.DCS_REQUESTERS){window.DCS_REQUESTERS.render();return}if(r==='autoridades'&&window.DCS_AUTORIDADES){window.DCS_AUTORIDADES.render();return}if(r==='equipes'&&window.DCS_TEAMS){window.DCS_TEAMS.refresh();return}if(articleId&&window.DCS_KNOWLEDGE){window.DCS_KNOWLEDGE.renderArticlePage(articleId);return}if((r==='documentos'||r==='conhecimento')&&window.DCS_KNOWLEDGE){window.DCS_KNOWLEDGE.render(r);return}if(r!=='dashboard'){v.innerHTML=stub(r);return}
+ v.classList.remove('re');if(r!=='eventos')S.ev=null;if(r==='agenda'||r==='tarefas'||r==='eventos'){page();return}if(r==='piloto'&&window.DCS_PILOT_GUIDE){v.innerHTML=window.DCS_PILOT_GUIDE.render();return}if(r==='controle-agenda'){if(window.DCS_AGENDA_CONTROL)window.DCS_AGENDA_CONTROL.render();else v.innerHTML='<section class="card p">Carregando controle da agenda…</section>';return}if(r==='admin'&&window.DCS_ADMIN){window.DCS_ADMIN.render();return}if(r==='espacos'&&window.DCS_VENUES){window.DCS_VENUES.render();return}if(r==='solicitantes'&&window.DCS_REQUESTERS){window.DCS_REQUESTERS.render();return}if(r==='autoridades'&&window.DCS_AUTORIDADES){window.DCS_AUTORIDADES.render();return}if(r==='equipes'&&window.DCS_TEAMS){window.DCS_TEAMS.refresh();return}if(articleId&&window.DCS_KNOWLEDGE){window.DCS_KNOWLEDGE.renderArticlePage(articleId);return}if((r==='documentos'||r==='conhecimento')&&window.DCS_KNOWLEDGE){window.DCS_KNOWLEDGE.render(r);return}if(r!=='dashboard'){v.innerHTML=stub(r);return}
  if(S.first){S.first=0;v.innerHTML='<div class="sk" style="height:76px;width:62%"></div><div class="kp">'+'<div class="sk"></div>'.repeat(6)+'</div><div class="gr"><div class="sk" style="height:380px"></div><div class="sk" style="height:380px"></div></div>';setTimeout(()=>S.in&&S.route==='dashboard'&&paint(),650)}else paint()}
 function drIn(e){const d=e.chk.filter(c=>c.d).length,pc=e.chk.length?Math.round(d/e.chk.length*100):0,c=CAT[e.c],mayClose=!window.DCS_BACKEND?.enabled||apr(),mayReschedule=!window.DCS_BACKEND?.enabled||DCS_BACKEND.canReschedule(e);
  return `<div style="display:flex;justify-content:space-between;align-items:center"><span class="pill" style="background:${c[1]}26">${c[0]}</span><button class="ib" data-close aria-label="Fechar painel">${ic('x')}</button></div><h2 style="font-size:23px;margin:10px 0 6px">${esc(e.t)}</h2><p class="mu" style="margin:0 0 8px">${fmtr(e)} · ${esc(e.loc)}</p><p style="margin:0"><span class="pill">${e.st}</span> ${e.who.map(w=>`<span class="pill">${esc(w)}</span>`).join(' ')}</p>
@@ -1050,7 +1088,7 @@ document.addEventListener('submit',e=>{if(e.target.id!=='tf')return;e.preventDef
 document.addEventListener('submit',e=>{if(e.target.id!=='rf')return;e.preventDefault();if(window.DCS_BACKEND?.enabled){DCS_BACKEND.run(()=>DCS_BACKEND.reschedule(new FormData(e.target),e.target.dataset.id));return;}const f=new FormData(e.target),ev=E.find(x=>x.id===e.target.dataset.id),[y,m,d]=f.get('d').split('-'),[h,mi]=f.get('h').split(':'),old=fmt(ev.d),mo=f.get('m').trim();const nd=new Date(+y,m-1,+d,+h,+mi);if(ev.de)ev.de=new Date(+ev.de+(nd-ev.d));ev.d=nd;ev.hist.unshift('Reagendado de '+old+' para '+fmt(ev.d)+' por Servidor Demo'+(mo?'. Motivo: '+mo:''));act('Reagendado: '+ev.t+', '+fmt(ev.d));closeOv();toast('Atividade reagendada');refresh()});
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset.f){S[t.dataset.f]=t.value;rr();const f=$('[data-f="'+t.dataset.f+'"]');f&&f.focus()}else if(t.dataset.as){if(!can()){rr();return}if(window.DCS_BACKEND?.enabled){DCS_BACKEND.run(()=>DCS_BACKEND.assignTask(t.dataset.as,t.value));return;}const k=T.find(y=>y.id===t.dataset.as);k.w=window.DCS_TEAMS?.normalizeAssignee(t.value)||t.value;k.team=window.DCS_TEAMS?.getTeam(k.w)||k.team||'DCS';act('Tarefa atribuída a '+t.value+': '+k.t);if(window.DCS_DEMO_NOTIFY){DCS_DEMO_NOTIFY.assigned(k,k.w);}else if(t.value==='Você'){N.unshift({t:'Nova tarefa atribuída: '+k.t,w:'agora',u:1});bell()}toast('Tarefa atribuída a '+t.value);rr()}else if(t.dataset.mv){if(!ST.includes(t.value))return;if(!can()){rr();return}if(window.DCS_BACKEND?.enabled){DCS_BACKEND.run(()=>DCS_BACKEND.taskStatus(t.dataset.mv,t.value));return;}const k=T.find(y=>y.id===t.dataset.mv);k.s=t.value;k.done=t.value==='Concluído'?1:0;act('Tarefa movida para “'+t.value+'”: '+k.t);toast('Tarefa movida para “'+t.value+'”');rr()}});
 addEventListener('hashchange',()=>S.in&&route());
-const navGroups=[['Visão geral',['dashboard']],['Operações',['agenda','controle-agenda','eventos','tarefas','documentos']],['Conhecimento e contatos',['conhecimento','autoridades']],['Organização',['equipes','espacos','solicitantes','admin']]];
+const navGroups=[['Visão geral',['dashboard','piloto']],['Operações',['agenda','controle-agenda','eventos','tarefas','documentos']],['Conhecimento e contatos',['conhecimento','autoridades']],['Organização',['equipes','espacos','solicitantes','admin']]];
 $('#nav').innerHTML=navGroups.map(([label,keys])=>'<div class="nav-group-label tx">'+label+'</div>'+keys.map(key=>{const [k,l,i]=NAV.find(n=>n[0]===key);return '<button class="nv" data-go="'+k+'" title="'+l+'">'+ic(i)+'<span class="tx">'+l+'</span></button>';}).join('')).join('');
 $('#cli').innerHTML=ic('chev');$('#mb').innerHTML=ic('menu');$('#si').innerHTML=ic('search');$('#bi').innerHTML=ic('bell');$('#lo').innerHTML=ic('out');
 $('#cl').onclick=()=>$('#app').classList.toggle('cl');$('#mb').onclick=()=>$('#sb').classList.add('op');$('#scrim').onclick=closeSb;
@@ -1264,6 +1302,7 @@ function logout(){
  if(window.DCS_KNOWLEDGE?.reset)window.DCS_KNOWLEDGE.reset();
  // A troca de perfil não pode reaproveitar rascunhos, foco e rolagem da sessão anterior.
  window.DCS_VIEW_STABILITY?.reset();
+ window.DCS_PILOT_GUIDE?.reset();
  document.querySelector('#view')?.replaceChildren();
  window.DCS_DEMO_NOTIFY?.logout();
  const app=$('#app');if(app)app.hidden=true;
@@ -1288,7 +1327,7 @@ function reset(){
   window.DCS_MEETINGS?.reset();
   window.DCS_GABINETE?.reset();
   window.DCS_MATERIALS?.reset();
-  localStorage.removeItem('dcs-hub-preview-data-v1');window.DCS_OFFLINE_STORAGE?.clear();
+  localStorage.removeItem('dcs-hub-preview-data-v1');
  }catch(_){}
  window.location.reload();
  return true;
@@ -5674,6 +5713,181 @@ document.addEventListener('click',e=>{
 });
 window.DCS_PENDENCIAS=Object.freeze({problems,counter,render,refresh,reset:cleanDrafts});
 if(B()?.S?.route==='eventos'&&B()?.S?.tb==='pendencias'&&B()?.S?.ev)queueMicrotask(()=>B().rr());
+})();
+
+</script><script data-inline-source="src/pilot-guide.js">
+/* DCS HUB 0.24 — Guia de piloto. Checklist LOCAL e efêmero:
+ * nunca grava respostas, avaliações ou perfis no Supabase.
+ */
+(function(){
+'use strict';
+const B=()=>window.DCS_BRIDGE;
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const roleMap={
+ 'Administrador':'admin','Gestor':'manager','Servidor DCS':'dcs',
+ 'Servidor Cerimonial':'ceremonial','Leitor':'reader'
+};
+const base=[
+ {id:'agenda',name:'Conferir a agenda',help:'Encontre as próximas atividades e os filtros de data, categoria e responsável.',route:'agenda',label:'Abrir agenda'},
+ {id:'evento',name:'Identificar o próximo passo de um evento',help:'Na Visão rápida, confira as respostas, a equipe e o bloco “O que fazer agora?”.',route:'eventos',tab:'geral',label:'Abrir Visão rápida'},
+ {id:'pendencias',name:'Localizar pendências do evento',help:'Confira as questões do gabinete, convites, checklist, tarefas atrasadas e materiais já iniciados.',route:'eventos',tab:'pendencias',label:'Ver pendências'},
+ {id:'gabinete',name:'Conferir a Ficha do Gabinete',help:'Identifique informações confirmadas e a confirmar. Não registre informações reais na demonstração.',route:'eventos',tab:'gabinete',label:'Abrir ficha'},
+ {id:'tarefas',name:'Localizar tarefas da equipe',help:'Veja as atribuições, responsáveis e prazos. No teste, use apenas dados fictícios.',route:'tarefas',label:'Ver tarefas'}
+];
+const extra={
+ admin:{id:'acessos',name:'Conferir solicitações de acesso',help:'Veja contas pendentes e perfis; nenhuma conta será aprovada pelo guia.',route:'admin',label:'Abrir administração'},
+ manager:{id:'aprovacao',name:'Conferir a decisão sobre um evento',help:'Verifique o status e os controles visíveis para a gestão; não confirme um evento real apenas como teste.',route:'eventos',tab:'geral',label:'Ver situação'},
+ dcs:{id:'materiais',name:'Conferir materiais em preparação',help:'Acesse os documentos existentes e seus estados de revisão.',route:'eventos',tab:'materiais',label:'Ver materiais'},
+ ceremonial:{id:'participantes',name:'Conferir mesa e autoridades',help:'Localize os convidados, as confirmações e a ordem da mesa.',route:'eventos',tab:'participantes',label:'Ver pessoas e mesa'},
+ reader:{id:'restricao',name:'Validar o perfil somente leitura',help:'Confira se a Ficha do Gabinete pode ser consultada sem permitir alterar uma resposta.',route:'eventos',tab:'gabinete',label:'Ver permissões'}
+};
+const done=new Set();
+let note='',lastRole='',selectedEventId='';
+function role(){
+ const value=B()?.S?.role||'Leitor';
+ return roleMap[value]?value:'Leitor';
+}
+function stepsForRole(roleName){
+ const key=roleMap[roleName]||'reader';
+ const steps=key==='reader'?base.filter(s=>['agenda','evento','pendencias','gabinete'].includes(s.id)):base;
+ return [...steps,extra[key]];
+}
+function reconcileRole(){
+ const current=role();
+ if(lastRole!==current){done.clear();note='';selectedEventId='';lastRole=current;}
+ return current;
+}
+function render(){
+ const current=reconcileRole(),steps=stepsForRole(current),completed=steps.filter(s=>done.has(s.id)).length;
+ const online=!!window.DCS_BACKEND?.enabled;
+ const candidates=(B()?.E||[]).filter(e=>e&&e.id);
+ const picker=online?'<div class="pilot-event-picker"><label for="pilot-event">Evento autorizado para o teste</label>'+
+  '<select id="pilot-event" class="fi" data-pilot-event><option value="">Selecione manualmente um evento de homologação</option>'+
+  candidates.map(e=>'<option value="'+esc(e.id)+'"'+(selectedEventId===e.id?' selected':'')+'>'+esc(e.t||'Evento sem título')+'</option>').join('')+
+  '</select><small>O guia não cria nem modifica eventos. Escolha somente um evento autorizado para testes.</small></div>':'';
+ const rows=steps.map((s,i)=>{
+  const checked=done.has(s.id);
+  return '<article class="pilot-step" data-pilot-id="'+esc(s.id)+'">'+
+   '<div class="pilot-step-num" aria-hidden="true">'+(i+1)+'</div><div class="pilot-step-body">'+
+   '<div class="pilot-step-title"><h3>'+esc(s.name)+'</h3><span class="pilot-step-state">'+(checked?'Testado':'Não testado')+'</span></div>'+
+   '<p>'+esc(s.help)+'</p><div class="pilot-step-actions">'+
+   '<button class="btn" type="button" data-pilot-go="'+esc(s.id)+'">'+esc(s.label)+'</button>'+
+   '<button class="btn'+(checked?' pilot-marked':'')+'" type="button" data-pilot-done="'+esc(s.id)+'" aria-pressed="'+checked+'">'+
+   (checked?'Desmarcar':'Marcar como testado')+'</button></div></div></article>';
+ }).join('');
+ return '<div class="pilot-shell"><header class="pilot-hero"><span class="hub-kicker">DCS / Cerimonial · piloto operacional</span>'+
+  '<h1>Guia do Piloto</h1>'+
+  '<p>Aprenda onde encontrar as informações e teste as telas de acordo com suas permissões. Nenhuma atividade será criada, aprovada ou alterada por este guia.</p>'+
+  '<div class="pilot-summary"><span><strong>Seu perfil:</strong> '+esc(current)+'</span>'+
+  '<span><strong>Ambiente:</strong> '+(online?'Homologação conectada':'Demonstração fictícia')+'</span>'+
+  '<span><strong>Passos testados:</strong> '+completed+' de '+steps.length+'</span></div>'+
+  '<progress aria-label="Progresso do roteiro de teste" max="'+steps.length+'" value="'+completed+'"></progress></header>'+
+  '<section class="pilot-notice" role="note"><strong>Atenção:</strong> marque cada passo somente após experimentar a tela. '+
+  'Esta marcação é local e temporária, não valida permissões do banco nem produz auditoria. '+
+  (online?'Em homologação, use somente eventos de teste previamente autorizados.':'Na demonstração, todos os nomes e registros são fictícios.')+
+  '</section>'+picker+'<section class="pilot-steps" aria-label="Etapas para testar o DCS HUB">'+rows+'</section>'+
+  '<section class="pilot-feedback"><h2>O que ficou confuso?</h2>'+
+  '<p>Registre uma dificuldade, uma tela que não funcionou ou uma sugestão curta. Não inclua nomes, telefones, e-mails ou dados institucionais. A anotação fica somente nesta sessão; use o botão de exportação para guardá-la.</p>'+
+  '<label for="pilot-note">Observações do teste</label>'+
+  '<textarea id="pilot-note" class="fi" data-pilot-note rows="4" maxlength="800" placeholder="Ex.: Não encontrei onde verificar a ordem da mesa.">'+esc(note)+'</textarea>'+
+  '<div class="pilot-step-actions"><button class="btn pri" type="button" data-pilot-export>Baixar relatório TXT</button>'+
+  '<button class="btn" type="button" data-pilot-copy>Copiar relatório</button>'+
+  '<button class="btn" type="button" data-pilot-reset>Limpar marcações</button></div>'+
+  '<small>Relatório local, não enviado ao Supabase. Os passos não são concluídos automaticamente.</small></section></div>';
+}
+function paint(){
+ if(B()?.S?.route!=='piloto')return;
+ const view=document.querySelector('#view');if(!view)return;
+ const y=view.scrollTop;
+ view.innerHTML=render();view.scrollTop=y;
+}
+function buildReport(){
+ const current=reconcileRole(),steps=stepsForRole(current),online=!!window.DCS_BACKEND?.enabled;
+ return [
+  'DCS HUB — REGISTRO LOCAL DE PILOTO',
+  'Emissão: '+new Date().toLocaleString('pt-BR'),
+  'Perfil testado: '+current,
+  'Ambiente: '+(online?'Homologação conectada':'Demonstração fictícia'),
+  'Passos marcados: '+steps.filter(x=>done.has(x.id)).length+'/'+steps.length,
+  '',
+  'ROTEIRO',
+  ...steps.map((s,i)=>(i+1)+'. ['+(done.has(s.id)?'TESTADO':'NÃO TESTADO')+'] '+s.name),
+  '',
+  'OBSERVAÇÕES',
+  note.trim()||'Nenhuma observação registrada.',
+  '',
+  'Relatório preenchido manualmente. Não comprova autorização, presença ou execução institucional.'
+ ].join('\n');
+}
+function download(){
+ const file=new Blob([buildReport()],{type:'text/plain;charset=utf-8'});
+ const url=URL.createObjectURL(file),a=document.createElement('a');
+ a.href=url;a.download='DCS_HUB_Roteiro_Piloto.txt';
+ document.body.appendChild(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),1500);
+}
+function openStep(id){
+ const current=reconcileRole(),item=stepsForRole(current).find(x=>x.id===id),b=B();
+ if(!item||!b)return;
+ if(item.route==='eventos'){
+  const active=b.E?.find(ev=>ev.id===(window.DCS_BACKEND?.enabled?selectedEventId:b.S.ev));
+  // No banco compartilhado, nunca escolher automaticamente um evento que
+  // poderia ser institucional e não destinado a testes.
+  if(window.DCS_BACKEND?.enabled&&!active){
+   b.toast?.('Abra primeiro um evento autorizado para homologação na Gestão de eventos.');
+   location.hash='eventos';
+   return;
+  }
+  const event=active||b.E?.find(ev=>!['Concluído','Cancelado'].includes(ev.st))||b.E?.[0];
+  if(!event){
+   b.toast?.('Nenhuma atividade disponível. Na demonstração, crie um evento fictício para praticar.');
+   location.hash='eventos';
+   return;
+  }
+  b.S.ev=event.id;b.S.tb=item.tab||'geral';
+  if(b.S.route==='eventos')b.rr();else location.hash='eventos';
+  return;
+ }
+ location.hash=item.route;
+}
+function reset(){
+ done.clear();note='';selectedEventId='';lastRole='';
+}
+document.addEventListener('click',e=>{
+ if(B()?.S?.route!=='piloto')return;
+ const go=e.target.closest?.('[data-pilot-go]');
+ if(go){openStep(go.dataset.pilotGo);return;}
+ const mark=e.target.closest?.('[data-pilot-done]');
+ if(mark){
+  const current=reconcileRole();
+  if(!stepsForRole(current).some(x=>x.id===mark.dataset.pilotDone))return;
+  if(done.has(mark.dataset.pilotDone))done.delete(mark.dataset.pilotDone);
+  else done.add(mark.dataset.pilotDone);
+  paint();return;
+ }
+ if(e.target.closest?.('[data-pilot-export]')){download();return;}
+ if(e.target.closest?.('[data-pilot-copy]')){
+  if(!navigator.clipboard?.writeText){B()?.toast?.('A cópia não está disponível. Baixe o TXT.');return;}
+  navigator.clipboard.writeText(buildReport())
+   .then(()=>B()?.toast?.('Relatório copiado'))
+   .catch(()=>B()?.toast?.('Não foi possível copiar. Baixe o TXT.'));
+  return;
+ }
+ if(e.target.closest?.('[data-pilot-reset]')){
+  if(!window.confirm('Limpar apenas as marcações e observações deste roteiro? Nenhum evento ou tarefa será alterado.'))return;
+  reset();paint();
+ }
+});
+document.addEventListener('input',e=>{
+ if(B()?.S?.route==='piloto'&&e.target.matches?.('[data-pilot-note]'))note=String(e.target.value).slice(0,800);
+});
+document.addEventListener('change',e=>{
+ if(B()?.S?.route!=='piloto'||!e.target.matches?.('[data-pilot-event]'))return;
+ const id=String(e.target.value||'');
+ selectedEventId=(B()?.E||[]).some(ev=>ev.id===id)?id:'';
+ paint();
+});
+window.DCS_PILOT_GUIDE=Object.freeze({render,paint,reset,buildReport,stepsForRole});
 })();
 
 </script></body></html>

@@ -84,6 +84,7 @@ function logout(){
  if(window.DCS_KNOWLEDGE?.reset)window.DCS_KNOWLEDGE.reset();
  // A troca de perfil não pode reaproveitar rascunhos, foco e rolagem da sessão anterior.
  window.DCS_VIEW_STABILITY?.reset();
+ window.DCS_PILOT_GUIDE?.reset();
  document.querySelector('#view')?.replaceChildren();
  window.DCS_DEMO_NOTIFY?.logout();
  const app=$('#app');if(app)app.hidden=true;

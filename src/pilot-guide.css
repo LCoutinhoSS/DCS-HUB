@@ -1,0 +1,37 @@
+/* DCS HUB 0.24 — roteiro de uso, sem permissões adicionais ou escrita no banco. */
+.pilot-shell{max-width:1100px;margin:0 auto;padding:2px 0 24px;display:flex;flex-direction:column;gap:14px}
+.pilot-hero{padding:23px;border:1px solid var(--bd);border-radius:17px;background:linear-gradient(120deg,rgba(59,108,162,.11),rgba(197,163,106,.08)),var(--gl2)}
+.pilot-hero h1{margin:6px 0;font-size:clamp(26px,3vw,33px)}
+.pilot-hero p{color:var(--mu);font-size:13px;line-height:1.6;max-width:720px;margin:7px 0 15px}
+.pilot-summary{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.pilot-summary span{border:1px solid var(--bd);border-radius:10px;background:var(--gl2);padding:8px 11px;font-size:11.5px}
+.pilot-summary strong{font-weight:650}
+.pilot-hero progress{width:100%;height:12px;display:block;accent-color:var(--acc)}
+.pilot-notice{padding:13px 15px;border-radius:11px;border:1px solid var(--bd);background:var(--gl2);color:var(--mu);font-size:12px;line-height:1.65}
+.pilot-notice strong{color:var(--tx)}
+.pilot-steps{display:grid;gap:10px}
+.pilot-step{border:1px solid var(--bd);border-radius:13px;background:var(--gl2);padding:15px;display:flex;gap:14px;min-width:0}
+.pilot-step-num{flex:none;width:29px;height:29px;display:grid;place-items:center;border-radius:9px;background:var(--hv);font-weight:700;color:var(--tx)}
+.pilot-step-body{min-width:0;flex:1}
+.pilot-step-title{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:9px}
+.pilot-step-title h3{font:600 16px Fraunces,Georgia,serif;margin:0}
+.pilot-step-state{font-size:10px;padding:3px 8px;border-radius:99px;background:var(--hv);border:1px solid var(--bd);white-space:nowrap}
+.pilot-step-body p{font-size:12px;color:var(--mu);line-height:1.65;margin:6px 0 12px}
+.pilot-step-actions{display:flex;flex-wrap:wrap;gap:8px}
+.pilot-step-actions .btn{font-size:11px;min-height:35px;height:auto;padding:8px 12px;white-space:normal;text-align:left}
+.pilot-marked{border-color:rgba(50,153,109,.5);background:rgba(50,153,109,.09)}
+.pilot-feedback,.pilot-event-picker{border:1px solid var(--bd);border-radius:13px;background:var(--gl2);padding:17px}
+.pilot-feedback h2{font-size:19px;margin:0 0 7px}
+.pilot-feedback p{font-size:12px;color:var(--mu);line-height:1.6;margin:0 0 13px}
+.pilot-feedback label,.pilot-event-picker label{display:block;font-weight:600;font-size:12px;margin-bottom:8px}
+.pilot-feedback textarea{width:100%;height:auto;min-height:100px;resize:vertical;margin:0 0 12px}
+.pilot-feedback small,.pilot-event-picker small{font-size:10.5px;color:var(--mu);line-height:1.6;display:block;margin-top:10px}
+.pilot-event-picker select{width:100%;max-width:680px;margin:0}
+@media(max-width:600px){
+ .pilot-hero{padding:15px}
+ .pilot-step{padding:12px;gap:10px}
+ .pilot-step-title{align-items:flex-start}
+ .pilot-step-actions{flex-direction:column;align-items:stretch}
+ .pilot-step-actions .btn{justify-content:center}
+ .pilot-summary{flex-direction:column}
+}

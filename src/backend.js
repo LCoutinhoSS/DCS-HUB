@@ -130,7 +130,7 @@ export const backend={
       await loadAll();enterApp();
     }catch(e){await supabase.auth.signOut();profile=null;alertError(e);}
   },
-  async logout(){if(notificationPoll)clearInterval(notificationPoll);notificationPoll=null;check(await supabase.auth.signOut());profile=null;profiles=[];labelById=new Map();idByLabel=new Map();window.DCS_KNOWLEDGE?.reset();window.DCS_VENUES?.reset();window.DCS_REQUESTERS?.reset();window.DCS_MEETINGS?.reset();window.DCS_GABINETE?.reset();window.DCS_MATERIALS?.reset();window.DCS_CALENDAR_MANUAL?.reset();window.DCS_PENDENCIAS?.reset();window.DCS_TASKS?.reset();window.DCS_VIEW_STABILITY?.reset();bridge().S.ev=null;bridge().S.tb='geral';bridge().E.splice(0);bridge().T.splice(0);bridge().N.splice(0);showLogin();bridge().toast('Sessão encerrada');},
+  async logout(){if(notificationPoll)clearInterval(notificationPoll);notificationPoll=null;check(await supabase.auth.signOut());profile=null;profiles=[];labelById=new Map();idByLabel=new Map();window.DCS_KNOWLEDGE?.reset();window.DCS_VENUES?.reset();window.DCS_REQUESTERS?.reset();window.DCS_MEETINGS?.reset();window.DCS_GABINETE?.reset();window.DCS_MATERIALS?.reset();window.DCS_CALENDAR_MANUAL?.reset();window.DCS_PENDENCIAS?.reset();window.DCS_TASKS?.reset();window.DCS_VIEW_STABILITY?.reset();window.DCS_PILOT_GUIDE?.reset();bridge().S.ev=null;bridge().S.tb='geral';bridge().E.splice(0);bridge().T.splice(0);bridge().N.splice(0);showLogin();bridge().toast('Sessão encerrada');},
   async reload(){await loadAll();bridge().refresh();},
   async createEvent(form){
     ensureUser();
