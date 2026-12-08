@@ -3440,6 +3440,8 @@ const roles={mesa:'Composição da mesa',fala:'Uso da palavra',homenageado:'Home
 const data=new Map(), pending=new Map();let directory=null,onlyPending=false;
 const invitationDrafts=new Map();
 const answerDrafts=new Map();
+function questionVisible(pendingOnly,status,hasDraft){return !pendingOnly||hasDraft||!['confirmed','not_applicable'].includes(status);}
+function draftConflict(draft,answer){return !!draft&&String(draft.expected||'')!==String(answer?.updated_at||'');}
 const draftKey=(ev,key)=>JSON.stringify([ev,key]);
 function rememberAnswer(form){const d=new FormData(form),id=draftKey(String(d.get('event_id')),String(d.get('question_key')));const entry=answerDrafts.get(id);answerDrafts.set(id,{answer:String(d.get('answer')||''),status:String(d.get('status')),expected:entry?.expected??String(d.get('expected_updated_at')||'')});const note=form.querySelector('[data-answer-draft-note]');if(note)note.hidden=false;}
 
@@ -3511,18 +3513,19 @@ function renderBriefing(ev){
  '<div class="hub-note">**Solicitante** é quem pediu o evento. Pessoas convidadas, autoridades e integrantes da mesa devem ser registradas na aba <button class="btn" data-gab-jump="participantes">Pessoas e mesa</button>. Não inclua RG, CPF, placas ou dados sensíveis nesta ficha.</div>'+
  groups.map((section,i)=>{
    const all=qs.filter(q=>q.section===section);
-   const visible=all.filter(q=>!onlyPending||!['confirmed','not_applicable'].includes(byKey.get(q.key)?.status));
+   const visible=all.filter(q=>questionVisible(onlyPending,byKey.get(q.key)?.status,editable(ev)&&answerDrafts.has(draftKey(ev.id,q.key))));
    if(!visible.length)return '';
    const done=all.filter(q=>['confirmed','not_applicable'].includes(byKey.get(q.key)?.status)).length;
    return '<details class="gab-group" data-gab-section="'+esc(section)+'"'+(i===0||onlyPending?' open':'')+'><summary><span>'+esc(section)+'</span><span class="gab-phase-summary"><small>'+done+'/'+all.length+' resolvidas</small><progress max="'+all.length+'" value="'+done+'" aria-label="Perguntas resolvidas na seção"></progress></span></summary><div class="gab-questions">'+visible.map(q=>{
      const ans=byKey.get(q.key),st=ans?.status||'pending',textValue=ans?.answer||'';
-     const draft=answerDrafts.get(draftKey(ev.id,q.key)),draftStatus=draft?.status||st;
+     const draft=answerDrafts.get(draftKey(ev.id,q.key)),draftStatus=draft?.status||st,conflict=draftConflict(draft,ans);
      const author=ans?.updated_by?(window.DCS_BACKEND?.profileLabel?.(ans.updated_by)||'Equipe'):'';
      return '<div class="gab-question"><div class="gab-question-title"><b>'+esc(q.title)+'</b><span class="gab-status gab-status-'+esc(st)+'">'+esc(statusLabel[st]||st)+'</span></div>'+
       (q.hint?'<p class="gab-hint">'+esc(q.hint)+'</p>':'')+
       (editable(ev)?'<form class="gab-answer-form" data-gab-form><input type="hidden" name="event_id" value="'+esc(ev.id)+'"><input type="hidden" name="question_key" value="'+esc(q.key)+'"><input type="hidden" name="expected_updated_at" value="'+esc(draft?.expected??ans?.updated_at??'')+'">'+
        '<p class="hub-note" data-answer-draft-note'+(draft?'':' hidden')+'>Rascunho local não salvo. A versão original da resposta será conferida ao salvar.</p>'+
-       '<textarea class="fi" name="answer" rows="2" maxlength="3000" placeholder="Anote a resposta que o gabinete informou…">'+esc(draft?.answer??textValue)+'</textarea>'+
+       (conflict?'<div class="hub-note" role="alert"><b>Resposta alterada por outra sessão.</b><p>Confira a versão atualmente salva antes de decidir o que fazer com seu rascunho.</p><p>Situação salva: '+esc(statusLabel[st]||st)+'</p><p style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(textValue||'Sem resposta')+'</p></div>':'')+
+       '<textarea class="fi" name="answer" aria-label="'+esc(q.title)+'" rows="2" maxlength="3000" placeholder="Anote a resposta que o gabinete informou…">'+esc(draft?.answer??textValue)+'</textarea>'+
        '<div class="gab-answer-bottom"><select class="fi" name="status" aria-label="Situação da resposta">'+Object.entries(statusLabel).map(([code,label])=>'<option value="'+code+'"'+(code===draftStatus?' selected':'')+'>'+esc(label)+'</option>').join('')+'</select>'+
        '<small>'+esc(ans?.updated_at?new Date(ans.updated_at).toLocaleString('pt-BR')+' · '+author:'Ainda não preenchido')+'</small><button type="submit" class="btn pri">Salvar resposta</button></div></form>':
        '<p class="gab-read-answer">'+esc(textValue||'Não informado pelo gabinete')+'</p>'+
@@ -3830,6 +3833,7 @@ document.addEventListener('click',e=>{
   }
  }
 });
+window.addEventListener('beforeunload',e=>{if(answerDrafts.size){e.preventDefault();e.returnValue='';}});
 window.DCS_GABINETE={renderBriefing,renderParticipants,questions,ensure,getData(id){if(!live()&&!data.has(id))ensure(id);return data.get(id)||null;},reset};
 })();
 </script><script data-inline-source="src/mesa-reorder.js">
