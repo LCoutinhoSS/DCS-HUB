@@ -1029,18 +1029,38 @@ function productivityPage(){
  const rows=groups.map(g=>{const list=active.filter(t=>group(t)===g);return {g,total:list.length,late:list.filter(t=>window.DCS_TASKS?.isOverdue(t)).length,unassigned:list.filter(t=>!t.assigneeId&&(!t.w||t.w==='Equipe')).length,accept:list.filter(t=>!t.acceptedAt&&(t.assigneeId||t.w&&t.w!=='Equipe')).length}});
  return '<div class="hd ops-heading"><div><span class="ops-kicker">Operações · equipe</span><h1>Produtividade da equipe</h1><p>Distribuição das tarefas abertas nos registros acessíveis. Não é avaliação individual de desempenho.</p></div><button class="btn" data-go="tarefas">Abrir quadro</button></div><div class="ops-events">'+rows.map(r=>'<section class="card p"><h2>'+esc(r.g)+'</h2><div class="it"><span>Tarefas abertas</span><b>'+r.total+'</b></div><div class="it"><span>Prazo vencido</span><b>'+r.late+'</b></div><div class="it"><span>Sem responsável definido</span><b>'+r.unassigned+'</b></div><div class="it"><span>Aguardando aceite</span><b>'+r.accept+'</b></div></section>').join('')+'</div><section class="card p"><h2>Prazos vencidos</h2>'+active.filter(t=>window.DCS_TASKS?.isOverdue(t)).map(t=>'<div class="fd"><div style="flex:1;min-width:0"><b>'+esc(t.t)+'</b><br><small class="mu">'+esc(t.w||'Sem responsável')+' · '+esc(t.due||'Sem prazo')+'</small></div><button class="btn" data-notif-task="'+esc(t.id)+'">Abrir</button></div>').join('')+'</section><p class="mu">Indicadores podem se sobrepor. Tarefas sem prazo verificável não são classificadas como vencidas. A lista depende das permissões e dos dados carregados.</p>';
 }
+function dailyDateKey(value){
+ if(value==null||value==='')return '';
+ const d=new Date(value);if(!Number.isFinite(+d))return '';
+ return new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
+}
+function dailyDates(now=new Date()){
+ const today=dailyDateKey(now),next=new Date(today+'T12:00:00Z');
+ next.setUTCDate(next.getUTCDate()+1);
+ return [today,dailyDateKey(next)];
+}
+function dailyIncludes(e,key){
+ const start=dailyDateKey(e.d),end=dailyDateKey(e.de||e.d);
+ return !!start&&!!end&&key>=start&&key<=end;
+}
+function dailyEventTime(e){
+ const start=dailyDateKey(e.d),end=dailyDateKey(e.de||e.d);
+ if(!start)return 'Data a definir';
+ const format=d=>new Intl.DateTimeFormat('pt-BR',{timeZone:'America/Sao_Paulo',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).format(new Date(d));
+ return start!==end&&end?format(e.d)+' a '+format(e.de):format(e.d);
+}
 function dailyPage(){
- const today=new Date(),tomorrow=new Date(today);today.setHours(0,0,0,0);tomorrow.setHours(0,0,0,0);tomorrow.setDate(tomorrow.getDate()+1);
+ const [today,tomorrow]=dailyDates();
  const team=S.dailyTeam||'all',scope=x=>team==='all'||x.team===team;
  const events=E.filter(e=>live(e)&&scope(e)).sort((a,b)=>a.d-b.d);
  const active=T.filter(t=>!['Concluído','Cancelado'].includes(ts(t))&&scope(t));
  const me=window.DCS_BACKEND?.enabled?window.DCS_BACKEND.currentUserId():null;
  const mine=active.filter(t=>window.DCS_BACKEND?.enabled?!!me&&t.assigneeId===me:t.w==='Você'||!!window.DCS_DEMO_NOTIFY?.isMine(t.w));
  const alerts=notificationAlerts().filter(x=>scope(x));
- const list=day=>events.filter(e=>onDay(e,day));
- const evs=day=>list(day).map(e=>'<div class="fd"><div style="flex:1;min-width:0"><b>'+esc(e.t)+'</b><br><small class="mu">'+esc(fmtr(e))+' · '+esc(e.loc||'A definir')+'</small></div><button class="btn" data-wk="'+esc(e.id)+'">Abrir</button></div>').join('')||'<p class="mu">Nenhuma atividade encontrada.</p>';
+ const list=day=>events.filter(e=>dailyIncludes(e,day));
+ const evs=day=>list(day).map(e=>'<div class="fd"><div style="flex:1;min-width:0"><b>'+esc(e.t)+'</b><br><small class="mu">'+esc(dailyEventTime(e))+' · '+esc(e.loc||'A definir')+'</small></div><button class="btn" data-wk="'+esc(e.id)+'">Abrir</button></div>').join('')||'<p class="mu">Nenhuma atividade encontrada.</p>';
  const tasks=mine.map(t=>'<div class="fd"><div style="flex:1;min-width:0"><b>'+esc(t.t)+'</b><br><small class="mu">'+esc(t.due||'Sem prazo')+' · '+esc(ts(t))+'</small></div><button class="btn" data-notif-task="'+esc(t.id)+'">Abrir</button></div>').join('')||'<p class="mu">Nenhuma tarefa pessoal aberta.</p>';
- return '<div class="hd ops-heading"><div><span class="ops-kicker">Operações · rotina diária</span><h1>Central de Operações do Dia</h1><p>'+esc(today.toLocaleDateString('pt-BR',{dateStyle:'full'}))+' · Consulte os registros disponíveis nesta sessão.</p></div><button class="btn" data-daily-refresh>Atualizar painel local</button></div><section class="card p"><label>Equipe<select class="fi" data-daily-team>'+[['all','Todas'],['DCS','DCS'],['Cerimonial','Cerimonial']].map(([k,v])=>'<option value="'+k+'"'+(team===k?' selected':'')+'>'+v+'</option>').join('')+'</select></label><p class="mu">Registros sem equipe identificada aparecem somente em Todas. Não confirma presença, reserva ou envio de convite.</p></section><div class="kp">'+[[list(today).length,'Atividades hoje'],[list(tomorrow).length,'Atividades amanhã'],[mine.length,'Minhas tarefas abertas'],[alerts.length,'Alertas pessoais e de gestão']].map(([n,l])=>'<div class="card k"><b>'+n+'</b><span class="mu">'+l+'</span></div>').join('')+'</div><div class="gr"><section class="card p"><h2>Hoje</h2>'+evs(today)+'</section><section class="card p"><h2>Amanhã</h2>'+evs(tomorrow)+'</section></div><div class="gr"><section class="card p"><h2>Minhas tarefas</h2>'+tasks+'</section><section class="card p"><h2>Prioridades</h2>'+ (alerts.map(a=>'<div class="fd"><div style="flex:1;min-width:0"><b>'+esc(a.title)+'</b><br><small class="mu">'+esc(a.detail)+'</small></div><button class="btn" '+(a.task?'data-notif-task="'+esc(a.task)+'"':'data-wk="'+esc(a.event)+'"')+'>Abrir</button></div>').join('')||'<p class="mu">Nenhum alerta identificado.</p>')+'</section></div>';
+ return '<div class="hd ops-heading"><div><span class="ops-kicker">Operações · rotina diária</span><h1>Central de Operações do Dia</h1><p>'+esc(new Date(today+'T12:00:00Z').toLocaleDateString('pt-BR',{dateStyle:'full',timeZone:'America/Sao_Paulo'}))+' · Horário de Brasília · Consulte os registros disponíveis nesta sessão.</p></div><button class="btn" data-daily-refresh>Atualizar painel local</button></div><section class="card p"><label>Equipe<select class="fi" data-daily-team>'+[['all','Todas'],['DCS','DCS'],['Cerimonial','Cerimonial']].map(([k,v])=>'<option value="'+k+'"'+(team===k?' selected':'')+'>'+v+'</option>').join('')+'</select></label><p class="mu">Registros sem equipe identificada aparecem somente em Todas. Não confirma presença, reserva ou envio de convite.</p></section><div class="kp">'+[[list(today).length,'Atividades hoje'],[list(tomorrow).length,'Atividades amanhã'],[mine.length,'Minhas tarefas abertas'],[alerts.length,'Alertas pessoais e de gestão']].map(([n,l])=>'<div class="card k"><b>'+n+'</b><span class="mu">'+l+'</span></div>').join('')+'</div><div class="gr"><section class="card p"><h2>Hoje</h2>'+evs(today)+'</section><section class="card p"><h2>Amanhã</h2>'+evs(tomorrow)+'</section></div><div class="gr"><section class="card p"><h2>Minhas tarefas</h2>'+tasks+'</section><section class="card p"><h2>Prioridades</h2>'+ (alerts.map(a=>'<div class="fd"><div style="flex:1;min-width:0"><b>'+esc(a.title)+'</b><br><small class="mu">'+esc(a.detail)+'</small></div><button class="btn" '+(a.task?'data-notif-task="'+esc(a.task)+'"':'data-wk="'+esc(a.event)+'"')+'>Abrir</button></div>').join('')||'<p class="mu">Nenhum alerta identificado.</p>')+'</section></div>';
 }
 function firstSteps(){
  const real=!!window.DCS_BACKEND?.enabled;
