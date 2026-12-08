@@ -4712,8 +4712,13 @@ const kinds={roteiro:'Roteiro do evento',resumo_reuniao:'Resumo da reunião',nom
 const blockTypes={title:'Título',subtitle:'Subtítulo',heading:'Seção',text:'Parágrafo',bullet:'Item de lista',time:'Etapa/horário',meta:'Informação',note:'Observação'};
 const state=new Map(),inflight=new Map();
 let editor=null,busy=false;
+const drafts=new Map();
+const draftKey=(id,kind)=>JSON.stringify([id,kind]);
+const copyBlocks=blocks=>blocks.map(b=>({...b}));
+function remember(){if(editor&&editor.dirty)drafts.set(draftKey(editor.eventId,editor.kind),copyBlocks(editor.blocks));}
+function markDirty(){if(!editor)return;editor.dirty=true;remember();const note=$('[data-material-unsaved]');if(note)note.hidden=false;}
 const now=()=>new Date().toISOString();
-function reset(){state.clear();inflight.clear();editor=null;busy=false;}
+function reset(){state.clear();inflight.clear();drafts.clear();editor=null;busy=false;}
 function isEditor(){return B()?.S?.role!=='Leitor';}
 function canApprove(){return ['Administrador','Gestor','Servidor Cerimonial'].includes(B()?.S?.role);}
 function eventFor(id){return B()?.E?.find(e=>e.id===id);}
@@ -4805,6 +4810,7 @@ function editView(ev){
  '<div class="material-doc-title"><span class="hub-kicker">Documento editável · Conferência</span><h2>'+esc(kinds[kind])+'</h2>'+
  '<p>'+(isPrism?'Corrija tratamentos, cargos e ordens na ficha Pessoas e mesa. Regenere o documento antes de salvar. O PowerPoint exportado será editável.':'Revise a minuta com as informações do evento. O texto continua editável; nenhum arquivo é publicado automaticamente.')+'</p></div>'+
  (warning?'<div class="materials-warning">A Ficha do Gabinete, os participantes ou o evento mudaram após a aprovação. Gere ou revise e salve uma nova versão para obter outra autorização.</div>':'')+
+ '<p class="materials-warning" data-material-unsaved role="status"'+(editor.dirty?'':' hidden')+'>Alterações não salvas. Mantidas somente nesta sessão; salve antes de sair ou recarregar.</p>'+
  '<div class="material-actionbar">'+
  (allowed?'<button class="btn" data-material-generate="'+esc(kind)+'" type="button">Regerar a partir do HUB</button>':'')+(isPrism?'<button class="btn" data-material-people type="button">Conferir Pessoas e mesa</button>':'')+
  (allowed?'<button class="btn pri" data-material-save="'+esc(kind)+'" type="button">Salvar rascunho</button>':'')+
@@ -4833,6 +4839,14 @@ function render(ev){
  (editor?.eventId===ev.id?editView(ev):cards(ev))+
  '</div>';
 }
+function captureInput(e){
+ if(!editor||busy||!e.target.closest('#view [data-material-row]'))return;
+ const rows=[...document.querySelectorAll('#view [data-material-row]')];
+ editor.blocks=rows.map(row=>({kind:row.querySelector('[data-material-type]')?.value||'text',text:String(row.querySelector('[data-material-text]')?.value||'').slice(0,2000)}));markDirty();
+}
+document.addEventListener('input',captureInput);
+document.addEventListener('change',captureInput);
+window.addEventListener('beforeunload',e=>{if(drafts.size){e.preventDefault();e.returnValue='';}});
 function collect(){
  if(!editor)return [];
  const rows=[...document.querySelectorAll('#view [data-material-row]')];
@@ -4848,8 +4862,10 @@ async function start(evId,kind){
  if(!kinds[kind])return;
  const ev=eventFor(evId);if(!ev)return;
  await load(evId);
- const rec=get(evId,kind);
- if(rec)editor={eventId:evId,kind,blocks:rec.blocks.map(b=>({...b}))};
+ remember();
+ const rec=get(evId,kind),draft=drafts.get(draftKey(evId,kind));
+ if(draft)editor={eventId:evId,kind,blocks:copyBlocks(draft),dirty:true};
+ else if(rec)editor={eventId:evId,kind,blocks:rec.blocks.map(b=>({...b}))};
  else if(canOperate(ev)){
   await generate(evId,kind,true);
   return;
@@ -4858,14 +4874,14 @@ async function start(evId,kind){
 }
 async function generate(evId,kind,first=false){
  const ev=eventFor(evId);if(!ev||!canOperate(ev))throw Error('Sem permissão para preparar materiais');
- if(!first&&kind!=='prismas'&&editor?.blocks?.length&&!window.confirm('Substituir o texto em edição pelos dados atuais do HUB? Alterações ainda não salvas serão perdidas.'))return;
+ if(!first&&editor?.blocks?.length&&!window.confirm('Substituir o texto em edição pelos dados atuais do HUB? Alterações ainda não salvas serão perdidas.'))return;
  const gab=await window.DCS_GABINETE.ensure(evId,true);
  if(real())await window.DCS_BACKEND.refreshMeetings();
  const meetings=window.DCS_MEETINGS?.eventMeetings?.(evId)||[];
  const tasks=(B()?.T||[]).filter(t=>t.eid===evId);
  const questions=window.DCS_GABINETE.questions(ev.kind);
  const blocks=window.DCS_MATERIAL_BUILDER.build(kind,ev,gab,meetings,tasks,questions);
- editor={eventId:evId,kind,blocks};
+ editor={eventId:evId,kind,blocks,dirty:true};remember();
  rerender(evId);
 }
 async function save(evId,kind){
@@ -4881,6 +4897,7 @@ async function save(evId,kind){
     saved_at:now(),approved_at:null});
  }
  await load(evId,true);
+ drafts.delete(draftKey(evId,kind));
  editor={eventId:evId,kind,blocks};
  rerender(evId);
  B().toast('Rascunho salvo · aguardando conferência');
@@ -4924,7 +4941,7 @@ document.addEventListener('click',e=>{
  const goPeople=e.target.closest('[data-material-people]');if(goPeople){B().S.tb='participantes';B().rr();return;}
  const opening=e.target.closest('[data-material-open]');
  if(opening){const id=B()?.S.ev;act(()=>start(id,opening.dataset.materialOpen));return;}
- const back=e.target.closest('[data-material-back]');if(back){editor=null;rerender(B()?.S.ev);return;}
+ const back=e.target.closest('[data-material-back]');if(back){if(busy)return;remember();editor=null;rerender(B()?.S.ev);return;}
  const generateBtn=e.target.closest('[data-material-generate]');
  if(generateBtn){act(()=>generate(B()?.S.ev,generateBtn.dataset.materialGenerate));return;}
  const saveBtn=e.target.closest('[data-material-save]');
@@ -4936,15 +4953,15 @@ document.addEventListener('click',e=>{
  if(e.target.closest('[data-material-add]')){
   const blocks=collect();
   blocks.push({kind:'text',text:'Novo trecho — preencher antes de salvar'});
-  editor.blocks=blocks;rerender(editor.eventId);return;
+  editor.blocks=blocks;markDirty();rerender(editor.eventId);return;
  }
  const rem=e.target.closest('[data-material-remove]');
- if(rem){const blocks=collect();blocks.splice(Number(rem.dataset.materialRemove),1);editor.blocks=blocks;rerender(editor.eventId);return;}
+ if(rem){const blocks=collect();blocks.splice(Number(rem.dataset.materialRemove),1);editor.blocks=blocks;markDirty();rerender(editor.eventId);return;}
  const mv=e.target.closest('[data-material-move]');
  if(mv){
   const blocks=collect(),[a,d]=mv.dataset.materialMove.split(':').map(Number),b=a+d;
   if(b>=0&&b<blocks.length)[blocks[a],blocks[b]]=[blocks[b],blocks[a]];
-  editor.blocks=blocks;rerender(editor.eventId);
+  editor.blocks=blocks;markDirty();rerender(editor.eventId);
  }
 });
 window.DCS_MATERIALS={render,reset,load,start,status,sourceChanged:stale};
