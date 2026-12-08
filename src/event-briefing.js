@@ -108,7 +108,11 @@ const presenceLabel={to_confirm:'A confirmar',invited:'Convidado',confirmed:'Con
 const roles={mesa:'Composição da mesa',fala:'Uso da palavra',homenageado:'Homenageado',palestrante:'Palestrante',convidado:'Convidado',comitiva:'Comitiva',outro:'Outro'};
 const data=new Map(), pending=new Map();let directory=null,onlyPending=false;
 const invitationDrafts=new Map();
-function reset(){invitationDrafts.clear();data.clear();pending.clear();directory=null;onlyPending=false;guestFilter='all';}
+const answerDrafts=new Map();
+const draftKey=(ev,key)=>JSON.stringify([ev,key]);
+function rememberAnswer(form){const d=new FormData(form),id=draftKey(String(d.get('event_id')),String(d.get('question_key')));const entry=answerDrafts.get(id);answerDrafts.set(id,{answer:String(d.get('answer')||''),status:String(d.get('status')),expected:entry?.expected??String(d.get('expected_updated_at')||'')});const note=form.querySelector('[data-answer-draft-note]');if(note)note.hidden=false;}
+
+function reset(){answerDrafts.clear();invitationDrafts.clear();data.clear();pending.clear();directory=null;onlyPending=false;guestFilter='all';}
 function questions(kind){return sets[kind]||sets.reuniao;}
 function current(id){return data.get(id)||{answers:[],participants:[]};}
 function editable(ev){return B()?.S?.role!=='Leitor'&&!['Concluído','Cancelado'].includes(ev.st);}
@@ -181,12 +185,14 @@ function renderBriefing(ev){
    const done=all.filter(q=>['confirmed','not_applicable'].includes(byKey.get(q.key)?.status)).length;
    return '<details class="gab-group" data-gab-section="'+esc(section)+'"'+(i===0||onlyPending?' open':'')+'><summary><span>'+esc(section)+'</span><span class="gab-phase-summary"><small>'+done+'/'+all.length+' resolvidas</small><progress max="'+all.length+'" value="'+done+'" aria-label="Perguntas resolvidas na seção"></progress></span></summary><div class="gab-questions">'+visible.map(q=>{
      const ans=byKey.get(q.key),st=ans?.status||'pending',textValue=ans?.answer||'';
+     const draft=answerDrafts.get(draftKey(ev.id,q.key)),draftStatus=draft?.status||st;
      const author=ans?.updated_by?(window.DCS_BACKEND?.profileLabel?.(ans.updated_by)||'Equipe'):'';
      return '<div class="gab-question"><div class="gab-question-title"><b>'+esc(q.title)+'</b><span class="gab-status gab-status-'+esc(st)+'">'+esc(statusLabel[st]||st)+'</span></div>'+
       (q.hint?'<p class="gab-hint">'+esc(q.hint)+'</p>':'')+
-      (editable(ev)?'<form class="gab-answer-form" data-gab-form><input type="hidden" name="event_id" value="'+esc(ev.id)+'"><input type="hidden" name="question_key" value="'+esc(q.key)+'"><input type="hidden" name="expected_updated_at" value="'+esc(ans?.updated_at||'')+'">'+
-       '<textarea class="fi" name="answer" rows="2" maxlength="3000" placeholder="Anote a resposta que o gabinete informou…">'+esc(textValue)+'</textarea>'+
-       '<div class="gab-answer-bottom"><select class="fi" name="status" aria-label="Situação da resposta">'+Object.entries(statusLabel).map(([code,label])=>'<option value="'+code+'"'+(code===st?' selected':'')+'>'+esc(label)+'</option>').join('')+'</select>'+
+      (editable(ev)?'<form class="gab-answer-form" data-gab-form><input type="hidden" name="event_id" value="'+esc(ev.id)+'"><input type="hidden" name="question_key" value="'+esc(q.key)+'"><input type="hidden" name="expected_updated_at" value="'+esc(draft?.expected??ans?.updated_at??'')+'">'+
+       '<p class="hub-note" data-answer-draft-note'+(draft?'':' hidden')+'>Rascunho local não salvo. A versão original da resposta será conferida ao salvar.</p>'+
+       '<textarea class="fi" name="answer" rows="2" maxlength="3000" placeholder="Anote a resposta que o gabinete informou…">'+esc(draft?.answer??textValue)+'</textarea>'+
+       '<div class="gab-answer-bottom"><select class="fi" name="status" aria-label="Situação da resposta">'+Object.entries(statusLabel).map(([code,label])=>'<option value="'+code+'"'+(code===draftStatus?' selected':'')+'>'+esc(label)+'</option>').join('')+'</select>'+
        '<small>'+esc(ans?.updated_at?new Date(ans.updated_at).toLocaleString('pt-BR')+' · '+author:'Ainda não preenchido')+'</small><button type="submit" class="btn pri">Salvar resposta</button></div></form>':
        '<p class="gab-read-answer">'+esc(textValue||'Não informado pelo gabinete')+'</p>'+
        (ans?.updated_at?'<small class="mu">Atualizado em '+esc(new Date(ans.updated_at).toLocaleString('pt-BR'))+' · '+esc(author)+'</small>':''))+
@@ -410,6 +416,8 @@ async function saveAnswer(form){
  // Apenas após a persistência confirmada: não reaplicar campos já salvos
  // por cima da resposta atualizada do backend. Edições posteriores ao envio
  // continuam como rascunho e não são descartadas.
+ const draftId=draftKey(ev,key),draft=answerDrafts.get(draftId);
+ if(draft&&draft.answer===String(d.get('answer')||'')&&draft.status===status)answerDrafts.delete(draftId);
  window.DCS_VIEW_STABILITY?.markSaved(form,d);
  if(live())await ensure(ev,true);
  B().rr();B().toast('Resposta salva e disponível para a equipe');
@@ -457,11 +465,12 @@ document.addEventListener('submit',e=>{
  .finally(()=>{if(btn?.isConnected)btn.disabled=false;});
 });
 document.addEventListener('input',e=>{
- const field=e.target;if(!['invitation-subject','invitation-body'].includes(field.id))return;
+ const field=e.target;const form=field.closest?.('[data-gab-form]');if(form&&['answer','status'].includes(field.name)){rememberAnswer(form);return;}if(!['invitation-subject','invitation-body'].includes(field.id))return;
  const host=field.closest('[data-invitation-event]'),draft=invitationDrafts.get(host?.dataset.invitationEvent);
  if(draft)draft[field.id==='invitation-subject'?'subject':'body']=field.value;
 });
 document.addEventListener('change',e=>{
+ const formDraft=e.target.closest?.('[data-gab-form]');if(formDraft&&['answer','status'].includes(e.target.name)){rememberAnswer(formDraft);return;}
  if(e.target.id!=='gab-source-authority')return;
  const a=(directory||[]).find(x=>x.id===e.target.value),form=e.target.closest('form');if(!a||!form)return;
  form.elements.namedItem('full_name').value=a.name||'';
