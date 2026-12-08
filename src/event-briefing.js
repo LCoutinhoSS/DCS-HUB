@@ -107,7 +107,8 @@ const statusLabel={pending:'Pendente',to_confirm:'A confirmar',confirmed:'Confir
 const presenceLabel={to_confirm:'A confirmar',invited:'Convidado',confirmed:'Confirmado',declined:'Não comparecerá'};
 const roles={mesa:'Composição da mesa',fala:'Uso da palavra',homenageado:'Homenageado',palestrante:'Palestrante',convidado:'Convidado',comitiva:'Comitiva',outro:'Outro'};
 const data=new Map(), pending=new Map();let directory=null,onlyPending=false;
-function reset(){data.clear();pending.clear();directory=null;onlyPending=false;guestFilter='all';}
+const invitationDrafts=new Map();
+function reset(){invitationDrafts.clear();data.clear();pending.clear();directory=null;onlyPending=false;guestFilter='all';}
 function questions(kind){return sets[kind]||sets.reuniao;}
 function current(id){return data.get(id)||{answers:[],participants:[]};}
 function editable(ev){return B()?.S?.role!=='Leitor'&&!['Concluído','Cancelado'].includes(ev.st);}
@@ -214,15 +215,18 @@ function invitationPanel(ev){
  return '<section class="gab-protocol-panel"><h3>Convites institucionais</h3><p class="gab-hint">Prepare uma minuta editável com os dados do evento. Revise antes de copiar para o Outlook.</p>'+
  (ev.st!=='Confirmado'?'<p class="hub-note">O evento não consta como confirmado. Utilize apenas como minuta de trabalho; confira a autorização e o espaço antes de enviar.</p>':'<p class="gab-hint">A confirmação no HUB não substitui a autorização de uso do espaço.</p>')+
  '<label>Modelo<select class="fi" id="invitation-kind"><option value="convite">Convite institucional</option><option value="confirmacao">Solicitação de confirmação de presença</option><option value="lembrete">Lembrete do evento</option></select></label>'+
- '<button type="button" class="btn" data-invitation-generate="'+esc(ev.id)+'">Gerar minuta</button><div id="invitation-result" aria-live="polite"></div>'+
+ '<button type="button" class="btn" data-invitation-generate="'+esc(ev.id)+'">Gerar minuta</button><div id="invitation-result" data-invitation-event="'+esc(ev.id)+'" aria-live="polite">'+(invitationDrafts.has(ev.id)?invitationFields(invitationDrafts.get(ev.id)):'')+'</div>'+
  '<p class="gab-hint">Utilize o gerador de mailing acima para obter os destinatários. Nenhuma mensagem é enviada pelo HUB.</p></section>';
 }
 function fillInvitation(ev){
  const host=$('#invitation-result'),kind=$('#invitation-kind')?.value;if(!host||!ev||!editable(ev))return;
  if(host.querySelector('textarea')&&!window.confirm('Substituir a minuta em edição?'))return;
  const draft=invitationDraft(ev,kind);
- host.innerHTML='<label>Assunto<input class="fi" id="invitation-subject" value="'+esc(draft.subject)+'"></label><button type="button" class="btn" data-invitation-copy="subject">Copiar assunto</button>'+
- '<label>Mensagem<textarea class="fi" id="invitation-body" rows="13">'+esc(draft.body)+'</textarea></label><button type="button" class="btn pri" data-invitation-copy="body">Copiar mensagem</button><p class="gab-hint">Minuta temporária: copie antes de sair da aba ou alterar os filtros.</p>';
+ invitationDrafts.set(ev.id,draft);host.innerHTML=invitationFields(draft);
+}
+function invitationFields(draft){
+ return '<label>Assunto<input class="fi" id="invitation-subject" value="'+esc(draft.subject)+'"></label><button type="button" class="btn" data-invitation-copy="subject">Copiar assunto</button>'+
+ '<label>Mensagem<textarea class="fi" id="invitation-body" rows="13">'+esc(draft.body)+'</textarea></label><button type="button" class="btn pri" data-invitation-copy="body">Copiar mensagem</button><p class="gab-hint">Minuta temporária nesta sessão. Copie antes de fechar ou recarregar a página.</p>';
 }
 function guestMailPanel(ev,people){
  const counts=Object.entries(presenceLabel).map(([key,label])=>'<button type="button" class="btn'+(guestFilter===key?' pri':'')+'" data-guest-filter="'+esc(key)+'" aria-pressed="'+(guestFilter===key)+'">'+esc(label)+' · '+people.filter(p=>p.invitation_status===key).length+'</button>').join('');
@@ -451,6 +455,11 @@ document.addEventListener('submit',e=>{
    B()?.toast('Não foi possível salvar: '+err.message);
   })
  .finally(()=>{if(btn?.isConnected)btn.disabled=false;});
+});
+document.addEventListener('input',e=>{
+ const field=e.target;if(!['invitation-subject','invitation-body'].includes(field.id))return;
+ const host=field.closest('[data-invitation-event]'),draft=invitationDrafts.get(host?.dataset.invitationEvent);
+ if(draft)draft[field.id==='invitation-subject'?'subject':'body']=field.value;
 });
 document.addEventListener('change',e=>{
  if(e.target.id!=='gab-source-authority')return;
