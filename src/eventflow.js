@@ -49,14 +49,14 @@ function createMarkup(date){
  return '<div class="bk" data-close></div><div class="card flow-sheet" role="dialog" aria-modal="true" aria-label="Criar atividade" id="flow-sheet">'+
  '<div class="flow-top"><div><span class="hub-kicker">Nova atividade · Planejamento guiado</span><h2>Nova atividade</h2></div><button class="ib" data-close type="button" aria-label="Fechar">×</button></div>'+
  '<div class="flow-progress">'+steps.map((s,i)=>'<button type="button" data-flow-step="'+i+'" class="flow-step'+(i===0?' active':'')+'"><span>'+(i+1)+'</span>'+esc(s)+'</button>').join('')+'</div>'+
- '<form id="event-wizard-form" class="flow-form">'+
+ '<div class="flow-live-summary" id="flow-live-summary" aria-live="polite"></div><progress class="flow-stage-meter" id="flow-stage-meter" max="4" value="1" aria-label="Progresso da criação"></progress><form id="event-wizard-form" class="flow-form">'+
  '<section class="flow-pane" data-pane="0"><div class="flow-section-title">01 / Informações essenciais</div>'+
  '<label>Tipo de evento *<select class="fi" name="kind" id="flow-kind" required>'+ty.map(([id,label])=>'<option value="'+id+'">'+esc(label)+'</option>').join('')+'</select></label>'+
  '<label>Título do evento *<input class="fi" name="t" maxlength="160" required placeholder="Ex.: Audiência pública sobre mobilidade no Alto Tietê"></label>'+
  (window.DCS_REQUESTERS?.picker()||'<p>Carregando solicitantes…</p>')+
  '<div class="flow-grid"><label>Equipe organizadora<select class="fi" name="team">'+(window.DCS_TEAMS?.groupOptions('DCS')||'<option>DCS</option>')+'</select></label>'+
  '<label>Contato (opcional)<input class="fi" name="contact" maxlength="180" placeholder="Contato de trabalho (sem dados sensíveis)"></label></div>'+
- '<label>Contexto do pedido (opcional)<textarea class="fi" name="description" maxlength="2000" placeholder="O que foi solicitado? Quais são as condições já conhecidas?"></textarea></label>'+
+ '<details class="ui-help"><summary>Contexto adicional (opcional)</summary><label>Contexto do pedido<textarea class="fi" name="description" maxlength="2000" placeholder="O que foi solicitado? Quais são as condições já conhecidas?"></textarea></label></details>'+
  '<div class="hub-note">Solicitante, responsável pelo planejamento e executor de tarefas são funções diferentes. O cadastro não constitui autorização de uso do espaço.</div></section>'+
  '<section class="flow-pane" data-pane="1" hidden><div class="flow-section-title">02 / Agenda e preparação</div>'+
  '<div class="flow-grid"><label>Data de início<input class="fi" name="d" type="date" required value="'+isoDate(d)+'"></label>'+
@@ -66,16 +66,24 @@ function createMarkup(date){
  (window.DCS_VENUES?.selectMarkup()||'<p>Carregando espaços…</p>')+
  '<div id="flow-venue-warning" aria-live="polite"></div>'+
  '<label>Público estimado (opcional)<input class="fi" name="audience" type="number" min="0" max="100000" placeholder="Ex.: 120"></label>'+ 
- '<details class="ui-help"><summary>Onde cadastrar autoridades?</summary><p>Use Pessoas e Mesa e a Ficha do Gabinete após criar o evento.</p></details>'+ 
+ '<details class="ui-help"><summary>Onde cadastrar autoridades?</summary><p>Use Pessoas e mesa e a Ficha do Gabinete após criar o evento.</p></details>'+ 
  meetingFields()+
- '<label>Observações operacionais (opcional)<textarea class="fi" name="notes" maxlength="2000" placeholder="Acessibilidade, montagem, necessidades técnicas, providências…"></textarea></label></section>'+
+ '<details class="ui-help"><summary>Observações adicionais (opcional)</summary><label>Observações operacionais<textarea class="fi" name="notes" maxlength="2000" placeholder="Acessibilidade, montagem, necessidades técnicas, providências…"></textarea></label></details></section>'+
  '<section class="flow-pane" data-pane="2" hidden><div class="flow-section-title">03 / Tarefas e responsáveis</div>'+
- '<p class="mu">O checklist já vem preenchido conforme o tipo de evento. Desmarque o que não se aplica. Atribuir pessoas e prazos agora é opcional.</p>'+
+ '<details class="ui-help"><summary>Como configurar o checklist</summary><p>Desmarque itens não aplicáveis. Responsáveis e prazos são opcionais nesta etapa.</p></details>'+
  '<div id="flow-task-list">'+checklistRows(defaultKind)+'</div>'+
  '<div class="hub-note">No banco real, o gestor confirma o evento antes de disparar as tarefas geradas e seus avisos. Tarefas manuais criadas na área do evento são atribuídas imediatamente.</div></section>'+
  '<section class="flow-pane" data-pane="3" hidden><div class="flow-section-title">04 / Conferir antes de salvar</div><div id="flow-review"></div>'+
  '<label class="flow-review-consent"><input type="checkbox" name="ack" required> Confirmo que estas informações são de homologação e que a reserva do espaço segue o procedimento institucional.</label></section>'+
  '<div class="flow-bottom"><button class="btn" type="button" data-flow-prev>Voltar</button><span class="flow-current">Etapa 1 de 4</span><button class="btn" type="button" data-flow-skip hidden>Revisar sem atribuir agora</button><button class="btn pri" type="button" data-flow-next>Continuar</button><button class="btn pri" type="submit" data-flow-save hidden>Criar evento e planejamento</button></div></form></div>';
+}
+function flowSummary(){
+ const form=$('#event-wizard-form'),host=$('#flow-live-summary');if(!form||!host)return;
+ const f=new FormData(form),kind=ck().find(String(f.get('kind'))),venue=window.DCS_VENUES?.get(f.get('venue_id'));
+ const fmt=x=>/^\d{4}-\d{2}-\d{2}$/.test(String(x))?String(x).split('-').reverse().join('/'): 'A definir';
+ const title=String(f.get('t')||'').trim()||'Nova atividade';
+ const values=[['Tipo',kind?.[1]||'A definir'],['Quando',fmt(f.get('d'))+' · '+(f.get('h')||'—')],['Local',venue?.name||'A definir'],['Equipe',f.get('team')||'A definir']];
+ host.innerHTML='<strong class="flow-summary-title">'+esc(title)+'</strong><div class="flow-summary-grid">'+values.map(([k,v])=>'<div><small>'+esc(k)+'</small><b>'+esc(v)+'</b></div>').join('')+'</div>';
 }
 function showStep(next){
  step=Math.max(0,Math.min(3,next));
@@ -86,6 +94,7 @@ function showStep(next){
  $('[data-flow-save]').hidden=step!==3;
  $('[data-flow-skip]').hidden=step!==2;
  $('.flow-current').textContent='Etapa '+(step+1)+' de 4';
+ const meter=$('#flow-stage-meter');if(meter)meter.value=step+1;flowSummary();
  if(step===1)showVenueWarning();
  if(step===3)review();
  const panel=$('#flow-sheet');panel.scrollTop=0;
@@ -309,9 +318,11 @@ document.addEventListener('click',e=>{
  const nav=e.target.closest('[data-flow-step]');
  if(nav&&Number(nav.dataset.flowStep)<step)showStep(Number(nav.dataset.flowStep));
 });
+document.addEventListener('input',e=>{if(e.target.closest?.('#event-wizard-form')&&['t','d','h'].includes(e.target.name))flowSummary();});
 document.addEventListener('change',e=>{
  if(e.target.closest('#event-wizard-form')&&['d','h','e','end_h','venue_id'].includes(e.target.name))showVenueWarning();
  if(e.target.id==='flow-kind')updateKind();
+ if(e.target.closest('#event-wizard-form'))flowSummary();
  if(e.target.id==='flow-delegation-team'){const sel=$('#flow-delegation-person');if(sel)sel.innerHTML=window.DCS_TEAMS?.membersOptions(e.target.value,'Equipe')||'<option>Equipe</option>';}
  if(e.target.hasAttribute('data-flow-item-team')){
   const row=e.target.closest('[data-flow-row]'),responsible=row?.querySelector('[data-flow-person]');
