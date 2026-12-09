@@ -1,6 +1,7 @@
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>DCS HUB — Central Inteligente de Operações</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Fraunces:opsz,wght@9..144,500;600&display=swap" rel="stylesheet">
 <style>
+.skip-main{position:absolute;left:12px;top:12px;z-index:100;transform:translateY(-200%);padding:12px 18px;background:var(--gl2);color:var(--tx);border:2px solid var(--acc);border-radius:8px}.skip-main:focus{transform:none}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
 :root{--bg:#F6F8FC;--tx:#10243A;--mu:#5B6B80;--gl:rgba(255,255,255,.66);--gl2:rgba(255,255,255,.9);--bd:rgba(16,36,58,.1);--sh:0 10px 30px -12px rgba(16,36,58,.18);--acc:#397DCC;--gold:#C5A36A;--ok:#2FA37A;--wa:#D9822B;--rd:#D4503F;--hv:rgba(57,125,204,.1);color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0A1522;--tx:#EAF0F8;--mu:#93A4BA;--gl:rgba(22,42,66,.58);--gl2:rgba(14,28,46,.92);--bd:rgba(255,255,255,.09);--sh:0 10px 30px -12px rgba(0,0,0,.6);--acc:#5B9BE8;--hv:rgba(91,155,232,.15);color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#0A1522;--tx:#EAF0F8;--mu:#93A4BA;--gl:rgba(22,42,66,.58);--gl2:rgba(14,28,46,.92);--bd:rgba(255,255,255,.09);--sh:0 10px 30px -12px rgba(0,0,0,.6);--acc:#5B9BE8;--hv:rgba(91,155,232,.15);color-scheme:dark}
@@ -180,12 +181,12 @@ h1,h2{letter-spacing:-.022em}
  </div>
 </div>
 <div id="app" hidden><aside class="card sb" id="sb"><div class="lo"><span class="mk">D</span><span class="tx">DCS HUB</span></div><nav id="nav" aria-label="Navegação principal"></nav><div class="pl"><span class="tx">Prévia com dados demonstrativos. Perfil: <b id="pf"></b></span></div><button class="nv" id="cl"><span id="cli"></span><span class="tx">Recolher menu</span></button></aside>
-<main><header class="card top"><button class="ib mb" id="mb" aria-label="Abrir menu"></button><div class="bc" id="bc"></div>
+<main><button type="button" class="skip-main" id="skip-main">Ir para o conteúdo principal</button><header class="card top"><button class="ib mb" id="mb" aria-label="Abrir menu"></button><div class="bc" id="bc"></div>
 <button class="sr" data-pal aria-label="Pesquisa global, atalho Ctrl+K"><span id="si"></span><span>Pesquisar…</span><kbd>Ctrl K</kbd></button>
 <button class="ib" id="nbtn" aria-label="Notificações"><span id="bi"></span><span class="bg" id="nb"></span></button><button class="ib" id="th" aria-label="Alternar modo claro e escuro"></button>
 <div class="me"><div class="av" id="av">SD</div><div><b>Servidor Demo</b><small id="ur"></small></div><button class="ib" id="lo" aria-label="Sair"></button></div></header>
 <div id="pilot-trail" class="pilot-trail" role="status" aria-live="polite" hidden></div>
-<div class="view" id="view" tabindex="-1"></div></main><div class="scrim" id="scrim"></div></div>
+<div class="view" id="view" tabindex="-1" role="region" aria-label="Conteúdo principal"></div></main><div class="scrim" id="scrim"></div></div>
 <div id="ov"></div><div id="ts" aria-live="polite"></div>
 <script>
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -470,7 +471,7 @@ addEventListener('hashchange',()=>S.in&&route());
 const navGroups=[['Visão geral',['dashboard','dia','primeiros-passos','piloto']],['Operações',['agenda','controle-agenda','eventos','tarefas','produtividade','relatorios','documentos']],['Conhecimento e contatos',['conhecimento','autoridades']],['Organização',['equipes','espacos','solicitantes','admin']]];
 $('#nav').innerHTML=navGroups.map(([label,keys])=>'<div class="nav-group-label tx">'+label+'</div>'+keys.map(key=>{const [k,l,i]=NAV.find(n=>n[0]===key);return '<button class="nv" data-go="'+k+'" title="'+l+'">'+ic(i)+'<span class="tx">'+l+'</span></button>';}).join('')).join('');
 $('#cli').innerHTML=ic('chev');$('#mb').innerHTML=ic('menu');$('#si').innerHTML=ic('search');$('#bi').innerHTML=ic('bell');$('#lo').innerHTML=ic('out');
-$('#cl').onclick=()=>$('#app').classList.toggle('cl');$('#mb').onclick=()=>$('#sb').classList.add('op');$('#scrim').onclick=closeSb;
+$('#cl').onclick=()=>$('#app').classList.toggle('cl');$('#skip-main').onclick=()=>$('#view').focus();$('#mb').onclick=()=>$('#sb').classList.add('op');$('#scrim').onclick=closeSb;
 $('#nbtn').onclick=()=>{noticeFilter='all';noticeTeam='all';openNotif()};$('#th').onclick=()=>theme(document.documentElement.dataset.theme==='dark'?'light':'dark');
 $('#lo').onclick=()=>{if(window.DCS_BACKEND?.enabled){DCS_BACKEND.run(()=>DCS_BACKEND.logout());return;}window.DCS_DEMO_AUTH?.logout();};
 $('#lf').onsubmit=e=>{e.preventDefault();if(window.DCS_BACKEND?.enabled){DCS_BACKEND.run(()=>DCS_BACKEND.login());return;}window.DCS_DEMO_AUTH?.login();};

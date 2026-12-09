@@ -502,6 +502,6 @@ document.addEventListener('click',e=>{
   }
  }
 });
-window.addEventListener('beforeunload',e=>{if(answerDrafts.size){e.preventDefault();e.returnValue='';}});
+window.addEventListener?.('beforeunload',e=>{if(answerDrafts.size){e.preventDefault();e.returnValue='';}});
 window.DCS_GABINETE={renderBriefing,renderParticipants,questions,ensure,getData(id){if(!live()&&!data.has(id))ensure(id);return data.get(id)||null;},reset};
 })();
