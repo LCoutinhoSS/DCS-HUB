@@ -851,6 +851,8 @@ label{display:block;font-size:12px;color:var(--mu);margin-top:12px}
 
 /* 0.48 — criação visual */
 .flow-live-summary{margin:10px 18px;padding:12px 14px;border:1px solid var(--bd);border-radius:12px;background:var(--gl2)}.flow-summary-title{display:block;font-size:16px;overflow-wrap:anywhere;margin-bottom:8px}.flow-summary-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.flow-summary-grid small{display:block;color:var(--mu);font-size:11px}.flow-summary-grid b{display:block;font-size:12px;overflow-wrap:anywhere}.flow-stage-meter{display:block;width:calc(100% - 36px);height:6px;margin:0 18px 12px;accent-color:var(--acc)}.flow-step.done span{background:var(--acc);color:#fff}.flow-review-grid>div{border-radius:10px;padding:12px}.flow-form .ui-help{margin:8px 0}.flow-form .ui-help label{margin-top:8px}@media(max-width:600px){.flow-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.flow-live-summary{margin:8px 12px}.flow-stage-meter{width:calc(100% - 24px);margin:0 12px 8px}}
+/* 0.50 — cartões de seleção */
+.flow-kind-grid,.flow-venue-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 14px}.flow-kind-card,.flow-venue-card{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0;min-height:72px;padding:10px;border:1px solid var(--bd);border-radius:10px;background:var(--gl2);color:var(--tx);text-align:left;cursor:pointer}.flow-kind-card span,.flow-venue-card span{font-size:20px;color:var(--acc)}.flow-kind-card b,.flow-venue-card b{font-size:12px;overflow-wrap:anywhere}.flow-venue-card small{font-size:10px;color:var(--mu)}.flow-kind-card[aria-pressed=true],.flow-venue-card[aria-pressed=true]{border:2px solid var(--acc);box-shadow:inset 0 0 0 1px var(--acc);padding:9px}.flow-venue-grid{max-height:240px;overflow:auto}.flow-native-select{margin-bottom:6px}@media(max-width:600px){.flow-kind-grid,.flow-venue-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* 0.49 — Dashboard premium */
 #kp.kp{grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}.premium-kpi{text-align:left;cursor:pointer;min-width:0;transition:transform .15s}.premium-kpi:hover{transform:translateY(-2px)}.premium-kpi .mu{font-size:12px}.premium-agenda-head{justify-content:space-between;align-items:center}.premium-agenda-head select{width:auto;max-width:60%;margin:0}.premium-event{display:grid;grid-template-columns:58px 4px minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;text-align:left;background:transparent;border:0;border-bottom:1px solid var(--bd);color:var(--tx);padding:12px 2px;cursor:pointer}.premium-event:hover{background:var(--gl2)}.premium-event i{height:46px;border-radius:8px}.premium-event-main{min-width:0;overflow-wrap:anywhere}.premium-event-main b,.premium-event-main small{display:block}.premium-event-main small{color:var(--mu);font-size:11px;margin-top:3px}.premium-time{font-size:12px;font-weight:600}.premium-event .pill{white-space:normal;font-size:10px}.premium-empty{display:grid;justify-items:center;gap:10px;padding:24px 8px;color:var(--mu);text-align:center}.premium-empty svg{width:30px;height:30px}@media(max-width:900px){#kp.kp{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:600px){#kp.kp{grid-template-columns:repeat(2,minmax(0,1fr))}.premium-event{grid-template-columns:45px 3px minmax(0,1fr);gap:7px}.premium-event .pill{grid-column:3;justify-self:start}}@media(prefers-reduced-motion:reduce){.premium-kpi{transition:none}}
 /* 0.47 — interface operacional compacta e estilos do Plenário Virtual */
@@ -2743,7 +2745,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const kinds=()=>window.DCS_CHECKLISTS?.TYPES||[];
 const ck=()=>window.DCS_CHECKLISTS;
 const live=()=>!!window.DCS_BACKEND?.enabled;
-let step=0,busy=false,checklistFilter='pending';
+let step=0,busy=false,checklistFilter='pending',lastKind='',kindDrafts=new Map();
 const steps=['Informações básicas','Data e local','Checklist','Revisão'];
 const pad=n=>String(n).padStart(2,'0');
 function isoDate(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
@@ -2780,6 +2782,34 @@ function checklistRows(kind){
   }).join('')+'</details>';
  }).join('');
 }
+function kindIcon(id){
+ return ({sessao_solene:'🏛',audiencia_publica:'🎙',reuniao:'◉',exposicao:'▧',visita_guiada:'↗',recepcao_autoridades:'◇',cursos_palestras:'▤',comunicacao_visual:'✦',velorio:'✿'})[id]||'▣';
+}
+function kindCards(types,selected){
+ return '<div class="flow-kind-grid" role="group" aria-label="Escolher tipo de atividade">'+types.map(([id,label])=>'<button type="button" class="flow-kind-card" data-flow-kind-card="'+esc(id)+'" aria-pressed="'+(id===selected)+'"><span aria-hidden="true">'+kindIcon(id)+'</span><b>'+esc(label)+'</b></button>').join('')+'</div>';
+}
+function venueCards(){
+ const items=(window.DCS_VENUES?.list()||[]).filter(v=>v.active);
+ return '<div class="flow-venue-grid" role="group" aria-label="Espaços cadastrados">'+items.map(v=>'<button type="button" class="flow-venue-card" data-flow-venue-card="'+esc(v.id)+'" aria-pressed="false"><span aria-hidden="true">'+(/plen.rio/i.test(v.kind)?'🏛':/audit.rio/i.test(v.kind)?'▥':'▣')+'</span><b>'+esc(v.name)+'</b><small>'+esc(v.kind||'Espaço')+'</small></button>').join('')+'</div>';
+}
+function syncCards(){
+ const kind=$('#flow-kind')?.value,venue=$('#venue-select')?.value;
+ document.querySelectorAll('[data-flow-kind-card]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.flowKindCard===kind)));
+ document.querySelectorAll('[data-flow-venue-card]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.flowVenueCard===venue)));
+}
+function captureKindDraft(form){
+ const fields={};for(const el of form.elements)if(/^(inc|team|who|due)_/.test(el.name))fields[el.name]=el.type==='checkbox'?el.checked:el.value;
+ return {team:form.elements.namedItem('team')?.value,fields};
+}
+function restoreKindDraft(form,draft){
+ if(!draft)return;
+ for(const [name,value] of Object.entries(draft.fields)){
+  const el=form.elements.namedItem(name);if(!el)continue;
+  if(el.type==='checkbox')el.checked=value;
+  else if(name.startsWith('team_')){el.value=value;const row=el.closest('[data-flow-row]'),who=row?.querySelector('[data-flow-person]');if(who)who.innerHTML=window.DCS_TEAMS?.membersOptions(value,'Equipe')||'<option value="Equipe">Equipe</option>';}
+  else if([...el.options||[]].some(x=>x.value===value)||el.type==='date')el.value=value;
+ }
+}
 function createMarkup(date){
  const d=date instanceof Date?date:new Date(Date.now()+86400000);
  const ty=kinds(),defaultKind='sessao_solene';
@@ -2788,7 +2818,7 @@ function createMarkup(date){
  '<div class="flow-progress">'+steps.map((s,i)=>'<button type="button" data-flow-step="'+i+'" class="flow-step'+(i===0?' active':'')+'"><span>'+(i+1)+'</span>'+esc(s)+'</button>').join('')+'</div>'+
  '<div class="flow-live-summary" id="flow-live-summary" aria-live="polite"></div><progress class="flow-stage-meter" id="flow-stage-meter" max="4" value="1" aria-label="Progresso da criação"></progress><form id="event-wizard-form" class="flow-form">'+
  '<section class="flow-pane" data-pane="0"><div class="flow-section-title">01 / Informações essenciais</div>'+
- '<label>Tipo de evento *<select class="fi" name="kind" id="flow-kind" required>'+ty.map(([id,label])=>'<option value="'+id+'">'+esc(label)+'</option>').join('')+'</select></label>'+
+ '<label>Tipo de evento *<select class="fi flow-native-select" name="kind" id="flow-kind" required>'+ty.map(([id,label])=>'<option value="'+id+'">'+esc(label)+'</option>').join('')+'</select></label>'+kindCards(ty,defaultKind)+
  '<label>Título do evento *<input class="fi" name="t" maxlength="160" required placeholder="Ex.: Audiência pública sobre mobilidade no Alto Tietê"></label>'+
  (window.DCS_REQUESTERS?.picker()||'<p>Carregando solicitantes…</p>')+
  '<div class="flow-grid"><label>Equipe organizadora<select class="fi" name="team">'+(window.DCS_TEAMS?.groupOptions('DCS')||'<option>DCS</option>')+'</select></label>'+
@@ -2800,7 +2830,7 @@ function createMarkup(date){
  '<label>Horário de início<input class="fi" name="h" type="time" required value="10:00"></label>'+
  '<label>Data de término<input class="fi" name="e" type="date" value="'+isoDate(d)+'"></label>'+
  '<label>Horário de término<input class="fi" name="end_h" type="time" value="11:00"></label></div>'+
- (window.DCS_VENUES?.selectMarkup()||'<p>Carregando espaços…</p>')+
+ (window.DCS_VENUES?.selectMarkup()||'<p>Carregando espaços…</p>')+venueCards()+
  '<div id="flow-venue-warning" aria-live="polite"></div>'+
  '<label>Público estimado (opcional)<input class="fi" name="audience" type="number" min="0" max="100000" placeholder="Ex.: 120"></label>'+ 
  '<details class="ui-help"><summary>Onde cadastrar autoridades?</summary><p>Use Pessoas e mesa e a Ficha do Gabinete após criar o evento.</p></details>'+ 
@@ -2838,11 +2868,15 @@ function showStep(next){
 }
 function updateKind(){
  const kind=$('#flow-kind')?.value||'sessao_solene';
+ const form=$('#event-wizard-form');if(lastKind&&lastKind!==kind&&form)kindDrafts.set(lastKind,captureKindDraft(form));
+ if(lastKind===kind){syncCards();return;}
  const meeting=$('#flow-meeting');
  if(meeting)meeting.hidden=kind!=='reuniao';
  const teamSelect=$('#event-wizard-form')?.elements?.namedItem('team');
  if(teamSelect)teamSelect.value=['sessao_solene','audiencia_publica','cursos_palestras','recepcao_autoridades','velorio'].includes(kind)?'Cerimonial':'DCS';
+ const draft=kindDrafts.get(kind);if(teamSelect&&draft?.team)teamSelect.value=draft.team;
  const container=$('#flow-task-list');if(container)container.innerHTML=checklistRows(kind);
+ if(form)restoreKindDraft(form,draft);lastKind=kind;syncCards();
 }
 function showVenueWarning(){
  const form=$('#event-wizard-form'),host=$('#flow-venue-warning');if(!form||!host)return;
@@ -2927,7 +2961,7 @@ async function save(){
 async function openCreate(date){
  if(B().S.role==='Leitor'){B().toast('Leitor: somente consulta');return;}
  await Promise.all([window.DCS_REQUESTERS.load(),window.DCS_VENUES.load(),window.DCS_TEAMS.load()]);
- document.querySelector('#ov').innerHTML=createMarkup(date);
+ lastKind='';kindDrafts=new Map();document.querySelector('#ov').innerHTML=createMarkup(date);
  updateKind();showStep(0);
 }
 function extraHtml(ev){
@@ -3049,6 +3083,8 @@ document.addEventListener('click',e=>{
  const delegate=e.target.closest('[data-flow-delegate]');if(delegate){const [id,i]=delegate.dataset.flowDelegate.split(':');delegationModal(id,Number(i));return;}
  const meeting=e.target.closest('[data-flow-meeting-edit]');if(meeting){meetingModal(meeting.dataset.flowMeetingEdit);return;}
  if(!e.target.closest('#flow-sheet'))return;
+ const kindCard=e.target.closest('[data-flow-kind-card]'),venueCard=e.target.closest('[data-flow-venue-card]');
+ if(kindCard||venueCard){const sel=$(kindCard?'#flow-kind':'#venue-select'),value=kindCard?kindCard.dataset.flowKindCard:venueCard.dataset.flowVenueCard;if(sel&&[...sel.options].some(o=>o.value===value)&&sel.value!==value){sel.value=value;sel.dispatchEvent(new Event('change',{bubbles:true}));}return;}
  if(e.target.closest('[data-flow-skip]')){showStep(3);return;}
  if(e.target.closest('[data-flow-next]')){if(validate(step))showStep(step+1);return;}
  if(e.target.closest('[data-flow-prev]')){showStep(step-1);return;}
@@ -3059,7 +3095,7 @@ document.addEventListener('input',e=>{if(e.target.closest?.('#event-wizard-form'
 document.addEventListener('change',e=>{
  if(e.target.closest('#event-wizard-form')&&['d','h','e','end_h','venue_id'].includes(e.target.name))showVenueWarning();
  if(e.target.id==='flow-kind')updateKind();
- if(e.target.closest('#event-wizard-form'))flowSummary();
+ if(e.target.closest('#event-wizard-form')){syncCards();flowSummary();}
  if(e.target.id==='flow-delegation-team'){const sel=$('#flow-delegation-person');if(sel)sel.innerHTML=window.DCS_TEAMS?.membersOptions(e.target.value,'Equipe')||'<option>Equipe</option>';}
  if(e.target.hasAttribute('data-flow-item-team')){
   const row=e.target.closest('[data-flow-row]'),responsible=row?.querySelector('[data-flow-person]');

@@ -6,7 +6,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const kinds=()=>window.DCS_CHECKLISTS?.TYPES||[];
 const ck=()=>window.DCS_CHECKLISTS;
 const live=()=>!!window.DCS_BACKEND?.enabled;
-let step=0,busy=false,checklistFilter='pending';
+let step=0,busy=false,checklistFilter='pending',lastKind='',kindDrafts=new Map();
 const steps=['Informações básicas','Data e local','Checklist','Revisão'];
 const pad=n=>String(n).padStart(2,'0');
 function isoDate(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
@@ -43,6 +43,34 @@ function checklistRows(kind){
   }).join('')+'</details>';
  }).join('');
 }
+function kindIcon(id){
+ return ({sessao_solene:'🏛',audiencia_publica:'🎙',reuniao:'◉',exposicao:'▧',visita_guiada:'↗',recepcao_autoridades:'◇',cursos_palestras:'▤',comunicacao_visual:'✦',velorio:'✿'})[id]||'▣';
+}
+function kindCards(types,selected){
+ return '<div class="flow-kind-grid" role="group" aria-label="Escolher tipo de atividade">'+types.map(([id,label])=>'<button type="button" class="flow-kind-card" data-flow-kind-card="'+esc(id)+'" aria-pressed="'+(id===selected)+'"><span aria-hidden="true">'+kindIcon(id)+'</span><b>'+esc(label)+'</b></button>').join('')+'</div>';
+}
+function venueCards(){
+ const items=(window.DCS_VENUES?.list()||[]).filter(v=>v.active);
+ return '<div class="flow-venue-grid" role="group" aria-label="Espaços cadastrados">'+items.map(v=>'<button type="button" class="flow-venue-card" data-flow-venue-card="'+esc(v.id)+'" aria-pressed="false"><span aria-hidden="true">'+(/plen.rio/i.test(v.kind)?'🏛':/audit.rio/i.test(v.kind)?'▥':'▣')+'</span><b>'+esc(v.name)+'</b><small>'+esc(v.kind||'Espaço')+'</small></button>').join('')+'</div>';
+}
+function syncCards(){
+ const kind=$('#flow-kind')?.value,venue=$('#venue-select')?.value;
+ document.querySelectorAll('[data-flow-kind-card]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.flowKindCard===kind)));
+ document.querySelectorAll('[data-flow-venue-card]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.flowVenueCard===venue)));
+}
+function captureKindDraft(form){
+ const fields={};for(const el of form.elements)if(/^(inc|team|who|due)_/.test(el.name))fields[el.name]=el.type==='checkbox'?el.checked:el.value;
+ return {team:form.elements.namedItem('team')?.value,fields};
+}
+function restoreKindDraft(form,draft){
+ if(!draft)return;
+ for(const [name,value] of Object.entries(draft.fields)){
+  const el=form.elements.namedItem(name);if(!el)continue;
+  if(el.type==='checkbox')el.checked=value;
+  else if(name.startsWith('team_')){el.value=value;const row=el.closest('[data-flow-row]'),who=row?.querySelector('[data-flow-person]');if(who)who.innerHTML=window.DCS_TEAMS?.membersOptions(value,'Equipe')||'<option value="Equipe">Equipe</option>';}
+  else if([...el.options||[]].some(x=>x.value===value)||el.type==='date')el.value=value;
+ }
+}
 function createMarkup(date){
  const d=date instanceof Date?date:new Date(Date.now()+86400000);
  const ty=kinds(),defaultKind='sessao_solene';
@@ -51,7 +79,7 @@ function createMarkup(date){
  '<div class="flow-progress">'+steps.map((s,i)=>'<button type="button" data-flow-step="'+i+'" class="flow-step'+(i===0?' active':'')+'"><span>'+(i+1)+'</span>'+esc(s)+'</button>').join('')+'</div>'+
  '<div class="flow-live-summary" id="flow-live-summary" aria-live="polite"></div><progress class="flow-stage-meter" id="flow-stage-meter" max="4" value="1" aria-label="Progresso da criação"></progress><form id="event-wizard-form" class="flow-form">'+
  '<section class="flow-pane" data-pane="0"><div class="flow-section-title">01 / Informações essenciais</div>'+
- '<label>Tipo de evento *<select class="fi" name="kind" id="flow-kind" required>'+ty.map(([id,label])=>'<option value="'+id+'">'+esc(label)+'</option>').join('')+'</select></label>'+
+ '<label>Tipo de evento *<select class="fi flow-native-select" name="kind" id="flow-kind" required>'+ty.map(([id,label])=>'<option value="'+id+'">'+esc(label)+'</option>').join('')+'</select></label>'+kindCards(ty,defaultKind)+
  '<label>Título do evento *<input class="fi" name="t" maxlength="160" required placeholder="Ex.: Audiência pública sobre mobilidade no Alto Tietê"></label>'+
  (window.DCS_REQUESTERS?.picker()||'<p>Carregando solicitantes…</p>')+
  '<div class="flow-grid"><label>Equipe organizadora<select class="fi" name="team">'+(window.DCS_TEAMS?.groupOptions('DCS')||'<option>DCS</option>')+'</select></label>'+
@@ -63,7 +91,7 @@ function createMarkup(date){
  '<label>Horário de início<input class="fi" name="h" type="time" required value="10:00"></label>'+
  '<label>Data de término<input class="fi" name="e" type="date" value="'+isoDate(d)+'"></label>'+
  '<label>Horário de término<input class="fi" name="end_h" type="time" value="11:00"></label></div>'+
- (window.DCS_VENUES?.selectMarkup()||'<p>Carregando espaços…</p>')+
+ (window.DCS_VENUES?.selectMarkup()||'<p>Carregando espaços…</p>')+venueCards()+
  '<div id="flow-venue-warning" aria-live="polite"></div>'+
  '<label>Público estimado (opcional)<input class="fi" name="audience" type="number" min="0" max="100000" placeholder="Ex.: 120"></label>'+ 
  '<details class="ui-help"><summary>Onde cadastrar autoridades?</summary><p>Use Pessoas e mesa e a Ficha do Gabinete após criar o evento.</p></details>'+ 
@@ -101,11 +129,15 @@ function showStep(next){
 }
 function updateKind(){
  const kind=$('#flow-kind')?.value||'sessao_solene';
+ const form=$('#event-wizard-form');if(lastKind&&lastKind!==kind&&form)kindDrafts.set(lastKind,captureKindDraft(form));
+ if(lastKind===kind){syncCards();return;}
  const meeting=$('#flow-meeting');
  if(meeting)meeting.hidden=kind!=='reuniao';
  const teamSelect=$('#event-wizard-form')?.elements?.namedItem('team');
  if(teamSelect)teamSelect.value=['sessao_solene','audiencia_publica','cursos_palestras','recepcao_autoridades','velorio'].includes(kind)?'Cerimonial':'DCS';
+ const draft=kindDrafts.get(kind);if(teamSelect&&draft?.team)teamSelect.value=draft.team;
  const container=$('#flow-task-list');if(container)container.innerHTML=checklistRows(kind);
+ if(form)restoreKindDraft(form,draft);lastKind=kind;syncCards();
 }
 function showVenueWarning(){
  const form=$('#event-wizard-form'),host=$('#flow-venue-warning');if(!form||!host)return;
@@ -190,7 +222,7 @@ async function save(){
 async function openCreate(date){
  if(B().S.role==='Leitor'){B().toast('Leitor: somente consulta');return;}
  await Promise.all([window.DCS_REQUESTERS.load(),window.DCS_VENUES.load(),window.DCS_TEAMS.load()]);
- document.querySelector('#ov').innerHTML=createMarkup(date);
+ lastKind='';kindDrafts=new Map();document.querySelector('#ov').innerHTML=createMarkup(date);
  updateKind();showStep(0);
 }
 function extraHtml(ev){
@@ -312,6 +344,8 @@ document.addEventListener('click',e=>{
  const delegate=e.target.closest('[data-flow-delegate]');if(delegate){const [id,i]=delegate.dataset.flowDelegate.split(':');delegationModal(id,Number(i));return;}
  const meeting=e.target.closest('[data-flow-meeting-edit]');if(meeting){meetingModal(meeting.dataset.flowMeetingEdit);return;}
  if(!e.target.closest('#flow-sheet'))return;
+ const kindCard=e.target.closest('[data-flow-kind-card]'),venueCard=e.target.closest('[data-flow-venue-card]');
+ if(kindCard||venueCard){const sel=$(kindCard?'#flow-kind':'#venue-select'),value=kindCard?kindCard.dataset.flowKindCard:venueCard.dataset.flowVenueCard;if(sel&&[...sel.options].some(o=>o.value===value)&&sel.value!==value){sel.value=value;sel.dispatchEvent(new Event('change',{bubbles:true}));}return;}
  if(e.target.closest('[data-flow-skip]')){showStep(3);return;}
  if(e.target.closest('[data-flow-next]')){if(validate(step))showStep(step+1);return;}
  if(e.target.closest('[data-flow-prev]')){showStep(step-1);return;}
@@ -322,7 +356,7 @@ document.addEventListener('input',e=>{if(e.target.closest?.('#event-wizard-form'
 document.addEventListener('change',e=>{
  if(e.target.closest('#event-wizard-form')&&['d','h','e','end_h','venue_id'].includes(e.target.name))showVenueWarning();
  if(e.target.id==='flow-kind')updateKind();
- if(e.target.closest('#event-wizard-form'))flowSummary();
+ if(e.target.closest('#event-wizard-form')){syncCards();flowSummary();}
  if(e.target.id==='flow-delegation-team'){const sel=$('#flow-delegation-person');if(sel)sel.innerHTML=window.DCS_TEAMS?.membersOptions(e.target.value,'Equipe')||'<option>Equipe</option>';}
  if(e.target.hasAttribute('data-flow-item-team')){
   const row=e.target.closest('[data-flow-row]'),responsible=row?.querySelector('[data-flow-person]');
