@@ -959,12 +959,13 @@ const PRI={Alta:'#D4503F',Média:'#D9822B',Baixa:'#2FA37A'};
 const day0=new Date();day0.setHours(0,0,0,0);
 const at=(n,h,m=0)=>{const d=new Date(day0);d.setDate(d.getDate()+n);d.setHours(h,m);return d};
 let seq=20;const mk=(t,c,d,loc,who,st,done=0)=>({id:'e'+(++seq),t,c,d,loc,who,st,hist:['Criado a partir do modelo “'+CAT[c][0]+'”'],chk:TPL[c].map((x,i)=>({x,d:i<done}))});
-const E=[mk('Sessão Solene — Homenagem Institucional','cer',at(1,19),'Plenário Juscelino Kubitschek',['Marina S.','Rafael T.'],'Confirmado',3),mk('Recepção de autoridades — comitiva','cer',at(2,10),'Salão Nobre',['Rafael T.'],'Pendente',1),Object.assign(mk('Exposição “Memória Legislativa”','exp',at(3,9),'Hall do Auditório Franco Montoro',['Camila A.'],'Confirmado',2),{de:at(9,18)}),mk('Visita guiada — Escola Estadual Demo','vis',at(1,14),'Roteiro histórico',['Bruno L.'],'Confirmado',4),mk('Arte do convite — Sessão Solene','cv',at(0,16),'Prazo de aprovação',['Júlia M.'],'Aguardando aprovação',3),mk('Sinalização da exposição','cv',at(4,12),'Entrega à produção',['Júlia M.'],'Pendente',1),mk('Reunião de pauta semanal','reu',at(0,11),'Sala da DCS',['Equipe'],'Confirmado'),mk('Visita guiada — Universidade Demo','vis',at(5,10),'Roteiro histórico',['Bruno L.'],'Pendente'),mk('Sessão Solene — Entrega de medalha','cer',at(-3,19),'Plenário Juscelino Kubitschek',['Marina S.'],'Concluído',6),mk('Visita guiada — Grupo da melhor idade','vis',at(-8,10),'Roteiro histórico',['Bruno L.'],'Concluído',6)];
+const E=[mk('Sessão Solene — Homenagem Institucional','cer',at(1,19),'Plenário Juscelino Kubitschek',['Ana Lúcia','Gestor Demo'],'Confirmado',3),mk('Recepção de autoridades — comitiva','cer',at(2,10),'Salão Nobre',['Gestor Demo'],'Pendente',1),Object.assign(mk('Exposição “Memória Legislativa”','exp',at(3,9),'Hall do Auditório Franco Montoro',['Talyssa Fiore'],'Confirmado',2),{de:at(9,18)}),mk('Visita guiada — Escola Estadual Demo','vis',at(1,14),'Roteiro histórico',['Rafael Levy'],'Confirmado',4),mk('Arte do convite — Sessão Solene','cv',at(0,16),'Prazo de aprovação',['Leonardo Coutinho'],'Aguardando aprovação',3),mk('Sinalização da exposição','cv',at(4,12),'Entrega à produção',['Leonardo Coutinho'],'Pendente',1),mk('Reunião de pauta semanal','reu',at(0,11),'Sala da DCS',['Equipe'],'Confirmado'),mk('Visita guiada — Universidade Demo','vis',at(5,10),'Roteiro histórico',['Rafael Levy'],'Pendente'),mk('Sessão Solene — Entrega de medalha','cer',at(-3,19),'Plenário Juscelino Kubitschek',['Ana Lúcia'],'Concluído',6),mk('Visita guiada — Grupo da melhor idade','vis',at(-8,10),'Roteiro histórico',['Rafael Levy'],'Concluído',6)];
 const T=[{id:'t1',t:'Revisar nominata da Sessão Solene',ev:'Sessão Solene',due:'Hoje',pri:'Alta'},{id:'t2',t:'Confirmar presença das autoridades',ev:'Recepção',due:'Amanhã',pri:'Alta'},{id:'t3',t:'Aprovar arte do convite',ev:'Sessão Solene',due:'Hoje',pri:'Média'},{id:'t4',t:'Conferir estrutura do auditório',ev:'Exposição',due:'Em 3 dias',pri:'Média'},{id:'t5',t:'Designar guia da visita',ev:'Visita guiada',due:'Em 4 dias',pri:'Baixa',done:1}];
-T.forEach((t,i)=>t.w=['Você','Rafael T.','Você','Camila A.','Bruno L.'][i]);
-const PPL=['Você','Marina S.','Rafael T.','Camila A.','Bruno L.','Júlia M.','Equipe'];
+T.forEach((t,i)=>t.w=['Você','Gestor Demo','Você','Talyssa Fiore','Rafael Levy'][i]);
+E.forEach((e,i)=>{e.team=['cer','reu'].includes(e.c)?'Cerimonial':'DCS';if(e.c==='cer')e.who=i%2?['Renata Teixeira','Julia Okubo']:['Rafael Levy','Rafaela Silva'];});
+const PPL=['Você','Ana Lúcia','Gestor Demo','Talyssa Fiore','Rafael Levy','Leonardo Coutinho','Renata Teixeira','Julia Okubo','Rafaela Silva','Equipe'];
 const onDay=(e,d)=>{const a=new Date(e.d),b=new Date(e.de||e.d);a.setHours(0,0,0,0);b.setHours(0,0,0,0);return d>=a&&d<=b},fmtr=e=>{const f=x=>x.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'});return e.de&&f(e.d)!==f(e.de)?f(e.d)+' a '+f(e.de):fmt(e.d)};
-const A=[['Roteiro da Sessão Solene atualizado por Marina S.','há 12 min'],['Visita guiada confirmada por Bruno L.','há 1 h'],['Tarefa concluída: Designar guia da visita','há 3 h'],['Modelo de convite revisado por Rafael T.','ontem']];
+const A=[['Roteiro da Sessão Solene atualizado por Ana Lúcia','há 12 min'],['Visita guiada confirmada por Rafael Levy','há 1 h'],['Tarefa concluída: Designar guia da visita','há 3 h'],['Modelo de convite revisado por Gestor Demo','ontem']];
 const N=[{t:'Nova tarefa atribuída: Revisar nominata',w:'há 10 min',u:1},{t:'Prazo se aproxima: Arte do convite',w:'há 1 h',u:1},{t:'Solicitação de aprovação pendente',w:'ontem',u:1},{t:'Visita guiada confirmada',w:'ontem',u:0}];
 const S={role:'',route:'dashboard',cat:'all',day:null,first:1,in:0,lf:null,fc:'all',fs:'all',fw:'all',vw:'mes',mo:null};
 const live=e=>!['Cancelado','Concluído'].includes(e.st),same=(a,b)=>a.toDateString()===b.toDateString();
@@ -1142,6 +1143,7 @@ document.addEventListener('click',e=>{const g=k=>e.target.closest('['+k+']');let
   if(meet){S.ev=meet.event_id;S.tb='preps';if(S.route==='eventos')rr();else location.hash='eventos';}
  }
  else if(g('data-readall')){if(window.DCS_BACKEND?.enabled){DCS_BACKEND.run(()=>DCS_BACKEND.markNotificationsRead().then(()=>openNotif()));return;}N.forEach(n=>n.u=0);window.DCS_DEMO_NOTIFY?.markRead();bell();openNotif()}
+ else if(x=g('data-ag-shift')){const d=new Date(S.agAnchor||day0),k=+x.dataset.agShift;if(k)d.setDate(d.getDate()+k*(S.vw==='semana'?7:1));S.agAnchor=k?d:new Date(day0);rr()}
  else if(x=g('data-vw')){S.vw=x.dataset.vw;rr()}
  else if(x=g('data-mo')){const k=+x.dataset.mo;S.mo=k?new Date(S.mo.getFullYear(),S.mo.getMonth()+k,1):new Date(day0.getFullYear(),day0.getMonth(),1);rr()}
  else if(x=g('data-nd'))openNew(new Date(+x.dataset.nd))
@@ -1173,15 +1175,16 @@ function gen(ev){let n=0;ev.chk.forEach((c,i)=>{const k=ev.id+':'+i;if(c.d||c.ap
 function ics(){return window.DCS_CALENDAR?.buildIcs(E)||''}
 function openIcs(){if(window.DCS_CALENDAR)window.DCS_CALENDAR.openAgendaDialog(E,ov);else toast('Calendário ainda não disponível')}
 function agPage(){if(!S.mo)S.mo=new Date(day0.getFullYear(),day0.getMonth(),1);
- const f=E.filter(e=>(S.fc==='all'||e.c===S.fc)&&(S.fs==='all'||e.st===S.fs)&&(S.fw==='all'||e.who.includes(S.fw))),who=[...new Set(E.flatMap(e=>e.who))];
- const sel=(k,o,l)=>`<select class="fi" style="width:auto;margin:0;height:34px" data-f="${k}" aria-label="${l}"><option value="all">${l}: todos</option>${o.map(v=>`<option value="${v[0]}"${S[k]===v[0]?' selected':''}>${v[1]}</option>`).join('')}</select>`;
+ const f=E.filter(e=>(!S.agTeam||S.agTeam==='all'||e.team===S.agTeam)&&(S.fc==='all'||e.c===S.fc)&&(S.fs==='all'||e.st===S.fs)&&(S.fw==='all'||e.who.includes(S.fw))),who=[...new Set(E.flatMap(e=>e.who))];
+ const sel=(k,o,l)=>`<select class="fi" style="width:auto;margin:0;height:34px" data-f="${k}" aria-label="${l}"><option value="all">${l}: todos</option>${o.map(v=>`<option value="${esc(v[0])}"${S[k]===v[0]?' selected':''}>${esc(v[1])}</option>`).join('')}</select>`;
  let body;if(S.vw==='mes'){const s=new Date(S.mo);s.setDate(1-s.getDay());
   body=`<div class="mg">${['dom','seg','ter','qua','qui','sex','sáb'].map(w=>`<small class="mu" style="text-align:center">${w}</small>`).join('')}${[...Array(42)].map((_,i)=>{const d=new Date(s.getFullYear(),s.getMonth(),s.getDate()+i),es=f.filter(e=>onDay(e,d)).sort((a,b)=>a.d-b.d);
    return `<div class="mc${d.getMonth()!==S.mo.getMonth()?' ot':''}${same(d,day0)?' td':''}"><button class="dn" data-nd="${d.getTime()}" aria-label="Criar atividade em ${d.toLocaleDateString('pt-BR')}">${d.getDate()}</button>${es.slice(0,3).map(e=>`<button class="mch" data-ev="${e.id}" title="${esc(e.t)}" style="--c:${CAT[e.c][1]}">${esc(e.t)}</button>`).join('')}${es.length>3?`<small class="mu">+${es.length-3} mais</small>`:''}</div>`}).join('')}</div>`}
+ else if(['semana','dia'].includes(S.vw)){const anchor=new Date(S.agAnchor||day0);anchor.setHours(0,0,0,0);if(S.vw==='semana')anchor.setDate(anchor.getDate()-anchor.getDay());body=Array.from({length:S.vw==='dia'?1:7},(_,i)=>{const d=new Date(anchor);d.setDate(d.getDate()+i);const events=f.filter(e=>onDay(e,d)).sort((a,b)=>a.d-b.d);return `<section class="card p" style="margin-top:10px"><div class="hd"><h3>${esc(d.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}))}</h3><button class="btn" data-nd="${d.getTime()}">Agendar</button></div>${events.map(evRow).join('')||'<p class="mu">Nenhuma atividade nesse dia.</p>'}</section>`}).join('')}
  else{const l=[...f].sort((a,b)=>a.d-b.d);body=l.length?l.map(evRow).join(''):'<p class="mu" style="text-align:center;padding:22px 0">Nenhuma atividade neste filtro. Limpe os filtros ou crie uma nova atividade.</p>'}
- return `<div class="hd ops-heading"><div><span class="ops-kicker">Operações · calendário</span><h1>Agenda integrada</h1><p>Uma única agenda para a DCS e o Cerimonial. Atividades novas aguardam confirmação de um Gestor.</p></div><div class="hd"><button class="btn" data-ics>Exportar .ics</button><button class="btn pri" data-new>${ic('plus')}Nova atividade</button></div></div>
- <section class="card p ops-calendar"><div class="hd" style="align-items:center;margin-bottom:12px"><div style="display:flex;gap:6px;align-items:center">${S.vw==='mes'?`<button class="ib" data-mo="-1" aria-label="Mês anterior">${ic('chev')}</button><h2 style="min-width:150px;text-align:center;text-transform:capitalize">${S.mo.toLocaleDateString('pt-BR',{month:'long',year:'numeric'})}</h2><button class="ib" data-mo="1" aria-label="Próximo mês"><span style="display:grid;transform:rotate(180deg)">${ic('chev')}</span></button><button class="btn" style="height:34px" data-mo="0">Hoje</button>`:'<h2>Lista cronológica</h2>'}</div><div class="ch" style="margin:0"><button class="cp${S.vw==='mes'?' on':''}" data-vw="mes">Mês</button><button class="cp${S.vw==='lista'?' on':''}" data-vw="lista">Lista</button></div></div>
- <div class="ch">${sel('fc',Object.entries(CAT).map(([k,v])=>[k,v[0]]),'Categoria')}${sel('fs',ST.filter(x=>x!=='Em andamento').map(x=>[x==='Concluído'||x==='Cancelado'?x:x==='Pendente'?x:x,x]).concat([['Confirmado','Confirmado']]),'Status')}${sel('fw',who.map(x=>[x,x]),'Responsável')}</div>${body}</section>`}
+ return `<div class="hd ops-heading"><div><span class="ops-kicker">Operações · calendário</span><h1>Agenda compartilhada</h1><p>Uma única agenda para a DCS e o Cerimonial. Atividades novas aguardam confirmação da gestão. ${window.DCS_BACKEND?.enabled?'Consulte os registros acessíveis à sua conta.':'Modo demonstrativo: alterações locais, sem sincronização entre contas.'}</p></div><div class="hd"><button class="btn" data-ics>Exportar .ics</button><button class="btn pri" data-new>${ic('plus')}Nova atividade</button></div></div>
+ <section class="card p ops-calendar"><div class="hd" style="align-items:center;margin-bottom:12px"><div style="display:flex;gap:6px;align-items:center">${S.vw==='mes'?`<button class="ib" data-mo="-1" aria-label="Mês anterior">${ic('chev')}</button><h2 style="min-width:150px;text-align:center;text-transform:capitalize">${S.mo.toLocaleDateString('pt-BR',{month:'long',year:'numeric'})}</h2><button class="ib" data-mo="1" aria-label="Próximo mês"><span style="display:grid;transform:rotate(180deg)">${ic('chev')}</span></button><button class="btn" style="height:34px" data-mo="0">Hoje</button>`:'<h2>Lista cronológica</h2>'}</div><div class="ch" style="margin:0"><button class="cp${S.vw==='mes'?' on':''}" data-vw="mes">Mês</button><button class="cp${S.vw==='semana'?' on':''}" data-vw="semana">Semana</button><button class="cp${S.vw==='dia'?' on':''}" data-vw="dia">Dia</button><button class="cp${S.vw==='lista'?' on':''}" data-vw="lista">Lista</button></div></div>
+ ${['semana','dia'].includes(S.vw)?`<div class="ch"><button class="btn" data-ag-shift="-1">Anterior</button><button class="btn" data-ag-shift="0">Hoje</button><button class="btn" data-ag-shift="1">Próximo</button></div>`:''}<div class="ch">${sel('agTeam',[['DCS','DCS / ADM'],['Cerimonial','Cerimonial']],'Equipe')}${sel('fc',Object.entries(CAT).map(([k,v])=>[k,v[0]]),'Categoria')}${sel('fs',ST.filter(x=>x!=='Em andamento').map(x=>[x==='Concluído'||x==='Cancelado'?x:x==='Pendente'?x:x,x]).concat([['Confirmado','Confirmado']]),'Status')}${sel('fw',who.map(x=>[x,x]),'Responsável')}</div>${body}</section>`}
 function kbPage(){return `<div class="hd ops-heading"><div><span class="ops-kicker">Operações · equipe</span><h1>Tarefas</h1><p>Quadro da equipe. Confirmar uma atividade gera as tarefas do modelo, sem duplicar.</p></div><div class="hd">${window.DCS_TEAMS?window.DCS_TEAMS.filterHtml(S.tg||"all"):""}<button class="btn${S.tw==='my'?' pri':''}" data-task-mine>Minhas tarefas</button><button class="btn${S.onlyOverdue?' task-filter-active':''}" data-task-overdue>⚠ Atrasadas</button><select class="fi" style="width:auto;margin:0;height:38px" data-f="tw" aria-label="Filtrar por responsável"><option value="all">Responsável: todos</option><option value="my"${S.tw==='my'?' selected':''}>Minhas tarefas</option>${PPL.map(p=>`<option${S.tw===p?' selected':''}>${p}</option>`).join('')}</select><button class="btn pri" data-nt="">${ic('plus')}Nova tarefa</button></div></div><div class="kb ops-board">${ST.map(s=>{const l=T.filter(t=>ts(t)===s&&(!S.tw||S.tw==='all'||(S.tw==='my'?(window.DCS_BACKEND?.enabled?t.assigneeId===DCS_BACKEND.currentUserId():(window.DCS_DEMO_NOTIFY?.isMine(t.w)||t.w==='Você')):t.w===S.tw))&&(!S.tg||S.tg==='all'||(window.DCS_TEAMS?window.DCS_TEAMS.groupForTask(t):t.team)===S.tg)&&(!S.onlyOverdue||window.DCS_TASKS?.isOverdue(t)));return `<section class="card kc" aria-label="${s}"><h3 style="margin:0 0 4px">${s} <span class="mu">${l.length}</span></h3>${l.map(t=>`<div class="kt${S.focusTask===t.id?' task-focus':''}${window.DCS_TASKS?.isOverdue(t)?' task-overdue-card':''}" data-task-card="${esc(t.id)}"><b style="font-weight:500">${esc(t.t)}</b><small class="mu" style="display:block;margin:2px 0 8px">${esc(t.ev)} · ${t.due} · <span style="color:${PRI[t.pri]}">●</span> ${t.pri}${t.meeting_id?' · reunião preparatória':t.k?' · gerada pelo modelo':''}</small>${t.meeting_id?`<button class="btn" data-open-meeting="${esc(t.meeting_id)}" style="margin-bottom:8px;height:27px;font-size:11px">Ver reunião</button>`:''}${window.DCS_TASKS?window.DCS_TASKS.cardControls(t):''}<select class="fi" style="height:30px;margin:0 0 6px;font-size:12px" data-as="${t.id}" aria-label="Responsável pela tarefa"${S.role==='Leitor'||(window.DCS_BACKEND?.enabled&&!(['Administrador','Gestor'].includes(S.role)||t.createdBy===DCS_BACKEND.currentUserId()))?' disabled':''}>${window.DCS_TEAMS?window.DCS_TEAMS.membersOptions(window.DCS_TEAMS.groupForTask(t),t.w):PPL.map(p=>`<option${t.w===p?' selected':''}>${p}</option>`).join('')}</select><select class="fi" style="height:30px;margin:0;font-size:12px" data-mv="${t.id}" aria-label="Mover tarefa"${S.role==='Leitor'||(window.DCS_BACKEND?.enabled&&!(['Administrador','Gestor'].includes(S.role)||t.createdBy===DCS_BACKEND.currentUserId()||t.assigneeId===DCS_BACKEND.currentUserId()))?' disabled':''}><option>Mover para…</option>${ST.filter(x=>x!==s).map(x=>`<option>${x}</option>`).join('')}</select></div>`).join('')||'<p class="mu">Nenhuma tarefa aqui.</p>'}</section>`}).join('')}</div>`}
 const pct=e=>{const items=(e.chk||[]).filter(c=>c.applicable!==false);return items.length?Math.round(items.filter(c=>c.d).length/items.length*100):0;};
 function evPage(){const e=E.find(x=>x.id===S.ev);return e?evWork(e):evList()}
@@ -1368,12 +1371,12 @@ window.DCS_BRIDGE={E,T,PPL,A,N,S,route,refresh,rr,openEv,openNt,closeOv,toast,be
 (function(){
 'use strict';
 const accounts=Object.freeze([
- {email:'usuario@demo.dcs-hub.invalid',name:'Camila Andrade',role:'Servidor DCS',avatar:'CA'},
- {email:'admin@demo.dcs-hub.invalid',name:'Marina Souza',role:'Administrador',avatar:'MS'},
- {email:'gestor@demo.dcs-hub.invalid',name:'Rafael Teixeira',role:'Gestor',avatar:'RT'},
- {email:'dcs@demo.dcs-hub.invalid',name:'Camila Andrade',role:'Servidor DCS',avatar:'CA'},
- {email:'cerimonial@demo.dcs-hub.invalid',name:'Bruno Lima',role:'Servidor Cerimonial',avatar:'BL'},
- {email:'leitor@demo.dcs-hub.invalid',name:'Júlia Martins',role:'Leitor',avatar:'JM'}
+ {email:'usuario@demo.dcs-hub.invalid',name:'Talyssa Fiore',role:'Servidor DCS',avatar:'CA'},
+ {email:'admin@demo.dcs-hub.invalid',name:'Ana Lúcia',role:'Administrador',avatar:'MS'},
+ {email:'gestor@demo.dcs-hub.invalid',name:'Gestor Demo',role:'Gestor',avatar:'RT'},
+ {email:'dcs@demo.dcs-hub.invalid',name:'Talyssa Fiore',role:'Servidor DCS',avatar:'CA'},
+ {email:'cerimonial@demo.dcs-hub.invalid',name:'Rafael Levy',role:'Servidor Cerimonial',avatar:'BL'},
+ {email:'leitor@demo.dcs-hub.invalid',name:'Leonardo Coutinho',role:'Leitor',avatar:'JM'}
 ]);
 const password='DCSdemo2026!';
 const store='dcs-hub-preview-session-v1';
@@ -1543,15 +1546,18 @@ var roles=[
  ['reader','Leitor','Somente consulta, sem alterações']
 ];
 var demoSeed=[
- ['demo-adm','Marina Souza','marina.demo@exemplo.invalid','admin','DCS',true],
- ['demo-ges','Rafael Teixeira','rafael.demo@exemplo.invalid','manager','Cerimonial',true],
- ['demo-dcs','Camila Andrade','camila.demo@exemplo.invalid','dcs','DCS',true],
- ['demo-cer','Bruno Lima','bruno.demo@exemplo.invalid','ceremonial','Cerimonial',true],
- ['demo-cv','Júlia Martins','julia.demo@exemplo.invalid','dcs','DCS',true],
+ ['demo-adm','Ana Lúcia','marina.demo@exemplo.invalid','admin','DCS',true],
+ ['demo-ges','Gestor Demo','rafael.demo@exemplo.invalid','manager','Cerimonial',true],
+ ['demo-dcs','Talyssa Fiore','camila.demo@exemplo.invalid','dcs','DCS',true],
+ ['demo-cer','Rafael Levy','bruno.demo@exemplo.invalid','ceremonial','Cerimonial',true],
+ ['demo-cv','Leonardo Coutinho','julia.demo@exemplo.invalid','dcs','DCS',true],
+ ['demo-renata','Renata Teixeira','demo-renata@exemplo.invalid','ceremonial','Cerimonial',true],
+ ['demo-julia','Julia Okubo','demo-julia@exemplo.invalid','ceremonial','Cerimonial',true],
+ ['demo-rafaela','Rafaela Silva','demo-rafaela@exemplo.invalid','ceremonial','Cerimonial',true],
  ['demo-new','Fernanda Oliveira','fernanda.demo@exemplo.invalid','reader','DCS',false]
 ];
 var demoAudit=[
- {actor_id:'demo-adm',target_name:'Bruno Lima',old_role:'reader',new_role:'ceremonial',old_active:false,new_active:true,created_at:new Date(Date.now()-86400000).toISOString()},
+ {actor_id:'demo-adm',target_name:'Servidor Demo',old_role:'reader',new_role:'ceremonial',old_active:false,new_active:true,created_at:new Date(Date.now()-86400000).toISOString()},
  {actor_id:'demo-adm',target_name:'Fernanda Oliveira',old_role:'reader',new_role:'reader',old_active:false,new_active:false,created_at:new Date(Date.now()-172800000).toISOString()}
 ];
 function escape(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
@@ -1630,7 +1636,7 @@ function paint(){
  '<div class="admin-shell">'+
  '<section class="card admin-hero"><div class="admin-kicker">Governança de acesso · DCS HUB</div><h1>Equipe e permissões</h1>'+
  '<p>Gerencie quem pode consultar, criar atividades, confirmar eventos e trabalhar em conjunto. Cada conta tem um perfil e uma unidade responsável.</p></section>'+
- (!real()?'<div class="admin-hint"><b>Ambiente demonstrativo:</b> pessoas e alterações são fictícias e serão perdidas ao recarregar a página. Nenhum usuário real é criado.</div>':
+ (!real()?'<div class="admin-hint"><b>Ambiente demonstrativo:</b> nomes da equipe usados para apresentação; perfis, registros e permissões são simulados. Nenhuma conta real é criada.</div>':
  '<div class="admin-hint"><b>Modo conectado:</b> somente contas existentes no Supabase Auth aparecem aqui. A ativação e as alterações são verificadas pelo banco e registradas em auditoria.</div>')+
  '<div class="admin-metrics">'+stats.map(function(x){return '<div class="card admin-stat"><small>'+escape(x[0])+'</small><strong>'+x[1]+'</strong></div>';}).join('')+'</div>'+
  '<section class="card admin-toolbar"><div class="admin-toolbar-main"><div><h2>Diretório da equipe</h2><p class="mu" style="margin:3px 0 0">Perfis e acessos da Divisão de Comunicação Social</p></div>'+
@@ -2242,11 +2248,14 @@ window.DCS_KNOWLEDGE={render,renderArticlePage,eventDocsHtml,ensureData,reset};
 (function(){
 'use strict';
 const demo=[
- {id:'demo-adm',full_name:'Marina Souza',label:'Marina S.',department:'DCS',role:'admin',active:true},
- {id:'demo-ges',full_name:'Rafael Teixeira',label:'Rafael T.',department:'Cerimonial',role:'manager',active:true},
- {id:'demo-dcs',full_name:'Camila Andrade',label:'Camila A.',department:'DCS',role:'dcs',active:true},
- {id:'demo-cer',full_name:'Bruno Lima',label:'Bruno L.',department:'Cerimonial',role:'ceremonial',active:true},
- {id:'demo-cv',full_name:'Júlia Martins',label:'Júlia M.',department:'DCS',role:'dcs',active:true}
+ {id:'demo-adm',full_name:'Ana Lúcia',label:'Ana Lúcia',department:'DCS',role:'admin',active:true},
+ {id:'demo-ges',full_name:'Gestor Demo',label:'Gestor Demo',department:'Cerimonial',role:'manager',active:true},
+ {id:'demo-dcs',full_name:'Talyssa Fiore',label:'Talyssa Fiore',department:'DCS',role:'dcs',active:true},
+ {id:'demo-cer',full_name:'Rafael Levy',label:'Rafael Levy',department:'Cerimonial',role:'ceremonial',active:true},
+ {id:'demo-cv',full_name:'Leonardo Coutinho',label:'Leonardo Coutinho',department:'DCS',role:'dcs',active:true},
+ {id:'demo-renata',full_name:'Renata Teixeira',label:'Renata Teixeira',department:'Cerimonial',role:'ceremonial',active:true},
+ {id:'demo-julia',full_name:'Julia Okubo',label:'Julia Okubo',department:'Cerimonial',role:'ceremonial',active:true},
+ {id:'demo-rafaela',full_name:'Rafaela Silva',label:'Rafaela Silva',department:'Cerimonial',role:'ceremonial',active:true}
 ];
 let people=null,demoOverride=null;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2256,9 +2265,9 @@ function deptFromRole(role){return ['Gestor','Servidor Cerimonial'].includes(rol
 function selfLabel(){return 'Você';}
 function demoMe(){
  const role=bridge()?.S.role;
- return role==='Administrador'?'Marina S.':role==='Gestor'?'Rafael T.':role==='Servidor DCS'?'Camila A.':role==='Servidor Cerimonial'?'Bruno L.':role==='Leitor'?'Júlia M.':'Marina S.';
+ return role==='Administrador'?'Ana Lúcia':role==='Gestor'?'Gestor Demo':role==='Servidor DCS'?'Talyssa Fiore':role==='Servidor Cerimonial'?'Rafael Levy':role==='Leitor'?'Leonardo Coutinho':'Ana Lúcia';
 }
-function demoMembers(){const source=demoOverride||demo;return source.map(p=>({...p,label:p.label||demo.find(x=>x.id===p.id)?.label||p.full_name?.split(' ')[0]||'Equipe'}));}
+function demoMembers(){const source=demoOverride||demo;return source.map(p=>({...p,label:p.label||demo.find(x=>x.id===p.id)?.label||p.full_name||'Equipe'}));}
 async function load(){
  if(real()){
   people=await window.DCS_BACKEND.listTeamProfiles();
@@ -2316,7 +2325,7 @@ function render(){
  '<div class="team-grid">'+groups.map(([name,caption,description])=>
  '<section class="card hub-panel"><div class="hub-kicker">'+esc(caption)+'</div><h2>'+name+'</h2><p class="mu">'+esc(description)+'</p>'+
  '<div class="team-members">'+list().filter(p=>p.active&&p.department===name).map(p=>
- '<div class="team-person"><span class="admin-initials">'+esc(p.full_name.split(' ').slice(0,2).map(x=>x[0]).join(''))+'</span><span><b>'+esc(p.full_name)+'</b><small>'+esc(p.label==='Você'?'Sua conta demonstrativa':p.role==='manager'?'Gestor':p.role==='admin'?'Administrador':'Servidor')+'</small></span></div>').join('')+'</div></section>').join('')+'</div>'+
+ '<div class="team-person"><span class="admin-initials">'+esc(p.full_name.split(' ').slice(0,2).map(x=>x[0]).join(''))+'</span><span><b>'+esc(p.full_name)+'</b><small>'+esc(p.label==='Você'?'Sua conta demonstrativa':!real()&&p.id==='demo-adm'?'Gestora da área · ADM total':!real()&&['demo-dcs','demo-cv'].includes(p.id)?'ADM':p.role==='manager'?'Gestor':p.role==='admin'?'Administrador':'Servidor')+'</small></span></div>').join('')+'</div></section>').join('')+'</div>'+
  '<div class="hub-note">A equipe de cada usuário pode ser alterada pelo Administrador em Administração → Gerenciar. Estes dois grupos representam a organização operacional do HUB e não substituem os vínculos formais da ALESP.</div></div>';
 }
 function refresh(){
@@ -2505,11 +2514,11 @@ window.DCS_VENUES={seed,load,list,get,fromName,options,selectMarkup,render,reset
 (function(){
 'use strict';
 const roles={
- 'Administrador':{email:'admin@demo.dcs-hub.invalid',name:'Marina S.'},
- 'Gestor':{email:'gestor@demo.dcs-hub.invalid',name:'Rafael T.'},
- 'Servidor DCS':{email:'usuario@demo.dcs-hub.invalid',name:'Camila A.'},
- 'Servidor Cerimonial':{email:'cerimonial@demo.dcs-hub.invalid',name:'Bruno L.'},
- 'Leitor':{email:'leitor@demo.dcs-hub.invalid',name:'Júlia M.'}
+ 'Administrador':{email:'admin@demo.dcs-hub.invalid',name:'Ana Lúcia'},
+ 'Gestor':{email:'gestor@demo.dcs-hub.invalid',name:'Gestor Demo'},
+ 'Servidor DCS':{email:'usuario@demo.dcs-hub.invalid',name:'Talyssa Fiore'},
+ 'Servidor Cerimonial':{email:'cerimonial@demo.dcs-hub.invalid',name:'Rafael Levy'},
+ 'Leitor':{email:'leitor@demo.dcs-hub.invalid',name:'Leonardo Coutinho'}
 };
 const key='dcs-hub-v07-notifications-demo';
 let notices={},currentEmail=null;

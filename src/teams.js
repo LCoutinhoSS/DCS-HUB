@@ -2,11 +2,14 @@
 (function(){
 'use strict';
 const demo=[
- {id:'demo-adm',full_name:'Marina Souza',label:'Marina S.',department:'DCS',role:'admin',active:true},
- {id:'demo-ges',full_name:'Rafael Teixeira',label:'Rafael T.',department:'Cerimonial',role:'manager',active:true},
- {id:'demo-dcs',full_name:'Camila Andrade',label:'Camila A.',department:'DCS',role:'dcs',active:true},
- {id:'demo-cer',full_name:'Bruno Lima',label:'Bruno L.',department:'Cerimonial',role:'ceremonial',active:true},
- {id:'demo-cv',full_name:'Júlia Martins',label:'Júlia M.',department:'DCS',role:'dcs',active:true}
+ {id:'demo-adm',full_name:'Ana Lúcia',label:'Ana Lúcia',department:'DCS',role:'admin',active:true},
+ {id:'demo-ges',full_name:'Gestor Demo',label:'Gestor Demo',department:'Cerimonial',role:'manager',active:true},
+ {id:'demo-dcs',full_name:'Talyssa Fiore',label:'Talyssa Fiore',department:'DCS',role:'dcs',active:true},
+ {id:'demo-cer',full_name:'Rafael Levy',label:'Rafael Levy',department:'Cerimonial',role:'ceremonial',active:true},
+ {id:'demo-cv',full_name:'Leonardo Coutinho',label:'Leonardo Coutinho',department:'DCS',role:'dcs',active:true},
+ {id:'demo-renata',full_name:'Renata Teixeira',label:'Renata Teixeira',department:'Cerimonial',role:'ceremonial',active:true},
+ {id:'demo-julia',full_name:'Julia Okubo',label:'Julia Okubo',department:'Cerimonial',role:'ceremonial',active:true},
+ {id:'demo-rafaela',full_name:'Rafaela Silva',label:'Rafaela Silva',department:'Cerimonial',role:'ceremonial',active:true}
 ];
 let people=null,demoOverride=null;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -16,9 +19,9 @@ function deptFromRole(role){return ['Gestor','Servidor Cerimonial'].includes(rol
 function selfLabel(){return 'Você';}
 function demoMe(){
  const role=bridge()?.S.role;
- return role==='Administrador'?'Marina S.':role==='Gestor'?'Rafael T.':role==='Servidor DCS'?'Camila A.':role==='Servidor Cerimonial'?'Bruno L.':role==='Leitor'?'Júlia M.':'Marina S.';
+ return role==='Administrador'?'Ana Lúcia':role==='Gestor'?'Gestor Demo':role==='Servidor DCS'?'Talyssa Fiore':role==='Servidor Cerimonial'?'Rafael Levy':role==='Leitor'?'Leonardo Coutinho':'Ana Lúcia';
 }
-function demoMembers(){const source=demoOverride||demo;return source.map(p=>({...p,label:p.label||demo.find(x=>x.id===p.id)?.label||p.full_name?.split(' ')[0]||'Equipe'}));}
+function demoMembers(){const source=demoOverride||demo;return source.map(p=>({...p,label:p.label||demo.find(x=>x.id===p.id)?.label||p.full_name||'Equipe'}));}
 async function load(){
  if(real()){
   people=await window.DCS_BACKEND.listTeamProfiles();
@@ -76,7 +79,7 @@ function render(){
  '<div class="team-grid">'+groups.map(([name,caption,description])=>
  '<section class="card hub-panel"><div class="hub-kicker">'+esc(caption)+'</div><h2>'+name+'</h2><p class="mu">'+esc(description)+'</p>'+
  '<div class="team-members">'+list().filter(p=>p.active&&p.department===name).map(p=>
- '<div class="team-person"><span class="admin-initials">'+esc(p.full_name.split(' ').slice(0,2).map(x=>x[0]).join(''))+'</span><span><b>'+esc(p.full_name)+'</b><small>'+esc(p.label==='Você'?'Sua conta demonstrativa':p.role==='manager'?'Gestor':p.role==='admin'?'Administrador':'Servidor')+'</small></span></div>').join('')+'</div></section>').join('')+'</div>'+
+ '<div class="team-person"><span class="admin-initials">'+esc(p.full_name.split(' ').slice(0,2).map(x=>x[0]).join(''))+'</span><span><b>'+esc(p.full_name)+'</b><small>'+esc(p.label==='Você'?'Sua conta demonstrativa':!real()&&p.id==='demo-adm'?'Gestora da área · ADM total':!real()&&['demo-dcs','demo-cv'].includes(p.id)?'ADM':p.role==='manager'?'Gestor':p.role==='admin'?'Administrador':'Servidor')+'</small></span></div>').join('')+'</div></section>').join('')+'</div>'+
  '<div class="hub-note">A equipe de cada usuário pode ser alterada pelo Administrador em Administração → Gerenciar. Estes dois grupos representam a organização operacional do HUB e não substituem os vínculos formais da ALESP.</div></div>';
 }
 function refresh(){

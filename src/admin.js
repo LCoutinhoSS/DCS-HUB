@@ -11,15 +11,18 @@ var roles=[
  ['reader','Leitor','Somente consulta, sem alterações']
 ];
 var demoSeed=[
- ['demo-adm','Marina Souza','marina.demo@exemplo.invalid','admin','DCS',true],
- ['demo-ges','Rafael Teixeira','rafael.demo@exemplo.invalid','manager','Cerimonial',true],
- ['demo-dcs','Camila Andrade','camila.demo@exemplo.invalid','dcs','DCS',true],
- ['demo-cer','Bruno Lima','bruno.demo@exemplo.invalid','ceremonial','Cerimonial',true],
- ['demo-cv','Júlia Martins','julia.demo@exemplo.invalid','dcs','DCS',true],
+ ['demo-adm','Ana Lúcia','marina.demo@exemplo.invalid','admin','DCS',true],
+ ['demo-ges','Gestor Demo','rafael.demo@exemplo.invalid','manager','Cerimonial',true],
+ ['demo-dcs','Talyssa Fiore','camila.demo@exemplo.invalid','dcs','DCS',true],
+ ['demo-cer','Rafael Levy','bruno.demo@exemplo.invalid','ceremonial','Cerimonial',true],
+ ['demo-cv','Leonardo Coutinho','julia.demo@exemplo.invalid','dcs','DCS',true],
+ ['demo-renata','Renata Teixeira','demo-renata@exemplo.invalid','ceremonial','Cerimonial',true],
+ ['demo-julia','Julia Okubo','demo-julia@exemplo.invalid','ceremonial','Cerimonial',true],
+ ['demo-rafaela','Rafaela Silva','demo-rafaela@exemplo.invalid','ceremonial','Cerimonial',true],
  ['demo-new','Fernanda Oliveira','fernanda.demo@exemplo.invalid','reader','DCS',false]
 ];
 var demoAudit=[
- {actor_id:'demo-adm',target_name:'Bruno Lima',old_role:'reader',new_role:'ceremonial',old_active:false,new_active:true,created_at:new Date(Date.now()-86400000).toISOString()},
+ {actor_id:'demo-adm',target_name:'Servidor Demo',old_role:'reader',new_role:'ceremonial',old_active:false,new_active:true,created_at:new Date(Date.now()-86400000).toISOString()},
  {actor_id:'demo-adm',target_name:'Fernanda Oliveira',old_role:'reader',new_role:'reader',old_active:false,new_active:false,created_at:new Date(Date.now()-172800000).toISOString()}
 ];
 function escape(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
@@ -98,7 +101,7 @@ function paint(){
  '<div class="admin-shell">'+
  '<section class="card admin-hero"><div class="admin-kicker">Governança de acesso · DCS HUB</div><h1>Equipe e permissões</h1>'+
  '<p>Gerencie quem pode consultar, criar atividades, confirmar eventos e trabalhar em conjunto. Cada conta tem um perfil e uma unidade responsável.</p></section>'+
- (!real()?'<div class="admin-hint"><b>Ambiente demonstrativo:</b> pessoas e alterações são fictícias e serão perdidas ao recarregar a página. Nenhum usuário real é criado.</div>':
+ (!real()?'<div class="admin-hint"><b>Ambiente demonstrativo:</b> nomes da equipe usados para apresentação; perfis, registros e permissões são simulados. Nenhuma conta real é criada.</div>':
  '<div class="admin-hint"><b>Modo conectado:</b> somente contas existentes no Supabase Auth aparecem aqui. A ativação e as alterações são verificadas pelo banco e registradas em auditoria.</div>')+
  '<div class="admin-metrics">'+stats.map(function(x){return '<div class="card admin-stat"><small>'+escape(x[0])+'</small><strong>'+x[1]+'</strong></div>';}).join('')+'</div>'+
  '<section class="card admin-toolbar"><div class="admin-toolbar-main"><div><h2>Diretório da equipe</h2><p class="mu" style="margin:3px 0 0">Perfis e acessos da Divisão de Comunicação Social</p></div>'+
