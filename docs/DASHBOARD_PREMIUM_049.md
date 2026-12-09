@@ -1,0 +1,3 @@
+# 0.49 — Dashboard premium
+
+Cinco indicadores operacionais calculados dos registros acessíveis, saudação personalizada, agenda diária com seleção dos próximos sete dias em horário de Brasília, cartões cronológicos e filtros compactos. Tarefas pessoais abertas priorizam atraso, proximidade do prazo e aceite; modo real usa identificador do usuário. Indicadores são atalhos para módulos, não filtros específicos. Mantém aviso de demonstração e as demais funções existentes. Não altera banco ou autenticação. Sintaxe offline e teste direto dos indicadores verificados; workflows e revisão visual pendentes.
