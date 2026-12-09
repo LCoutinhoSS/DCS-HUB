@@ -5,7 +5,7 @@
 'use strict';
 const accounts=Object.freeze([
  {email:'usuario@demo.dcs-hub.invalid',name:'Talyssa Fiore',role:'Servidor DCS',avatar:'CA'},
- {email:'admin@demo.dcs-hub.invalid',name:'Ana Lúcia',role:'Administrador',avatar:'MS'},
+ {email:'admin@demo.dcs-hub.invalid',name:'Ana Lúcia',role:'Administrador',avatar:'AL'},
  {email:'gestor@demo.dcs-hub.invalid',name:'Gestor Demo',role:'Gestor',avatar:'RT'},
  {email:'dcs@demo.dcs-hub.invalid',name:'Talyssa Fiore',role:'Servidor DCS',avatar:'CA'},
  {email:'cerimonial@demo.dcs-hub.invalid',name:'Rafael Levy',role:'Servidor Cerimonial',avatar:'BL'},

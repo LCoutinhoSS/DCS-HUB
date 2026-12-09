@@ -11,7 +11,7 @@ var roles=[
  ['reader','Leitor','Somente consulta, sem alterações']
 ];
 var demoSeed=[
- ['demo-adm','Ana Lúcia','marina.demo@exemplo.invalid','admin','DCS',true],
+ ['demo-adm','Ana Lúcia','admin@demo.dcs-hub.invalid','admin','DCS',true],
  ['demo-ges','Gestor Demo','rafael.demo@exemplo.invalid','manager','Cerimonial',true],
  ['demo-dcs','Talyssa Fiore','camila.demo@exemplo.invalid','dcs','DCS',true],
  ['demo-cer','Rafael Levy','bruno.demo@exemplo.invalid','ceremonial','Cerimonial',true],
