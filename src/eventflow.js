@@ -73,7 +73,7 @@ function restoreKindDraft(form,draft){
 }
 function createMarkup(date){
  const d=date instanceof Date?date:new Date(Date.now()+86400000);
- const ty=kinds(),defaultKind='sessao_solene';
+ const ty=kinds(),defaultKind='sessao_solene',startHour=d.getHours()||10,startTime=pad(startHour)+':'+pad(d.getMinutes()),endDate=new Date(d);endDate.setHours(startHour+1,d.getMinutes(),0,0);
  return '<div class="bk" data-close></div><div class="card flow-sheet" role="dialog" aria-modal="true" aria-label="Criar atividade" id="flow-sheet">'+
  '<div class="flow-top"><div><span class="hub-kicker">Nova atividade · Planejamento guiado</span><h2>Nova atividade</h2></div><button class="ib" data-close type="button" aria-label="Fechar">×</button></div>'+
  '<div class="flow-progress">'+steps.map((s,i)=>'<button type="button" data-flow-step="'+i+'" class="flow-step'+(i===0?' active':'')+'"><span>'+(i+1)+'</span>'+esc(s)+'</button>').join('')+'</div>'+
@@ -88,9 +88,9 @@ function createMarkup(date){
  '<div class="hub-note">Solicitante, responsável pelo planejamento e executor de tarefas são funções diferentes. O cadastro não constitui autorização de uso do espaço.</div></section>'+
  '<section class="flow-pane" data-pane="1" hidden><div class="flow-section-title">02 / Agenda e preparação</div>'+
  '<div class="flow-grid"><label>Data de início<input class="fi" name="d" type="date" required value="'+isoDate(d)+'"></label>'+
- '<label>Horário de início<input class="fi" name="h" type="time" required value="10:00"></label>'+
- '<label>Data de término<input class="fi" name="e" type="date" value="'+isoDate(d)+'"></label>'+
- '<label>Horário de término<input class="fi" name="end_h" type="time" value="11:00"></label></div>'+
+ '<label>Horário de início<input class="fi" name="h" type="time" required value="'+startTime+'"></label>'+
+ '<label>Data de término<input class="fi" name="e" type="date" value="'+isoDate(endDate)+'"></label>'+
+ '<label>Horário de término<input class="fi" name="end_h" type="time" value="'+pad(endDate.getHours())+':'+pad(endDate.getMinutes())+'"></label></div>'+
  (window.DCS_VENUES?.selectMarkup()||'<p>Carregando espaços…</p>')+venueCards()+
  '<div id="flow-venue-warning" aria-live="polite"></div>'+
  '<label>Público estimado (opcional)<input class="fi" name="audience" type="number" min="0" max="100000" placeholder="Ex.: 120"></label>'+ 
