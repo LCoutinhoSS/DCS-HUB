@@ -4,12 +4,12 @@
 (function(){
 'use strict';
 const accounts=Object.freeze([
- {email:'usuario@demo.dcs-hub.invalid',name:'Camila Andrade',role:'Servidor DCS',avatar:'CA'},
- {email:'admin@demo.dcs-hub.invalid',name:'Marina Souza',role:'Administrador',avatar:'MS'},
- {email:'gestor@demo.dcs-hub.invalid',name:'Rafael Teixeira',role:'Gestor',avatar:'RT'},
- {email:'dcs@demo.dcs-hub.invalid',name:'Camila Andrade',role:'Servidor DCS',avatar:'CA'},
- {email:'cerimonial@demo.dcs-hub.invalid',name:'Bruno Lima',role:'Servidor Cerimonial',avatar:'BL'},
- {email:'leitor@demo.dcs-hub.invalid',name:'Júlia Martins',role:'Leitor',avatar:'JM'}
+ {email:'usuario@demo.dcs-hub.invalid',name:'Talyssa Fiore',role:'Servidor DCS',avatar:'CA'},
+ {email:'admin@demo.dcs-hub.invalid',name:'Ana Lúcia',role:'Administrador',avatar:'MS'},
+ {email:'gestor@demo.dcs-hub.invalid',name:'Gestor Demo',role:'Gestor',avatar:'RT'},
+ {email:'dcs@demo.dcs-hub.invalid',name:'Talyssa Fiore',role:'Servidor DCS',avatar:'CA'},
+ {email:'cerimonial@demo.dcs-hub.invalid',name:'Rafael Levy',role:'Servidor Cerimonial',avatar:'BL'},
+ {email:'leitor@demo.dcs-hub.invalid',name:'Leonardo Coutinho',role:'Leitor',avatar:'JM'}
 ]);
 const password='DCSdemo2026!';
 const store='dcs-hub-preview-session-v1';
