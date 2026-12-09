@@ -74,13 +74,13 @@ function teamSection(){
 function render(){
  const view=document.querySelector('#view');
  const groups=[['DCS','Divisão de Comunicação Social','Comunicação visual, exposições e visitas guiadas'],['Cerimonial','Cerimonial','Sessões solenes, receptivo e protocolo']];
- view.innerHTML='<div class="admin-shell"><section class="hub-hero"><div class="hub-kicker">Estrutura organizacional</div><h1>Equipes DCS e Cerimonial</h1><p>Visualize os servidores por grupo e atribua tarefas à equipe correta.</p></section>'+
+ view.innerHTML='<div class="admin-shell"><section class="hub-hero"><div class="hub-kicker">Estrutura organizacional</div><h1>Equipes DCS e Cerimonial</h1></section>'+
  teamSection()+
  '<div class="team-grid">'+groups.map(([name,caption,description])=>
  '<section class="card hub-panel"><div class="hub-kicker">'+esc(caption)+'</div><h2>'+name+'</h2><p class="mu">'+esc(description)+'</p>'+
  '<div class="team-members">'+list().filter(p=>p.active&&p.department===name).map(p=>
  '<div class="team-person"><span class="admin-initials">'+esc(p.full_name.split(' ').slice(0,2).map(x=>x[0]).join(''))+'</span><span><b>'+esc(p.full_name)+'</b><small>'+esc(p.label==='Você'?'Sua conta demonstrativa':!real()&&p.id==='demo-adm'?'Gestora da área · ADM total':!real()&&['demo-dcs','demo-cv'].includes(p.id)?'ADM':p.role==='manager'?'Gestor':p.role==='admin'?'Administrador':'Servidor')+'</small></span></div>').join('')+'</div></section>').join('')+'</div>'+
- '<div class="hub-note">A equipe de cada usuário pode ser alterada pelo Administrador em Administração → Gerenciar. Estes dois grupos representam a organização operacional do HUB e não substituem os vínculos formais da ALESP.</div></div>';
+ '<details class="ui-help"><summary>Sobre equipes e permissões</summary><p>Alterações em Administração → Gerenciar. Grupos operacionais do HUB não substituem vínculos formais da ALESP.</p></details></div>';
 }
 function refresh(){
  load().then(()=>{if(bridge()?.S?.route==='equipes')render();}).catch(e=>bridge()?.toast('Erro ao carregar equipe: '+e.message));

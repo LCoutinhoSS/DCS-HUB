@@ -47,7 +47,7 @@ function createMarkup(date){
  const d=date instanceof Date?date:new Date(Date.now()+86400000);
  const ty=kinds(),defaultKind='sessao_solene';
  return '<div class="bk" data-close></div><div class="card flow-sheet" role="dialog" aria-modal="true" aria-label="Criar atividade" id="flow-sheet">'+
- '<div class="flow-top"><div><span class="hub-kicker">Nova atividade · Planejamento guiado</span><h2>Nova atividade</h2><p>Preencha os dados essenciais. Os detalhes e responsáveis podem ser complementados depois.</p></div><button class="ib" data-close type="button" aria-label="Fechar">×</button></div>'+
+ '<div class="flow-top"><div><span class="hub-kicker">Nova atividade · Planejamento guiado</span><h2>Nova atividade</h2></div><button class="ib" data-close type="button" aria-label="Fechar">×</button></div>'+
  '<div class="flow-progress">'+steps.map((s,i)=>'<button type="button" data-flow-step="'+i+'" class="flow-step'+(i===0?' active':'')+'"><span>'+(i+1)+'</span>'+esc(s)+'</button>').join('')+'</div>'+
  '<form id="event-wizard-form" class="flow-form">'+
  '<section class="flow-pane" data-pane="0"><div class="flow-section-title">01 / Informações essenciais</div>'+
@@ -66,7 +66,7 @@ function createMarkup(date){
  (window.DCS_VENUES?.selectMarkup()||'<p>Carregando espaços…</p>')+
  '<div id="flow-venue-warning" aria-live="polite"></div>'+
  '<label>Público estimado (opcional)<input class="fi" name="audience" type="number" min="0" max="100000" placeholder="Ex.: 120"></label>'+ 
- '<div class="hub-note">Quem ocupa a mesa ou participará do evento será registrado depois na aba <b>Pessoas e mesa</b>. As respostas do gabinete terão uma ficha própria.</div>'+ 
+ '<details class="ui-help"><summary>Onde cadastrar autoridades?</summary><p>Use Pessoas e Mesa e a Ficha do Gabinete após criar o evento.</p></details>'+ 
  meetingFields()+
  '<label>Observações operacionais (opcional)<textarea class="fi" name="notes" maxlength="2000" placeholder="Acessibilidade, montagem, necessidades técnicas, providências…"></textarea></label></section>'+
  '<section class="flow-pane" data-pane="2" hidden><div class="flow-section-title">03 / Tarefas e responsáveis</div>'+
@@ -198,7 +198,7 @@ function extraHtml(ev){
 function meetingHtml(ev){
  const b=ev.briefing||{};
  const row=(a,v)=>'<div class="flow-detail"><small>'+esc(a)+'</small><p>'+esc(v||'A definir')+'</p></div>';
- return '<div class="flow-event-info"><h2>Pauta e registro de reunião</h2><p class="mu">Esta ficha concentra os preparativos e os encaminhamentos da reunião.</p>'+
+ return '<div class="flow-event-info"><h2>Pauta e registro de reunião</h2>'+
  '<div class="flow-detail-grid">'+row('Objetivo',b.purpose)+row('Modalidade',b.meeting_format)+
  row('Duração estimada',b.duration_min?b.duration_min+' minutos':'A definir')+
  row('Responsável pela ata',b.minutes_owner)+
@@ -232,7 +232,7 @@ function checklistHtml(ev){
   '<div style="padding:0 14px">'+visible.map(({x,i})=>row(x,i)).join('')+'</div></details>';
  }).filter(Boolean);
  return '<div class="gab-shell"><div class="gab-head"><div><div class="hub-kicker">Operação · equipes DCS e Cerimonial</div><h2>Checklist de execução</h2>'+
- '<p>As perguntas feitas ao gabinete ficam na ficha própria. Aqui você acompanha providências, responsáveis e prazos, divididos por fase.</p></div>'+
+ '<p>Providências por fase</p></div>'+
  '<button class="btn" data-gab-jump="gabinete">Ver respostas do gabinete</button></div>'+
  '<div class="gab-check-summary"><strong>'+done+' de '+applicable.length+' concluídas</strong>'+
  '<span class="mu">'+pct+'% da execução</span><div class="hub-actions" style="margin-left:auto">'+filters.map(([v,label])=>'<button class="btn'+(v===checklistFilter?' pri':'')+'" data-flow-filter="'+v+'">'+label+'</button>').join('')+'</div></div>'+
