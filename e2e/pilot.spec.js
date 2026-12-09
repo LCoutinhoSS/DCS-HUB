@@ -27,7 +27,7 @@ test('guia de piloto é acessível no menu e marca passo sem alterar evento',asy
  const after=await page.evaluate(()=>JSON.stringify(window.DCS_BRIDGE.E));
  expect(after).toBe(before);
  await page.locator('[data-pilot-go="agenda"]').click();
- await expect(page.getByRole('heading',{name:'Agenda integrada'})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'Agenda compartilhada'})).toBeVisible();
  await expect(page.locator('#pilot-trail')).toBeVisible();
  await expect(page.locator('#pilot-trail')).toContainText('Conferir a agenda');
  await page.locator('[data-pilot-return]').click();

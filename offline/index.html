@@ -3455,7 +3455,7 @@ function draftConflict(draft,answer){return !!draft&&String(draft.expected||'')!
 const draftKey=(ev,key)=>JSON.stringify([ev,key]);
 function rememberAnswer(form){const d=new FormData(form),id=draftKey(String(d.get('event_id')),String(d.get('question_key')));const entry=answerDrafts.get(id);answerDrafts.set(id,{answer:String(d.get('answer')||''),status:String(d.get('status')),expected:entry?.expected??String(d.get('expected_updated_at')||'')});const note=form.querySelector('[data-answer-draft-note]');if(note)note.hidden=false;}
 
-function reset(){answerDrafts.clear();invitationDrafts.clear();data.clear();pending.clear();directory=null;onlyPending=false;guestFilter='all';}
+function reset(){jkPlans.clear();answerDrafts.clear();invitationDrafts.clear();data.clear();pending.clear();directory=null;onlyPending=false;guestFilter='all';}
 function questions(kind){return sets[kind]||sets.reuniao;}
 function current(id){return data.get(id)||{answers:[],participants:[]};}
 function editable(ev){return B()?.S?.role!=='Leitor'&&!['Concluído','Cancelado'].includes(ev.st);}
@@ -3678,6 +3678,55 @@ async function recordArrival(eventId,personId,btn){
   B().toast(undo?'Chegada desfeita':'Chegada registrada');
  }catch(e){B().toast(e.message);}finally{if(btn.isConnected)btn.disabled=false;}
 }
+
+// Plenário Virtual: planejamento local, sem gravar uma segunda composição no banco.
+const jkPlans=new Map();
+const jkAreas=[['MS','Mesa superior'],['MI','Mesa inferior'],['TH','Tribuna de honra']];
+const jkCode=(area,i)=>area+'-'+String(i+1).padStart(2,'0');
+function jkResize(plan,area,count){
+ const max=area==='TH'?17:30;const n=Math.max(0,Math.min(max,Math.trunc(Number(count)||0)));
+ plan.counts[area]=n;
+ plan.active[area]=Array.from({length:n},(_,i)=>jkCode(area,i));
+ for(const key of Object.keys(plan.seats))if(key.startsWith(area+'-')&&!plan.active[area].includes(key))delete plan.seats[key];
+}
+function jkMove(plan,person,seat){
+ if(!Object.values(plan.active).flat().includes(seat)||!person)return false;
+ const old=Object.keys(plan.seats).find(k=>plan.seats[k]===person),other=plan.seats[seat];
+ if(old===seat)return true;
+ if(old){if(other)plan.seats[old]=other;else delete plan.seats[old];}
+ plan.seats[seat]=person;return true;
+}
+function jkPlan(ev,people){
+ if(!jkPlans.has(ev.id)){
+  const p={counts:{MS:0,MI:0,TH:0},active:{MS:[],MI:[],TH:[]},seats:{},selected:'',undo:[],redo:[]};
+  const mesa=people.filter(x=>x.participation==='mesa'&&x.invitation_status!=='declined');
+  jkResize(p,'MI',Math.min(30,mesa.length));mesa.slice(0,30).forEach((x,i)=>p.seats[jkCode('MI',i)]=x.id);jkPlans.set(ev.id,p);
+ }
+ return jkPlans.get(ev.id);
+}
+function jkSnapshot(p){return JSON.stringify({counts:p.counts,active:p.active,seats:p.seats});}
+function jkChange(p,fn){p.undo.push(jkSnapshot(p));if(p.undo.length>50)p.undo.shift();p.redo=[];fn();}
+function jkRestore(p,from,to){if(!p[from].length)return;p[to].push(jkSnapshot(p));Object.assign(p,JSON.parse(p[from].pop()));}
+function jkRender(ev,people){
+ if(!/juscelino|plen.rio\s+jk/i.test(String(ev.loc||'')))return '';
+ const p=jkPlan(ev,people),allowed=editable(ev)&&!live(),eligible=people.filter(x=>x.invitation_status!=='declined'),byId=new Map(eligible.map(x=>[x.id,x]));
+ const occupied=Object.values(p.seats).filter(id=>byId.has(id)),active=Object.values(p.active).flat();
+ const seat=(key)=>{const person=byId.get(p.seats[key]),on=active.includes(key),chosen=p.selected===key;
+  return '<button type="button" class="jk-seat" data-jk-seat="'+esc(key)+'" aria-pressed="'+chosen+'" '+(!allowed||!on?'disabled':'')+' data-state="'+(!on?'off':person?(person.invitation_status==='confirmed'?'confirmed':'pending'):'empty')+'" title="'+esc(person?person.full_name+' · '+(person.role_title||''):key)+'"><span class="jk-chair">'+(person?'<i class="jk-head"></i><i class="jk-body"></i>':'')+'</span><span class="jk-prism">'+esc(person?person.full_name:'Disponível')+'</span><small>'+esc(key)+(person?' · '+(person.invitation_status==='confirmed'?'Confirmada':'A confirmar'):on?' · Livre':' · Desativado')+'</small></button>';
+ };
+ const row=(a,label)=>'<section class="jk-row"><h4>'+label+' · '+p.active[a].length+' lugares ativos</h4><div class="jk-seats">'+Array.from({length:a==='TH'?17:p.counts[a]},(_,i)=>seat(jkCode(a,i))).join('')+'</div></section>';
+ return '<section class="gab-protocol-panel jk-panel" data-jk-event="'+esc(ev.id)+'"><style>.jk-panel{--jk-gold:#b59454}.jk-scene{border-radius:14px;overflow:hidden;background:#e1ded5;color:#243642;border:1px solid #aaa}.jk-back{position:relative;height:125px;background:repeating-linear-gradient(0deg,#788184 0 2px,#92999a 2px 4px);border-left:30px solid #c5a05a;border-right:30px solid #c5a05a;display:flex;justify-content:center;align-items:center}.jk-screen{width:36%;height:63%;background:#f5f2e9;border:4px solid #323b40;box-shadow:0 4px 8px #3335}.jk-cross{position:absolute;top:3px;color:#44382c;font-size:24px;line-height:1}.jk-flag{position:absolute;bottom:4px;font-size:25px}.jk-flag.left{left:18%}.jk-flag.right{right:18%;font-size:12px;background:repeating-linear-gradient(#fff 0 3px,#222 3px 6px);width:30px;height:20px;border:1px solid #555}.jk-layout{display:grid;grid-template-columns:minmax(0,3fr) minmax(145px,1fr);gap:8px;padding:8px;background:#c4c4ba}.jk-row{padding:10px 7px 7px;background:linear-gradient(160deg,#f8f7f2,#cecec7);border:1px solid #aaa;border-radius:5px;margin-bottom:8px}.jk-row h4{font-size:12px;margin:0 0 8px;text-align:center}.jk-seats{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}.jk-seat{width:90px;min-height:94px;border:1px solid #989c96;background:#f8f7f1;color:#243642;border-radius:6px;padding:4px;display:flex;flex-direction:column;align-items:center;gap:3px;transition:transform .15s,border-color .15s;cursor:pointer}.jk-seat[aria-pressed=true]{outline:3px solid #b59454;transform:translateY(-3px)}.jk-chair{position:relative;width:39px;height:32px;background:#365f52;border:2px solid #29483f;border-radius:9px 9px 5px 5px;display:block}.jk-head{position:absolute;top:-5px;left:12px;width:13px;height:13px;background:#d9b695;border-radius:50%}.jk-body{position:absolute;top:9px;left:5px;width:25px;height:19px;background:#203c57;border-radius:10px 10px 2px 2px}.jk-prism{width:100%;background:#fff;border:1px solid #aaa;border-radius:2px;overflow-wrap:anywhere;font-size:10px;font-weight:700;padding:2px}.jk-seat small{font-size:9px;line-height:1.1}.jk-seat[data-state=confirmed]{border-bottom:4px solid #27875d}.jk-seat[data-state=pending]{border-bottom:4px solid #bc8b29}.jk-seat[data-state=off]{opacity:.48;cursor:default}.jk-seat[data-state=off] .jk-chair{background:#aaa;border-color:#888}.jk-controls{display:flex;flex-wrap:wrap;gap:8px;align-items:end}.jk-controls label{flex:1;min-width:110px}.jk-controls .fi{width:100%}.jk-toggle{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.jk-toggle label{display:flex;align-items:center;gap:3px;font-size:11px}.jk-toggle input{width:16px;height:16px}.jk-tribune .jk-seat{width:66px}.jk-tribune .jk-prism{font-size:9px}@media(max-width:600px){.jk-layout{grid-template-columns:1fr}.jk-back{height:90px}.jk-seat{width:78px}}@media(prefers-reduced-motion:reduce){.jk-seat{transition:none}}@media print{.jk-controls,.jk-toggle,.jk-actions{display:none!important}.jk-scene{break-inside:avoid}}</style><div class="gab-protocol-head"><div><h3>Plenário Virtual JK</h3><p>Vista do público · disposição conceitual, sujeita à conferência física.</p></div><span class="pill">Rascunho local</span></div><p class="hub-note">'+(live()?'Homologação: representação somente para consulta. A persistência compartilhada por assento exige validação e migração própria.':'Planejamento demonstrativo em memória. A posição física não altera a precedência nem os materiais oficiais.')+'</p>'+
+ '<div class="jk-controls">'+jkAreas.map(([a,label])=>'<label>'+label+'<input class="fi" type="number" min="0" max="'+(a==='TH'?17:30)+'" data-jk-count="'+a+'" value="'+p.active[a].length+'" '+(!allowed?'disabled':'')+'></label>').join('')+'</div><p class="mu">Limite de interface das mesas: 30, não corresponde à capacidade física validada. Tribuna: 17.</p>'+
+ '<div class="jk-toggle">'+Array.from({length:17},(_,i)=>{const k=jkCode('TH',i);return '<label><input type="checkbox" data-jk-toggle="'+k+'" '+(active.includes(k)?'checked':'')+' '+(!allowed?'disabled':'')+'>'+k+'</label>';}).join('')+'</div>'+
+ '<div class="jk-scene"><div class="jk-back"><span class="jk-cross">✝</span><div class="jk-screen"></div><span class="jk-flag left">🇧🇷</span><span class="jk-flag right" aria-label="Bandeira paulista"></span></div><div class="jk-layout"><div>'+row('MS','Mesa superior')+row('MI','Mesa inferior')+'</div><div class="jk-tribune">'+row('TH','Tribuna de honra')+'</div></div></div>'+
+ '<p>'+occupied.length+' acomodados · '+Math.max(0,active.length-occupied.length)+' lugares livres · '+eligible.filter(x=>!occupied.includes(x.id)).length+' participantes sem lugar</p>'+
+ '<div class="jk-actions"><p class="mu">Selecione uma cadeira ocupada e outra ativa para trocar ou mover. Para incluir alguém, escolha uma cadeira e um participante abaixo.</p><label>Participante<select class="fi" data-jk-person '+(!allowed?'disabled':'')+'><option value="">Selecione</option>'+eligible.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.full_name)+' · '+esc(x.role_title||'Cargo a confirmar')+'</option>').join('')+'</select></label><div class="hub-actions"><button class="btn" data-jk-action="assign" '+(!allowed?'disabled':'')+'>Posicionar no assento selecionado</button><button class="btn" data-jk-action="remove" '+(!allowed?'disabled':'')+'>Retirar do assento</button><button class="btn" data-jk-action="undo" '+(!allowed?'disabled':'')+'>Desfazer</button><button class="btn" data-jk-action="redo" '+(!allowed?'disabled':'')+'>Refazer</button></div></div>'+
+ '<h4>Participantes sem assento</h4><p>'+eligible.filter(x=>!occupied.includes(x.id)).map(x=>esc(x.full_name)).join(' · ')+'</p></section>';
+}
+function jkContext(el){const host=el.closest('[data-jk-event]'),ev=B()?.E?.find(x=>x.id===host?.dataset.jkEvent);if(!ev||live()||!editable(ev))return null;return {host,ev,p:jkPlans.get(ev.id)};}
+document.addEventListener('change',e=>{const el=e.target;if(!el.matches?.('[data-jk-count],[data-jk-toggle]'))return;const ctx=jkContext(el);if(!ctx?.p)return;const p=ctx.p;jkChange(p,()=>{if(el.dataset.jkCount)jkResize(p,el.dataset.jkCount,el.value);else{const k=el.dataset.jkToggle;if(el.checked&&!p.active.TH.includes(k))p.active.TH.push(k);if(!el.checked){p.active.TH=p.active.TH.filter(x=>x!==k);delete p.seats[k];}p.counts.TH=p.active.TH.length;}});B().rr();});
+document.addEventListener('click',e=>{const el=e.target.closest?.('[data-jk-seat],[data-jk-action]');if(!el)return;const ctx=jkContext(el);if(!ctx?.p)return;const p=ctx.p,k=el.dataset.jkSeat,a=el.dataset.jkAction;if(k){if(p.selected&&p.selected!==k&&p.seats[p.selected]){jkChange(p,()=>jkMove(p,p.seats[p.selected],k));p.selected='';}else p.selected=k===p.selected?'':k;}else if(a==='undo')jkRestore(p,'undo','redo');else if(a==='redo')jkRestore(p,'redo','undo');else if(a==='remove'&&p.selected)jkChange(p,()=>delete p.seats[p.selected]);else if(a==='assign'&&p.selected){const id=ctx.host.querySelector('[data-jk-person]').value;const person=current(ctx.ev.id).participants.find(x=>x.id===id&&x.active!==false&&x.invitation_status!=='declined');if(person)jkChange(p,()=>jkMove(p,id,p.selected));}B().rr();});
+
 function renderParticipants(ev){
  const waiting=info(ev.id);if(waiting)return waiting;
  const people=(current(ev.id).participants||[]).filter(p=>p.active!==false).sort((a,b)=>{const pa=a.participation==='mesa'?(a.protocol_order||999):1000,pb=b.participation==='mesa'?(b.protocol_order||999):1000;return pa-pb||a.full_name.localeCompare(b.full_name,'pt-BR');});
@@ -3703,7 +3752,7 @@ function renderParticipants(ev){
  '<div class="hub-actions"><button class="btn" data-gab-refresh="'+esc(ev.id)+'">Atualizar dados</button>'+
  (editable(ev)?'<button class="btn pri" data-person-add="'+esc(ev.id)+'">+ Adicionar pessoa</button>':'')+'</div></div>'+
  '<div class="hub-note">O <b>Diretório de autoridades</b> serve para consultar ou vincular registros conhecidos. Aqui é onde você informa quem ocupará a mesa, falará, será homenageado ou participará da comitiva. A situação de presença é registrada individualmente.</div>'+
- dayOperation(ev,people)+guestMailPanel(ev,people)+invitationPanel(ev)+'<section class="gab-protocol-panel"><h3>Acompanhamento de envios</h3><p class="gab-hint">'+people.filter(p=>inviteLog(p).length).length+' com envio registrado · '+people.filter(p=>!inviteLog(p).length&&p.invitation_status!=='declined').length+' sem registro (exceto recusas) · '+people.filter(p=>p.invitation_status==='confirmed').length+' presenças confirmadas. A ausência de registro não significa que o convite não foi enviado.</p></section>'+orderHtml+'<div class="gab-participant-summary">'+(counters.length?counters.map(x=>'<span>'+esc(x[1])+': <b>'+x[2]+'</b></span>').join(''):'<span>Ainda não há participantes cadastrados.</span>')+'</div>'+
+ jkRender(ev,people)+dayOperation(ev,people)+guestMailPanel(ev,people)+invitationPanel(ev)+'<section class="gab-protocol-panel"><h3>Acompanhamento de envios</h3><p class="gab-hint">'+people.filter(p=>inviteLog(p).length).length+' com envio registrado · '+people.filter(p=>!inviteLog(p).length&&p.invitation_status!=='declined').length+' sem registro (exceto recusas) · '+people.filter(p=>p.invitation_status==='confirmed').length+' presenças confirmadas. A ausência de registro não significa que o convite não foi enviado.</p></section>'+orderHtml+'<div class="gab-participant-summary">'+(counters.length?counters.map(x=>'<span>'+esc(x[1])+': <b>'+x[2]+'</b></span>').join(''):'<span>Ainda não há participantes cadastrados.</span>')+'</div>'+
  (people.filter(p=>guestFilter==='all'||p.invitation_status===guestFilter).length?'<div class="gab-people">'+people.filter(p=>guestFilter==='all'||p.invitation_status===guestFilter).map(p=>
   '<article class="gab-person"><div><span class="gab-status gab-status-'+esc(p.invitation_status)+'">'+esc(presenceLabel[p.invitation_status]||p.invitation_status)+'</span>'+
   '<h3>'+esc(p.full_name)+'</h3><p>'+esc([p.honorific,p.role_title,p.organization].filter(Boolean).join(' · ')||'Cargo a confirmar')+'</p>'+

@@ -1,0 +1,3 @@
+# 0.46 — Plenário Virtual JK, etapa 1
+
+Protótipo local em Pessoas e Mesa para eventos cujo local identifica o JK. Mesas superior e inferior configuráveis (limite técnico 30, não capacidade física). Tribuna lateral conceitual com 17 posições selecionáveis. Seleção, troca, transferência, retirada, desfazer/refazer. Participantes vêm do cadastro existente. Não altera ordem protocolar, prismas, nominatas ou banco. Plano em memória, descartado ao reiniciar; homologação somente leitura. A disposição física requer conferência. Próximas etapas: persistência autorizada e concorrência, presidência, perspectivas, impressão e modo montagem.
