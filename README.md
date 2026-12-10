@@ -2,6 +2,12 @@
 
 Sistema web para agenda, eventos, checklist operacional, gestão de tarefas, equipes **DCS e Cerimonial**, documentos, matérias em formato editorial e administração de usuários.
 
+## Correção 0.68.1 — Plenário Virtual JK: edição direta
+
+- Adicionar nome e cargo na cadeira livre ou editar no lápis de cadeira ocupada; adicionar lugares por área e pessoas sem assento. Arrastar de cadeira para cadeira troca ocupantes; arrastar da lista coloca a pessoa no destino. Destaque visual e alternativa por toque.
+- Nomes, cargos e posições editados no mapa são rascunhos da sessão, não modificam o cadastro oficial, a precedência ou os materiais. Desfazer e refazer contemplam edições locais. Nenhuma mudança no banco.
+- Fonte e portátil sincronizados; testes de lógica adicionados. Validação de interação real com mouse e celular ainda pendente.
+
 ## Atualização 0.68 — Pesquisa global inteligente
 
 - Pesquisa por múltiplos termos sem distinção de acentos, com prioridade por título e filtros por categoria. Atalho Ctrl/Cmd + K e botão de pesquisa no cabeçalho.
