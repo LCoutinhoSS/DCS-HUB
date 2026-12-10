@@ -96,5 +96,14 @@ document.addEventListener('click',e=>{
   rows=null;selected.clear();page=1;render();
  }
 });
-window.DCS_AUTORIDADES={render,load,reset(){rows=null;search='';kind='all';onlyEmail=false;city='all';page=1;layout='cards';selected.clear();},version:'1.0'};
+function searchEntries(){
+ if(!real()||!B()?.S?.in||!rows)return [];
+ return rows.filter(x=>x.name).map(x=>({t:x.name,k:'Autoridade',i:'users',authority:x.name,sub:[x.role,x.city].filter(Boolean).join(' · '),search:[x.org,x.partido]}));
+}
+function openSearch(name){
+ if(!real()||!B()?.S?.in)return;
+ search=String(name||'');kind='all';city='all';onlyEmail=false;page=1;
+ if(B().S.route==='autoridades')paint();else location.hash='autoridades';
+}
+window.DCS_AUTORIDADES={render,load,searchEntries,openSearch,reset(){rows=null;search='';kind='all';onlyEmail=false;city='all';page=1;layout='cards';selected.clear();},version:'1.0'};
 })();
