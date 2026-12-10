@@ -2,6 +2,12 @@
 
 Sistema web para agenda, eventos, checklist operacional, gestão de tarefas, equipes **DCS e Cerimonial**, documentos, matérias em formato editorial e administração de usuários.
 
+## Correção 0.64.1 — Avatar no perfil e no celular
+
+- Editor de avatar disponível na demonstração e na homologação para usuários autenticados, com chave local por conta. Iniciais, avatar desenhado ou foto local; não sincroniza entre dispositivos e não envia fotos ao Supabase.
+- Corrige a regra mobile que ocultava o avatar. Três botões de escolha, prévia e controles com áreas de toque maiores.
+- Não muda autenticação, papéis, permissões nem menu. Evite fotos institucionais ou sensíveis, especialmente em navegadores compartilhados. Testes de isolamento e paridade adicionados; validação visual em dispositivo e login real pendente.
+
 ## Atualização 0.64 — Meu trabalho
 
 - Dashboard prioriza tarefas pessoais, atrasos e alertas. Indicadores levam ao quadro filtrado.
