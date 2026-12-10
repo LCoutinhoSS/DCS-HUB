@@ -2,6 +2,12 @@
 
 Sistema web para agenda, eventos, checklist operacional, gestão de tarefas, equipes **DCS e Cerimonial**, documentos, matérias em formato editorial e administração de usuários.
 
+## Atualização 0.68 — Pesquisa global inteligente
+
+- Pesquisa por múltiplos termos sem distinção de acentos, com prioridade por título e filtros por categoria. Atalho Ctrl/Cmd + K e botão de pesquisa no cabeçalho.
+- Abre eventos, tarefas, reuniões, artigos, referências de documentos e diretório de autoridades filtrado. Acervo e autoridades ainda não carregados podem ser consultados explicitamente na própria pesquisa; somente registros acessíveis pela sessão.
+- Sem novo endpoint ou alteração de banco, autenticação ou permissões; não pesquisa conteúdo de arquivos Microsoft. Fonte e portátil sincronizados. Testes de ranking incluídos; CI e navegador pendentes de validação completa.
+
 ## Atualização 0.67 — Central visual de reuniões
 
 - Nova página Reuniões no menu e no Dashboard, com cartões por situação, pesquisa por título, evento e participantes e progresso das tarefas não canceladas.
