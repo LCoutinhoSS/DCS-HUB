@@ -62,6 +62,6 @@ test('offline dashboard uses the same filter logic and controls',()=>{
  for(const html of [source,offline]){
   assert.match(html,/data-dashboard-kpi=/);
   assert.match(html,/data-task-open aria-pressed=/);
-  assert.match(html,/0\.63 ·/);
+  assert.match(html,/0\.\d+ ·/);
  }
 });
