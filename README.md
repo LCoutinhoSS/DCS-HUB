@@ -2,6 +2,14 @@
 
 Sistema web para agenda, eventos, checklist operacional, gestão de tarefas, equipes **DCS e Cerimonial**, documentos, matérias em formato editorial e administração de usuários.
 
+## Atualização 0.63 — Dashboard acionável
+
+- Os cinco indicadores abrem listas filtradas: eventos ativos de hoje, próximos sete dias, aprovações pendentes, tarefas abertas ou atrasadas.
+- A navegação pelos indicadores limpa filtros anteriores de equipe, responsável e pesquisa que poderiam ocultar registros. O filtro aberto pode ser desativado na tela de tarefas; a lista de eventos tem opções de situação/período e Limpar filtros.
+- Aplica-se à fonte principal e ao HTML portátil; o workflow existente gera a homologação. Nenhuma mudança no banco, permissões ou integrações Microsoft.
+- Testes de regressão incluídos em `tests/dashboard-shortcuts-063.test.js`; validação completa de CI e navegador depende da execução dos workflows.
+
+
 ## Ciclo 0.34–0.38
 
 Operações do dia, pesquisa de eventos, produtividade por equipe e relatórios CSV. A 0.38 adiciona testes de regressão e correções de navegação e atualização de relatórios. Recursos usam os dados acessíveis da sessão; não representam integração Microsoft, avaliação individual ou relatório oficial. [Critérios de lançamento](docs/ESTABILIDADE_038.md).
