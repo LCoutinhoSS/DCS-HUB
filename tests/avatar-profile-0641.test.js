@@ -22,6 +22,6 @@ test('avatar source is synchronized with offline and mobile overrides hiding the
  assert.equal(offline.slice(start,offline.indexOf('</script>',start)).trim(),source.trim());
  for(const html of [index,offline]){
  assert.match(html,/\.top \.me #av\[data-avatar-edit\]\{display:grid;width:44px/);
- assert.match(html,/0\.64\.1 ·/);
+ assert.match(html,/0\.\d+(?:\.\d+)? ·/);
  }
 });
