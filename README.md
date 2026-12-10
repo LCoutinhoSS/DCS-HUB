@@ -2,6 +2,13 @@
 
 Sistema web para agenda, eventos, checklist operacional, gestão de tarefas, equipes **DCS e Cerimonial**, documentos, matérias em formato editorial e administração de usuários.
 
+## Atualização 0.64 — Meu trabalho
+
+- Dashboard prioriza tarefas pessoais, atrasos e alertas. Indicadores levam ao quadro filtrado.
+- Título abre a tarefa; conclusão usa botão separado. A tarefa selecionada recebe foco e é trazida à área visível.
+- Aviso de ambiente compacto, com identificação de dados fictícios/teste visível e detalhes recolhidos. Indicadores gerais abaixo do trabalho pessoal.
+- Fonte e HTML portátil sincronizados; sem mudanças de banco ou permissões. Validação visual em navegador pendente.
+
 ## Atualização 0.63 — Dashboard acionável
 
 - Os cinco indicadores abrem listas filtradas: eventos ativos de hoje, próximos sete dias, aprovações pendentes, tarefas abertas ou atrasadas.
