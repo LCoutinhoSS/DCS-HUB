@@ -861,6 +861,8 @@ label{display:block;font-size:12px;color:var(--mu);margin-top:12px}
 .lifecycle{padding:14px 16px}.lifecycle-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}.lifecycle-track{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}.lifecycle-step{display:flex;flex-direction:column;align-items:center;text-align:center;position:relative;gap:4px;min-width:0;border:1px solid transparent;border-radius:10px;padding:7px 4px;min-height:88px}.lifecycle-step:hover,.lifecycle-step[aria-current=step]{background:var(--hv);border-color:var(--acc)}.life-node{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--gl2);border:1px solid var(--bd);color:var(--mu);position:relative;z-index:1}.lifecycle-step[data-state=done] .life-node{background:#277a58;color:white;border-color:transparent}.lifecycle-step[data-state=progress] .life-node{background:#876627;color:white;border-color:transparent}.lifecycle-step[data-state=cancelled] .life-node{background:#a54141;color:white;border-color:transparent}.lifecycle-step:not(:last-child)::after{content:'';position:absolute;top:24px;left:calc(50% + 19px);width:calc(100% - 33px);height:2px;background:var(--bd)}.lifecycle-step[data-state=done]::after{background:var(--ok)}.lifecycle-step strong{font-size:12px;overflow-wrap:anywhere}.lifecycle-step small{font-size:10px;color:var(--mu);overflow-wrap:anywhere}.life-help{margin-top:6px}.life-help summary{cursor:pointer;font-size:11px;color:var(--mu);padding:5px 0}.life-help p{margin:3px 0}.prep-detail>summary{cursor:pointer;font-weight:600;padding:10px 0}.prep-detail .prep-timeline{margin:4px 0 12px}.lifecycle-target{scroll-margin-top:10px}@media(max-width:600px){.lifecycle-track{grid-template-columns:1fr;gap:2px}.lifecycle-step{display:grid;grid-template-columns:34px minmax(0,1fr) minmax(70px,auto);align-items:center;text-align:left;min-height:50px;padding:5px 7px;gap:8px}.lifecycle-step:not(:last-child)::after{top:40px;left:23px;width:2px;height:16px}.lifecycle-step strong{font-size:13px}.lifecycle-step small{text-align:right;font-size:11px;max-width:120px}.life-node{width:32px;height:32px}.lifecycle{padding:12px}}
 /* 0.64 — meu trabalho */
 .personal-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0 12px}.personal-stat{display:grid;grid-template-columns:22px minmax(0,1fr);align-items:center;text-align:left;gap:3px 6px;border:1px solid var(--bd);background:var(--gl2);border-radius:12px;padding:12px;min-height:64px}.personal-stat svg{color:var(--acc)}.personal-stat[data-tone=overdue] svg{color:var(--rd)}.personal-stat[data-tone=alerts] svg{color:var(--wa)}.personal-stat b{font-size:23px;line-height:1}.personal-stat span{grid-column:1/-1;font-size:11px;overflow-wrap:anywhere;color:var(--mu)}.personal-stat:hover,.personal-task-link:hover,.personal-task-check:hover{background:var(--hv)}.personal-task{display:flex;align-items:stretch;border-bottom:1px solid var(--bd);border-left:3px solid transparent;border-radius:6px}.personal-task[data-tone=overdue]{border-left-color:var(--rd)}.personal-task[data-tone=soon]{border-left-color:var(--wa)}.personal-task-link{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:1;min-width:0;text-align:left;padding:10px 8px;min-height:48px}.personal-task-link b,.personal-task-link small{display:block;overflow-wrap:anywhere}.personal-task-link small{color:var(--mu);font-size:11px}.personal-task-link>span:last-child{font-size:22px;color:var(--mu)}.personal-task-check{display:grid;place-items:center;width:44px;min-height:48px;flex-shrink:0;border-left:1px solid var(--bd)}.personal-empty{display:flex;align-items:center;justify-content:center;gap:8px;padding:18px 4px;color:var(--mu)}.dash-environment{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--gl)}.dash-environment summary{cursor:pointer;color:var(--mu);font-size:12px;min-height:32px;display:flex;align-items:center;gap:5px}.dash-environment summary:before{content:'▸'}.dash-environment details[open] summary:before{content:'▾'}.dash-environment details{flex:1 1 220px}.dash-environment p{margin:4px 0;font-size:12px;color:var(--mu)}.dash-environment .btn{min-height:44px}.personal-heading{margin-bottom:6px}.dash-personal-grid{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}@media(max-width:900px){.dash-personal-grid{grid-template-columns:1fr}.personal-stat{min-height:70px;padding:9px}.personal-stat span{font-size:11px}}@media(max-width:360px){.personal-stat{padding:7px;gap:4px}.personal-stat b{font-size:20px}}
+/* 0.68 — pesquisa global */
+.global-pal{width:min(720px,94vw);top:8vh;max-height:84vh;max-height:84dvh;display:flex;flex-direction:column}.global-search-head{display:flex;align-items:center;border-bottom:1px solid var(--bd);padding-right:8px}.global-search-head input{border-bottom:0;min-width:0}.global-cats{display:flex;overflow-x:auto;gap:5px;padding:8px 10px;border-bottom:1px solid var(--bd);flex-shrink:0}.global-cats button{white-space:nowrap;min-height:34px;padding:5px 10px;border:1px solid var(--bd);border-radius:8px;font-size:12px;color:var(--mu)}.global-cats [aria-pressed=true]{color:var(--tx);border-color:var(--acc);background:var(--hv)}.global-pal #pl{overflow:auto;min-height:0}.global-pal .pi{min-height:48px;padding:10px 14px}.pal-result-text{flex:1;min-width:0;overflow-wrap:anywhere}.pal-result-text b,.pal-result-text small{display:block}.pal-result-text small{color:var(--mu);font-size:11px}.global-pal .pi em{font-size:10px;white-space:nowrap}.global-search-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 12px;border-top:1px solid var(--bd);font-size:11px;color:var(--mu)}.global-search-foot .btn{font-size:12px;min-height:40px;height:auto}@media(max-width:600px){.global-pal{top:5vh;max-height:82dvh}.global-cats button{min-height:44px}.global-search-foot .btn{min-height:44px}.global-pal .pi{min-height:52px}}
 /* 0.66 — mapa JK: configuração compacta, busca e área ampliada */
 .jk-config{margin:8px 0;border:1px solid var(--bd);border-radius:10px;padding:8px 10px}.jk-config>summary{cursor:pointer;font-weight:600;min-height:36px;align-content:center}.jk-waiting-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin:8px 0}.jk-waiting-head h4{margin:0}.jk-search-label{flex:1 1 180px;max-width:300px}.jk-search-label .fi{margin:0;min-height:44px;font-size:16px}.jk-scene.jk-expanded .jk-seat{width:112px;min-height:104px}.jk-scene.jk-expanded .jk-role{font-size:11px}.jk-scene.jk-expanded .jk-prism{font-size:12px}.jk-scene.jk-expanded .jk-back{height:145px}.jk-seat[data-state=empty]{border-bottom:4px solid #aaa}.jk-person-card[aria-pressed=true]{background:var(--hv)}@media(max-width:600px){.jk-search-label{max-width:100%}.jk-scene.jk-expanded .jk-seat{width:96px;min-height:100px}.jk-config>summary{min-height:44px}.jk-waiting-head{align-items:stretch}.jk-person-card{min-height:48px}}
 /* 0.62 — JK operacional, seleção por toque */
@@ -943,7 +945,7 @@ h1,h2{letter-spacing:-.022em}
   <aside class="auth-brand">
    <div class="auth-identity"><span class="mk">D</span><span>DCS HUB</span></div>
    <div class="auth-overline">Central de Operações · DCS / Cerimonial</div>
-   <h1>Conectando pessoas,<br><em>organizando cada detalhe.</em></h1><span class="presentation-version">0.67 · Presentation Edition</span>
+   <h1>Conectando pessoas,<br><em>organizando cada detalhe.</em></h1><span class="presentation-version">0.68 · Presentation Edition</span>
    <p>Uma experiência única para planejar eventos, administrar exposições, acompanhar tarefas e reunir o conhecimento institucional.</p>
    <div class="auth-features">
     <div class="auth-feature"><b>01 · Agenda unificada</b><small>Eventos, visitas e exposições</small></div>
@@ -1095,7 +1097,7 @@ function dash(){const h=Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Americ
  const I=[['Funções internas do HUB',window.DCS_BACKEND?.enabled?'Banco conectado':'Prévia ativa','s2'],['Autoridades SP','Pendente','s0'],['Outlook e Planner (Graph)','Desabilitada','s1'],['SharePoint e OneDrive','Desabilitada','s1']];
  const PB=[['Como preparar uma nominata','Cerimonial · há 2 dias'],['Primeiros passos na DCS','Integração · há 1 semana'],['Fluxo de aprovação de artes','Comunicação visual · há 2 semanas']];
  return `<div class="hd ops-heading"><div><span class="ops-kicker">DCS · Cerimonial</span><h1>${g}${person&&person!=='Servidor Demo'?', '+esc(person):''}!</h1><p>Central de Operações</p></div><div class="hd"><span class="pill">${new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</span><button class="btn pri" data-new>${ic('plus')}Nova atividade</button></div></div>
- <div class="dash-environment"><details><summary>${window.DCS_BACKEND?.enabled?'Homologação · somente dados de teste':'Demonstração · dados fictícios'}</summary><p>${window.DCS_BACKEND?.enabled?'Piloto restrito a dados de teste autorizados. Não é lançamento institucional.':'Não insira dados ou senhas reais.'} <span class="presentation-version">0.67 · Candidata à apresentação</span></p><button class="btn" data-go="primeiros-passos">Como começar</button></details></div>
+ <div class="dash-environment"><details><summary>${window.DCS_BACKEND?.enabled?'Homologação · somente dados de teste':'Demonstração · dados fictícios'}</summary><p>${window.DCS_BACKEND?.enabled?'Piloto restrito a dados de teste autorizados. Não é lançamento institucional.':'Não insira dados ou senhas reais.'} <span class="presentation-version">0.68 · Candidata à apresentação</span></p><button class="btn" data-go="primeiros-passos">Como começar</button></details></div>
  <div class="gr dash-personal-grid"><div class="cw"><section class="card p"><div class="hd personal-heading"><h2>Meu trabalho</h2><button class="btn" data-personal-tasks="open">Ver minhas tarefas</button></div><div id="personal-stats" class="personal-stats"></div><div id="tk"></div></section></div>
  <div class="cw"><section class="card p"><div class="hd"><h2>Agenda do dia</h2><button class="btn" data-go="agenda">Ver agenda</button></div><div id="ag"></div></section></div></div>
  <h2>Visão geral</h2><div class="kp" id="kp"></div>
@@ -1189,11 +1191,55 @@ function openNew(dt){if(!can())return;if(window.DCS_EVENTFLOW){window.DCS_EVENTF
  ov(`<div class="bk" data-close></div><form class="card md" id="nf" role="dialog" aria-modal="true" aria-label="Nova atividade"><h2>Nova atividade</h2><label>Título<input class="fi" name="t" required maxlength="120"></label><label>Categoria<select class="fi" name="c">${Object.entries(CAT).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('')}</select></label>
  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><label>Data<input class="fi" type="date" name="d" required value="${t.getFullYear()}-${p(t.getMonth()+1)}-${p(t.getDate())}"></label><label>Hora<input class="fi" type="time" name="h" required value="10:00"></label></div>
  <label>Término (opcional, para exposições e eventos de vários dias)<input class="fi" type="date" name="e"></label>${window.DCS_VENUES?window.DCS_VENUES.selectMarkup():"<p>Carregando espaços da ALESP…</p>"}<p class="mu">O checklist da categoria é criado uma única vez, sem duplicar itens se a atividade for editada depois.</p><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px"><button type="button" class="btn" data-close>Cancelar</button><button class="btn pri">Criar atividade</button></div></form>`)}
-let pi=0,pr=[];
-function openPal(){ov(`<div class="bk" data-close></div><div class="card pal" role="dialog" aria-modal="true" aria-label="Pesquisa global"><input id="pq" placeholder="Buscar páginas, eventos e tarefas…" autocomplete="off" aria-label="Pesquisar"><div id="pl" role="listbox"></div></div>`);palr('')}
-function palr(q){const all=[...NAV.map(n=>({t:n[1],k:'Página',i:n[2],go:n[0]})),{t:'Nova atividade',k:'Ação',i:'plus',nw:1},...E.map(e=>({t:e.t,k:'Evento',i:'cal',ev:e.id})),...T.map(t=>({t:t.t,k:'Tarefa',i:'check',go:'tarefas'}))];pr=all.filter(x=>nm(x.t).includes(nm(q))).slice(0,8);pi=0;palp()}
-function palp(){$('#pl').innerHTML=pr.length?pr.map((x,i)=>`<button class="pi${i===pi?' on':''}" role="option" aria-selected="${i===pi}" data-pi="${i}">${ic(x.i)}<span>${esc(x.t)}</span><em>${x.k}</em></button>`).join(''):'<p class="mu" style="padding:22px;text-align:center">Nada encontrado. Tente outro termo.</p>'}
-function palgo(i){const x=pr[i];if(!x)return;closeOv();if(x.go)location.hash=x.go;else if(x.nw)openNew();else openEv(x.ev)}
+let pi=0,pr=[],palCategory='all';
+function globalSearchRank(rows,q,category,limit=30){
+ const norm=x=>String(x??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim(),query=norm(q),tokens=query.split(/\s+/).filter(Boolean);
+ return rows.map((row,index)=>{
+  const title=norm(row.t),context=norm([row.sub,...(row.search||[])].join(' ')),all=title+' '+context;
+  if(category!=='all'&&row.k!==category||!tokens.every(t=>all.includes(t)))return null;
+  const score=!query?0:title===query?100:title.startsWith(query)?80:title.includes(query)?60:tokens.every(t=>title.includes(t))?40:10;
+  return {row,index,score};
+ }).filter(Boolean).sort((a,b)=>b.score-a.score||a.index-b.index).slice(0,limit).map(x=>x.row);
+}
+function globalSearchRows(){
+ const eventIds=new Set(E.map(e=>e.id)),eventName=id=>E.find(e=>e.id===id)?.t||'';
+ return [...NAV.filter(n=>n[0]!=='admin'||S.role==='Administrador').map(n=>({t:n[1],k:'Página',i:n[2],go:n[0]})),...(S.role==='Leitor'?[]:[{t:'Nova atividade',k:'Ação',i:'plus',nw:1}]),
+ ...E.map(e=>({t:e.t,k:'Evento',i:'cal',ev:e.id,sub:[e.loc,e.st].filter(Boolean).join(' · '),search:[e.requester_name,e.team,...(e.who||[])]})),
+ ...T.map(t=>({t:t.t,k:'Tarefa',i:'check',task:t.id,sub:[t.w,t.s||'Pendente',t.due].filter(Boolean).join(' · '),search:[t.ev,t.team]})),
+ ...E.flatMap(e=>(window.DCS_MEETINGS?.eventMeetings(e.id)||[]).filter(m=>eventIds.has(m.event_id)).map(m=>({t:m.title,k:'Reunião',i:'cal',meeting:m.id,sub:eventName(m.event_id),search:[m.attendees,m.status]}))),
+ ...(window.DCS_KNOWLEDGE?.searchEntries()||[]),...(window.DCS_AUTORIDADES?.searchEntries()||[])];
+}
+function openPal(){
+ palCategory='all';
+ ov(`<div class="bk" data-close></div><div class="card pal global-pal" role="dialog" aria-modal="true" aria-label="Pesquisa global"><div class="global-search-head"><input id="pq" placeholder="Buscar no HUB…" autocomplete="off" maxlength="150" role="combobox" aria-label="Pesquisar" aria-autocomplete="list" aria-expanded="true" aria-controls="pl"><button class="ib" data-close aria-label="Fechar pesquisa">${ic('x')}</button></div><div class="global-cats" role="group" aria-label="Tipo de resultado">${[['all','Tudo'],['Evento','Eventos'],['Tarefa','Tarefas'],['Reunião','Reuniões'],['Documento','Documentos'],['Artigo','Wiki'],['Autoridade','Autoridades']].map(([v,l])=>`<button type="button" data-pal-category="${v}" aria-pressed="${v==='all'}">${l}</button>`).join('')}</div><div id="pl" role="listbox" aria-label="Resultados"></div><div class="global-search-foot"><span id="pal-count" role="status"></span><button class="btn" type="button" data-pal-load>Consultar acervo e autoridades</button></div></div>`);
+ palr('');
+}
+function palr(q){const rows=globalSearchRows(),category=palCategory;pr=globalSearchRank(rows,q,category,30);pi=0;palp()}
+function palp(){
+ const list=$('#pl'),input=$('#pq');if(!list||!input)return;
+ list.innerHTML=pr.length?pr.map((x,i)=>`<button class="pi${i===pi?' on':''}" id="pal-result-${i}" role="option" aria-selected="${i===pi}" data-pi="${i}" type="button">${ic(x.i)}<span class="pal-result-text"><b>${esc(x.t)}</b>${x.sub?`<small>${esc(x.sub)}</small>`:''}</span><em>${esc(x.k)}</em></button>`).join(''):'<p class="mu" style="padding:22px;text-align:center">Nenhum resultado nos registros consultados.</p>';
+ if(pr.length)input.setAttribute('aria-activedescendant','pal-result-'+pi);else input.removeAttribute('aria-activedescendant');
+ $('#pal-count').textContent=pr.length+(pr.length===30?' resultados exibidos (limite 30)':' resultado(s)');
+}
+function palgo(i){
+ const x=pr[i];if(!x||!S.in)return;closeOv();
+ if(x.task){Object.assign(S,{tw:'all',tg:'all',onlyOpen:false,onlyOverdue:false,focusTask:x.task});if(S.route==='tarefas'){rr();focusSelectedTask()}else location.hash='tarefas';}
+ else if(x.meeting)window.DCS_MEETINGS?.openLinked(x.meeting);
+ else if(x.ev){S.ev=x.ev;S.tb='geral';if(S.route==='eventos')rr();else location.hash='eventos';}
+ else if(x.doc)window.DCS_KNOWLEDGE?.openSearchDoc(x.doc);
+ else if(x.article)location.hash='materia/'+encodeURIComponent(x.article);
+ else if(x.authority)window.DCS_AUTORIDADES?.openSearch(x.authority);
+ else if(x.nw)openNew();
+ else if(x.go){if(S.route===x.go){if(x.go==='eventos')S.ev=null;route()}else location.hash=x.go;}
+}
+async function loadPalSources(button){
+ const input=$('#pq');if(!input||!S.in)return;
+ button.disabled=true;button.textContent='Consultando…';
+ const jobs=[];if(window.DCS_KNOWLEDGE)jobs.push(window.DCS_KNOWLEDGE.ensureData());if(window.DCS_BACKEND?.enabled&&window.DCS_AUTORIDADES)jobs.push(window.DCS_AUTORIDADES.load());
+ const results=await Promise.allSettled(jobs);
+ if(!S.in||!input.isConnected)return;
+ palr(input.value);button.disabled=false;button.textContent=results.some(x=>x.status==='rejected')?'Consulta parcial · tentar novamente':'Atualizar consulta';
+}
 let noticeFilter='all',noticeTeam='all';
 function notificationAlerts(){
  const real=!!window.DCS_BACKEND?.enabled;
@@ -1225,6 +1271,8 @@ document.addEventListener('click',e=>{const g=k=>e.target.closest('['+k+']');let
  else if(x=g('data-ev'))openEv(x.dataset.ev);
  else if(g('data-new'))openNew();
  else if(g('data-pal'))openPal();
+ else if(x=g('data-pal-category')){palCategory=x.dataset.palCategory;$$('[data-pal-category]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.palCategory===palCategory)));palr($('#pq')?.value||'');$('#pq')?.focus()}
+ else if(x=g('data-pal-load'))loadPalSources(x);
  else if(x=g('data-pi'))palgo(+x.dataset.pi);
  else if(x=g('data-cat')){S.cat=x.dataset.cat;agenda()}
  else if(x=g('data-qc')){S.cat=x.dataset.qc;S.day=null;agenda();$('#ag').scrollIntoView({block:'center'})}
@@ -1273,7 +1321,7 @@ document.addEventListener('submit',e=>{if(e.target.id!=='nf')return;e.preventDef
  const venue=window.DCS_VENUES?.get(f.get('venue_id'));if(!venue||!venue.active){toast('Selecione um espaço ativo cadastrado da ALESP.');return;}const ev=mk(f.get('t').trim(),f.get('c'),new Date(+y,m-1,+d,+h,+mi),venue.name,['Você'],'Pendente');ev.venue_id=venue.id;ev.hist=['Criado por Servidor Demo, agora'];const en=f.get('e');if(en){const[y2,m2,d2]=en.split('-');ev.de=new Date(+y2,m2-1,+d2,18,0);if(ev.de<ev.d){toast('O término deve ser igual ou posterior ao início.');return}}E.push(ev);act('Nova atividade criada: '+ev.t);closeOv();toast('Atividade criada com o modelo “'+CAT[ev.c][0]+'”');refresh()});
 addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();S.in&&openPal();return}
  if(e.key==='Escape'){closeOv();closeSb();return}
- if($('#pq')){if(e.key==='ArrowDown'){e.preventDefault();pi=Math.min(pi+1,pr.length-1);palp()}else if(e.key==='ArrowUp'){e.preventDefault();pi=Math.max(pi-1,0);palp()}else if(e.key==='Enter'){e.preventDefault();palgo(pi)}}});
+ if($('#pq')&&e.target===$('#pq')&&!e.isComposing){if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(pr.length){pi=Math.max(0,Math.min(pr.length-1,pi+(e.key==='ArrowDown'?1:-1)));palp();$('#pal-result-'+pi)?.scrollIntoView({block:'nearest'});}}else if(e.key==='Enter'){e.preventDefault();palgo(pi)}}});
 const apr=()=>['Administrador','Gestor'].includes(S.role),ts=t=>t.s||(t.done?'Concluído':'Pendente'),ST=['Pendente','Em andamento','Aguardando aprovação','Concluído','Cancelado'];
 function page(){
   const view=$('#view'),paint=()=>{view.innerHTML=S.route==='agenda'?agPage():S.route==='eventos'?evPage():S.route==='reunioes'?(window.DCS_MEETINGS?.renderCenter()||'<section class="card p">Carregando reuniões…</section>'):kbPage();};
@@ -2396,7 +2444,16 @@ document.addEventListener('submit',e=>{
  if(e.target.id==='k-doc-form'){e.preventDefault();saveDocument(e.target);}
  if(e.target.id==='k-article-form'){e.preventDefault();saveArticle(e.target);}
 });
-window.DCS_KNOWLEDGE={render,renderArticlePage,eventDocsHtml,ensureData,reset};
+function searchEntries(){
+ if(!bridge()?.S?.in||!state.loaded)return [];
+ return [...state.docs.map(d=>({t:d.title,k:'Documento',i:'folder',doc:d.id,sub:[label(LABEL_KIND,d.kind),selectedEventName(d.event_id)].filter(Boolean).join(' · '),search:[d.description,...(d.tags||[])]})),...visibleArticles().map(a=>({t:a.title,k:'Artigo',i:'book',article:a.id,sub:a.status==='published'?'Wiki DCS':'Rascunho',search:[a.summary,a.category,...(a.tags||[])]}))];
+}
+function openSearchDoc(id){
+ const d=state.docs.find(x=>x.id===id);if(!bridge()?.S?.in||!d)return;
+ state.q='';state.kind='all';state.provider='all';
+ const root=$('#ov');bridge().closeOv();root.innerHTML='<div class="bk" data-close></div><div class="card md" role="dialog" aria-modal="true" aria-label="Documento"><h2>'+esc(d.title)+'</h2>'+cardDoc(d)+'<div class="hub-actions"><button class="btn" data-close>Fechar</button></div></div>';root.querySelector('button')?.focus();
+}
+window.DCS_KNOWLEDGE={render,renderArticlePage,eventDocsHtml,ensureData,reset,searchEntries,openSearchDoc};
 })();
 
 </script><script data-inline-source="src/teams.js">
@@ -3353,7 +3410,16 @@ document.addEventListener('click',e=>{
   rows=null;selected.clear();page=1;render();
  }
 });
-window.DCS_AUTORIDADES={render,load,reset(){rows=null;search='';kind='all';onlyEmail=false;city='all';page=1;layout='cards';selected.clear();},version:'1.0'};
+function searchEntries(){
+ if(!real()||!B()?.S?.in||!rows)return [];
+ return rows.filter(x=>x.name).map(x=>({t:x.name,k:'Autoridade',i:'users',authority:x.name,sub:[x.role,x.city].filter(Boolean).join(' · '),search:[x.org,x.partido]}));
+}
+function openSearch(name){
+ if(!real()||!B()?.S?.in)return;
+ search=String(name||'');kind='all';city='all';onlyEmail=false;page=1;
+ if(B().S.route==='autoridades')paint();else location.hash='autoridades';
+}
+window.DCS_AUTORIDADES={render,load,searchEntries,openSearch,reset(){rows=null;search='';kind='all';onlyEmail=false;city='all';page=1;layout='cards';selected.clear();},version:'1.0'};
 })();
 </script><script data-inline-source="src/meetings.js">
 /* DCS HUB v0.9 — Reuniões preparatórias vinculadas ao evento.
