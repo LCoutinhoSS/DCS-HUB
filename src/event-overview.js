@@ -123,7 +123,7 @@ function nextActions(ev,s){
   '<span class="sum-next-status">'+esc(ev.st||'Sem status')+'</span></div>'+
   (ended?'<p class="sum-next-note">Evento encerrado: as ações abaixo são somente para consulta.</p>':'')+
   '<div class="sum-next-grid">'+cards.map(renderCard).join('')+'</div>'+
-  '<p class="sum-next-note">Sem pendências registradas não significa evento pronto. Confira a Central de Pendências.</p></section>';
+  '<p class="sum-next-note">Sem pendências identificadas não equivale a evento pronto, reserva do espaço ou confirmação externa.</p></section>';
 }
 function resolvedCard(q,a){
  return '<article class="sum-answer"><span class="sum-done-marker">✓</span><div><b>'+esc(q.title)+'</b><p>'+esc(a.answer)+'</p>'+
