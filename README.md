@@ -2,6 +2,13 @@
 
 Sistema web para agenda, eventos, checklist operacional, gestão de tarefas, equipes **DCS e Cerimonial**, documentos, matérias em formato editorial e administração de usuários.
 
+## Atualização 0.66 — Plenário Virtual JK operacional
+
+- Perfis editores de eventos ativos podem montar um rascunho temporário do JK na homologação e na demonstração. Leitor e eventos encerrados continuam somente para consulta.
+- Busca por nome/cargo, seleção em ambas as ordens (pessoa ou cadeira primeiro), ampliação mantida durante o desenho e configuração recolhível.
+- Rascunhos em memória isolados por conta e descartados ao sair ou recarregar. Nenhuma posição é persistida no banco; não altera ordem protocolar, nominatas ou prismas. Layout e capacidade física precisam de conferência.
+- Fonte e portátil sincronizados; verificações de lógica e sintaxe executadas, validação completa em navegador pendente.
+
 ## Atualização 0.65 — Linha do tempo visual
 
 - Cinco etapas clicáveis na ficha do evento: solicitação, planejamento, preparação, execução e encerramento. Layout horizontal no computador e vertical no celular.
