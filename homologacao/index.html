@@ -161,6 +161,8 @@ h1,h2{letter-spacing:-.022em}
 .pill{font-weight:500;border:1px solid var(--bd)}.pill.bad{background:rgba(212,80,63,.14);color:var(--rd);border-color:transparent}
 .k{position:relative;overflow:hidden}.k::before{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,var(--acc),var(--gold))}
 .k .ci{box-shadow:0 10px 18px -8px rgba(16,36,58,.5)}.ev,.tk{border:1px solid transparent}.ev:hover,.tk:hover{border-color:var(--bd)}.q{border-radius:16px}.q:hover{box-shadow:var(--sh2)}
+/* 0.64.1 — avatar acessível em desktop e celular */
+.avatar-mode-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0}.avatar-mode-options .btn{min-height:44px;height:auto;justify-content:center;padding:6px;font-size:13px;text-align:center}.avatar-actions .btn{min-height:44px;flex:1;justify-content:center}.avatar-controls .fi{min-height:44px;font-size:16px}.me #av[data-avatar-edit]{display:grid;flex-shrink:0}.me #av[data-avatar-edit]:focus-visible{outline:2px solid var(--acc);outline-offset:5px}@media(max-width:900px){.top .me #av[data-avatar-edit]{display:grid;width:44px;height:44px;margin-right:5px}.avatar-controls{gap:6px}.avatar-mode-options .btn{font-size:12px}}
 .av[data-avatar-edit]{width:36px;height:36px;position:relative;cursor:pointer;box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--gold)}
 .av[data-avatar-edit]::after{content:"✎";position:absolute;right:-5px;bottom:-5px;width:15px;height:15px;border-radius:50%;display:grid;place-items:center;font-size:9px;color:#fff;background:var(--acc);border:2px solid var(--bg)}
 .av>svg,.av>img{width:100%;height:100%;border-radius:50%;display:block;object-fit:cover}
@@ -176,7 +178,7 @@ h1,h2{letter-spacing:-.022em}
   <aside class="auth-brand">
    <div class="auth-identity"><span class="mk">D</span><span>DCS HUB</span></div>
    <div class="auth-overline">Central de Operações · DCS / Cerimonial</div>
-   <h1>Conectando pessoas,<br><em>organizando cada detalhe.</em></h1><span class="presentation-version">0.64 · Presentation Edition</span>
+   <h1>Conectando pessoas,<br><em>organizando cada detalhe.</em></h1><span class="presentation-version">0.64.1 · Presentation Edition</span>
    <p>Uma experiência única para planejar eventos, administrar exposições, acompanhar tarefas e reunir o conhecimento institucional.</p>
    <div class="auth-features">
     <div class="auth-feature"><b>01 · Agenda unificada</b><small>Eventos, visitas e exposições</small></div>
@@ -328,7 +330,7 @@ function dash(){const h=Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Americ
  const I=[['Funções internas do HUB',window.DCS_BACKEND?.enabled?'Banco conectado':'Prévia ativa','s2'],['Autoridades SP','Pendente','s0'],['Outlook e Planner (Graph)','Desabilitada','s1'],['SharePoint e OneDrive','Desabilitada','s1']];
  const PB=[['Como preparar uma nominata','Cerimonial · há 2 dias'],['Primeiros passos na DCS','Integração · há 1 semana'],['Fluxo de aprovação de artes','Comunicação visual · há 2 semanas']];
  return `<div class="hd ops-heading"><div><span class="ops-kicker">DCS · Cerimonial</span><h1>${g}${person&&person!=='Servidor Demo'?', '+esc(person):''}!</h1><p>Central de Operações</p></div><div class="hd"><span class="pill">${new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</span><button class="btn pri" data-new>${ic('plus')}Nova atividade</button></div></div>
- <div class="dash-environment"><details><summary>${window.DCS_BACKEND?.enabled?'Homologação · somente dados de teste':'Demonstração · dados fictícios'}</summary><p>${window.DCS_BACKEND?.enabled?'Piloto restrito a dados de teste autorizados. Não é lançamento institucional.':'Não insira dados ou senhas reais.'} <span class="presentation-version">0.64 · Candidata à apresentação</span></p><button class="btn" data-go="primeiros-passos">Como começar</button></details></div>
+ <div class="dash-environment"><details><summary>${window.DCS_BACKEND?.enabled?'Homologação · somente dados de teste':'Demonstração · dados fictícios'}</summary><p>${window.DCS_BACKEND?.enabled?'Piloto restrito a dados de teste autorizados. Não é lançamento institucional.':'Não insira dados ou senhas reais.'} <span class="presentation-version">0.64.1 · Candidata à apresentação</span></p><button class="btn" data-go="primeiros-passos">Como começar</button></details></div>
  <div class="gr dash-personal-grid"><div class="cw"><section class="card p"><div class="hd personal-heading"><h2>Meu trabalho</h2><button class="btn" data-personal-tasks="open">Ver minhas tarefas</button></div><div id="personal-stats" class="personal-stats"></div><div id="tk"></div></section></div>
  <div class="cw"><section class="card p"><div class="hd"><h2>Agenda do dia</h2><button class="btn" data-go="agenda">Ver agenda</button></div><div id="ag"></div></section></div></div>
  <h2>Visão geral</h2><div class="kp" id="kp"></div>
