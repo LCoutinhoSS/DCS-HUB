@@ -66,20 +66,23 @@ function status(rec,ev){
  }
  return {text:rec.approved_version?'Nova revisão necessária':'Rascunho a revisar',key:'draft'};
 }
+function materialThumbnail(kind,blocks){
+ const list=Array.isArray(blocks)?blocks:[];
+ if(kind==='prismas')return '<div class="material-thumb prism-thumb" aria-hidden="true"><div class="prism-face"><b>'+esc(String(list.find(x=>x.kind==='title')?.text||'NOME DA AUTORIDADE').slice(0,70))+'</b><small>PRISMA · MODELO</small></div><div class="prism-fold"></div></div>';
+ return '<div class="material-thumb" aria-hidden="true"><div class="material-mini-paper"><div class="mini-brand">DCS HUB</div><strong>'+esc(kinds[kind]||'Documento')+'</strong>'+(list.length?list.slice(0,4).map(x=>'<div class="mini-excerpt">'+esc(String(x.text||'').slice(0,90))+'</div>').join(''):'<i></i><i></i><i></i><i></i>')+'</div></div>';
+}
 function cards(ev){
- return '<div class="materials-grid">'+Object.entries(kinds).map(([kind,label])=>{
-  const rec=get(ev.id,kind),s=status(rec,ev),isRoute=kind==='roteiro';
-  return '<article class="materials-card"><div class="materials-card-top">'+
-   '<span class="materials-symbol">'+({roteiro:'01',resumo_reuniao:'02',nominata:'03',prismas:'04'}[kind]||'•')+'</span>'+
-   '<span class="materials-status materials-'+s.key+'">'+esc(s.text)+'</span></div>'+
-   '<h3>'+esc(label)+'</h3>'+
-   '<p>'+(isRoute?'Sequência de abertura, falas, homenagens e encerramento. Horários não informados ficam a confirmar.':
-     (kind==='resumo_reuniao'?'Decisões alinhadas com o gabinete, pendências e responsáveis.':kind==='nominata'?'Nomes, cargos, saudações e representações conferidas com a mesa.':'Dois lados para dobrar, somente integrantes confirmados da mesa, em PowerPoint editável.'))+'</p>'+
-   (rec?'<small>Versão '+rec.version+' · salvo '+esc(fmt(rec.saved_at))+'</small>':
-    '<small>Sem documento criado para este evento.</small>')+
-   (rec||canOperate(ev)?'<button class="btn '+(rec?'':'pri')+'" data-material-open="'+esc(kind)+'"> '+
-   (rec?'Visualizar / revisar':'Preparar documento')+'</button>':'<span class="material-version">Sem documento disponível para consulta</span>')+'</article>';
- }).join('')+'</div>';
+ const items=Object.entries(kinds).map(([kind,label])=>{const rec=get(ev.id,kind),draft=drafts.get(draftKey(ev.id,kind));return {kind,label,rec,draft,s:status(rec,ev)};});
+ const count=key=>items.filter(x=>x.s.key===key&&!x.draft).length;
+ return '<div class="materials-library-counts"><div><b>'+items.length+'</b><small>Modelos</small></div><div><b>'+count('approved')+'</b><small>Aprovados</small></div><div><b>'+items.filter(x=>x.draft||['draft','stale'].includes(x.s.key)).length+'</b><small>Para revisar</small></div></div><div class="materials-grid">'+items.map(({kind,label,rec,draft,s})=>{
+ const prism=kind==='prismas',format=prism?'PPTX':'DOCX',local=!!draft;
+ return '<article class="materials-card material-library-card">'+materialThumbnail(kind,draft||rec?.blocks)+
+ '<div class="materials-card-top"><span class="material-format">'+format+'</span><span class="materials-status materials-'+(local?'draft':s.key)+'">'+esc(local?'Rascunho local não salvo':s.text)+'</span></div>'+
+ '<h3>'+esc(label)+'</h3>'+
+ (rec?'<small>Versão '+esc(rec.version)+' · salvo '+esc(fmt(rec.saved_at))+'</small>':'<small>Sem versão salva</small>')+
+ '<div class="material-library-actions">'+(rec||local||canOperate(ev)?'<button type="button" class="btn '+(rec?'':'pri')+'" data-material-open="'+esc(kind)+'">'+(local?'Continuar rascunho':rec?(canOperate(ev)?'Abrir / revisar':'Visualizar'):'Preparar documento')+'</button>':'<span class="material-version">Indisponível para consulta</span>')+
+ (rec&&s.key==='approved'&&!local?'<button type="button" class="btn" data-material-export="'+esc(kind)+'">Baixar '+format+'</button>':'')+'</div></article>';
+ }).join('')+'</div><details class="ui-help"><summary>Sobre os modelos e a exportação</summary><p>Roteiro: sequência do evento. Resumo: decisões e providências. Nominata: saudações e cargos. Prismas: identificação da mesa em dois lados. Revise os documentos antes de exportar.</p></details>';
 }
 function selectTypes(current){
  return '<select class="fi material-type-select" data-material-type>'+
@@ -134,8 +137,8 @@ function editView(ev){
 function render(ev){
  if(!ensure(ev.id))return '<section class="card p"><p>Carregando documentos do evento…</p></section>';
  return '<div class="materials-shell"><header class="materials-head"><div class="hub-kicker">Cerimonial · Documentos do evento</div>'+
- '<h2>Materiais para impressão</h2><p>Roteiro · Resumo da reunião · Nominatas · Prismas</p>'+
- '<p>Prepare, corrija, salve e revise antes de exportar. Os documentos originais não estão armazenados no GitHub público.</p></header>'+
+ '<h2>Materiais para impressão</h2>'+
+ '<p>Revise antes de exportar. Modelos originais não publicados no GitHub.</p></header>'+
  (editor?.eventId===ev.id?editView(ev):cards(ev))+
  '</div>';
 }
