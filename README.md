@@ -2,6 +2,13 @@
 
 Sistema web para agenda, eventos, checklist operacional, gestão de tarefas, equipes **DCS e Cerimonial**, documentos, matérias em formato editorial e administração de usuários.
 
+## Atualização 0.65 — Linha do tempo visual
+
+- Cinco etapas clicáveis na ficha do evento: solicitação, planejamento, preparação, execução e encerramento. Layout horizontal no computador e vertical no celular.
+- Indicadores calculados com o status registrado e itens aplicáveis do checklist; não inferem reserva, presença, prontidão ou execução pelo horário. Cancelamento aparece em todas as etapas.
+- Detalhes anteriores da preparação continuam disponíveis, recolhidos na Visão rápida. Sem alterações no banco ou nas permissões.
+- Fonte e HTML portátil sincronizados, testes de regressão adicionados. Validação completa de CI e navegador pendente.
+
 ## Correção 0.64.1 — Avatar no perfil e no celular
 
 - Editor de avatar disponível na demonstração e na homologação para usuários autenticados, com chave local por conta. Iniciais, avatar desenhado ou foto local; não sincroniza entre dispositivos e não envia fotos ao Supabase.
