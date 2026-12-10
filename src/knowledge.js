@@ -504,5 +504,14 @@ document.addEventListener('submit',e=>{
  if(e.target.id==='k-doc-form'){e.preventDefault();saveDocument(e.target);}
  if(e.target.id==='k-article-form'){e.preventDefault();saveArticle(e.target);}
 });
-window.DCS_KNOWLEDGE={render,renderArticlePage,eventDocsHtml,ensureData,reset};
+function searchEntries(){
+ if(!bridge()?.S?.in||!state.loaded)return [];
+ return [...state.docs.map(d=>({t:d.title,k:'Documento',i:'folder',doc:d.id,sub:[label(LABEL_KIND,d.kind),selectedEventName(d.event_id)].filter(Boolean).join(' · '),search:[d.description,...(d.tags||[])]})),...visibleArticles().map(a=>({t:a.title,k:'Artigo',i:'book',article:a.id,sub:a.status==='published'?'Wiki DCS':'Rascunho',search:[a.summary,a.category,...(a.tags||[])]}))];
+}
+function openSearchDoc(id){
+ const d=state.docs.find(x=>x.id===id);if(!bridge()?.S?.in||!d)return;
+ state.q='';state.kind='all';state.provider='all';
+ const root=$('#ov');bridge().closeOv();root.innerHTML='<div class="bk" data-close></div><div class="card md" role="dialog" aria-modal="true" aria-label="Documento"><h2>'+esc(d.title)+'</h2>'+cardDoc(d)+'<div class="hub-actions"><button class="btn" data-close>Fechar</button></div></div>';root.querySelector('button')?.focus();
+}
+window.DCS_KNOWLEDGE={render,renderArticlePage,eventDocsHtml,ensureData,reset,searchEntries,openSearchDoc};
 })();
