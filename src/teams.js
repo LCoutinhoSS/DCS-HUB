@@ -66,10 +66,14 @@ function filterHtml(selected='all'){
  return '<select class="fi" style="width:auto;min-width:140px;margin:0;height:38px" data-f="tg" aria-label="Filtrar tarefas por equipe"><option value="all">Todas as equipes</option>'+
  '<option value="DCS"'+(selected==='DCS'?' selected':'')+'>DCS</option><option value="Cerimonial"'+(selected==='Cerimonial'?' selected':'')+'>Cerimonial</option></select>';
 }
+function operationalPeople(){return list().filter(p=>p.active&&(real()||p.id!=='demo-ges'));}
 function teamSection(){
- const counts={DCS:list().filter(p=>p.active&&p.department==='DCS').length,Cerimonial:list().filter(p=>p.active&&p.department==='Cerimonial').length};
+ const counts={DCS:operationalPeople().filter(p=>p.department==='DCS').length,Cerimonial:operationalPeople().filter(p=>p.department==='Cerimonial').length};
  return '<div class="hub-stats">'+[['DCS',counts.DCS],['Cerimonial',counts.Cerimonial],['Servidores ativos',counts.DCS+counts.Cerimonial],['Equipes',2]].map(([label,n])=>
   '<div class="card hub-stat"><small>'+esc(label)+'</small><b>'+n+'</b></div>').join('')+'</div>';
+}
+function taskCount(p){
+ return (bridge()?.T||[]).filter(x=>!x.done&&!['Concluído','Cancelado'].includes(x.s)&&(real()?!!p.id&&x.assigneeId===p.id:x.w===p.label||(x.w==='Você'&&p.label===demoMe()))).length;
 }
 function render(){
  const view=document.querySelector('#view');
@@ -78,8 +82,8 @@ function render(){
  teamSection()+
  '<div class="team-grid">'+groups.map(([name,caption,description])=>
  '<section class="card hub-panel"><div class="hub-kicker">'+esc(caption)+'</div><h2>'+name+'</h2><p class="mu">'+esc(description)+'</p>'+
- '<div class="team-members">'+list().filter(p=>p.active&&p.department===name).map(p=>
- '<div class="team-person"><span class="admin-initials">'+esc(p.full_name.split(' ').slice(0,2).map(x=>x[0]).join(''))+'</span><span><b>'+esc(p.full_name)+'</b><small>'+esc(p.label==='Você'?'Sua conta demonstrativa':!real()&&p.id==='demo-adm'?'Gestora da área · ADM total':!real()&&['demo-dcs','demo-cv'].includes(p.id)?'ADM':p.role==='manager'?'Gestor':p.role==='admin'?'Administrador':'Servidor')+'</small></span></div>').join('')+'</div></section>').join('')+'</div>'+
+ '<div class="team-members">'+operationalPeople().filter(p=>p.department===name).map(p=>
+ '<div class="team-person team-premium-person"><span class="admin-initials">'+esc(p.full_name.split(' ').slice(0,2).map(x=>x[0]).join(''))+'</span><span><b>'+esc(p.full_name)+'</b><small>'+esc(p.label==='Você'?'Sua conta demonstrativa':!real()&&p.id==='demo-adm'?'Gestora da área · ADM total':!real()&&['demo-dcs','demo-cv'].includes(p.id)?'ADM':p.role==='manager'?'Gestor':p.role==='admin'?'Administrador':'Servidor')+'</small></span><div class="team-person-metrics"><b>'+taskCount(p)+'</b><small>Tarefas abertas</small></div></div>').join('')+'</div></section>').join('')+'</div>'+(!real()?'<details class="ui-help"><summary>Conta genérica de teste</summary><p>Gestor Demo — somente para testar perfis, fora da equipe operacional.</p></details>':'')+
  '<details class="ui-help"><summary>Sobre equipes e permissões</summary><p>Alterações em Administração → Gerenciar. Grupos operacionais do HUB não substituem vínculos formais da ALESP.</p></details></div>';
 }
 function refresh(){
