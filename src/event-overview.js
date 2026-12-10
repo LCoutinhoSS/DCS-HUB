@@ -68,7 +68,7 @@ function header(ev,s){
  '<div class="sum-metric"><b>'+s.checksDone+'/'+s.checks.length+'</b><small>Etapas concluídas</small></div>';
  return '<div class="sum-header">'+
  '<div class="sum-head-top"><div><span class="hub-kicker">Resumo operacional · '+esc(type)+'</span><h2>O essencial para a equipe</h2>'+
- '<p>Dados reais do evento e respostas já registradas. O que não foi confirmado aparece como pendência, sem suposições.</p></div>'+
+ '<p>Definições e pendências registradas</p></div>'+
  '<div class="hub-actions"><button class="btn" data-sum-refresh="'+esc(ev.id)+'">Atualizar</button>'+
  '<button class="btn" data-sum-copy="'+esc(ev.id)+'">Copiar resumo</button></div></div>'+
  '<div class="sum-facts">'+
@@ -123,7 +123,7 @@ function nextActions(ev,s){
   '<span class="sum-next-status">'+esc(ev.st||'Sem status')+'</span></div>'+
   (ended?'<p class="sum-next-note">Evento encerrado: as ações abaixo são somente para consulta.</p>':'')+
   '<div class="sum-next-grid">'+cards.map(renderCard).join('')+'</div>'+
-  '<p class="sum-next-note">Leitura dos registros do HUB; sem pendências identificadas não equivale a evento pronto, reserva do espaço ou confirmação externa. Consulte também a Central de Pendências.</p></section>';
+  '<p class="sum-next-note">Sem pendências registradas não significa evento pronto. Confira a Central de Pendências.</p></section>';
 }
 function resolvedCard(q,a){
  return '<article class="sum-answer"><span class="sum-done-marker">✓</span><div><b>'+esc(q.title)+'</b><p>'+esc(a.answer)+'</p>'+
@@ -210,13 +210,31 @@ document.addEventListener('input',e=>{
  const key=e.target.dataset?.closingField;if(!['audience','occurrences','followup','evaluation','author'].includes(key))return;
  const ev=B()?.E?.find(x=>x.id===B()?.S?.ev);if(ev)closingData(ev)[key]=e.target.value;
 });
+function preparationStages(ev,s){
+ const cancelled=ev.st==='Cancelado',closed=ev.st==='Concluído';
+ const stages=[
+ ['Solicitação','geral',ev.requester_name?'done':'pending',ev.requester_name?'Solicitante informado':'A identificar'],
+ ['Data e espaço','cal',ev.d&&ev.loc?'done':'pending',ev.d&&ev.loc?'Dados informados':'A definir'],
+ ['Confirmação','pendencias',['Confirmado','Em andamento','Concluído'].includes(ev.st)?'done':'pending',ev.st||'A definir'],
+ ['Gabinete','gabinete',s.questions.length&&s.done===s.questions.length?'done':'pending',s.done+'/'+s.questions.length+' definições'],
+ ['Participantes','participantes',s.people.length?'progress':'pending',s.people.length+' cadastrados'],
+ ['Execução','chk',s.checks.length&&s.checksDone===s.checks.length?'done':s.checksDone?'progress':'pending',s.checksDone+'/'+s.checks.length+' etapas'],
+ ['Materiais','materiais','review','Conferir documentos'],
+ ['Encerramento','his',closed?'done':'pending',closed?'Concluído':'A acompanhar']
+ ];
+ return stages.map(([label,tab,state,detail])=>({label,tab,state:cancelled?'cancelled':state,detail:cancelled?'Evento cancelado':detail}));
+}
+function preparationTimeline(ev,s){
+ const labels={done:'Registrado',pending:'Pendente',progress:'Em preparação',review:'Conferir',cancelled:'Cancelado'};
+ return '<section class="prep-timeline"><div class="sum-section-head"><h3>Linha do tempo de preparação</h3><small>Indicadores dos registros</small></div><div class="prep-stages">'+preparationStages(ev,s).map(x=>'<button type="button" class="prep-stage" data-state="'+x.state+'" data-sum-tab="'+x.tab+'"><span class="prep-dot" aria-hidden="true">'+(x.state==='done'?'✓':x.state==='cancelled'?'×':x.state==='progress'?'◐':'○')+'</span><strong>'+esc(x.label)+'</strong><small>'+esc(x.detail)+'</small><small class="prep-state">'+labels[x.state]+'</small></button>').join('')+'</div><p class="mu">Dados cadastrados não equivalem à reserva ou à prontidão integral do evento.</p></section>';
+}
 function render(ev){
  const s=details(ev);
  if(s.loading)return '<section class="sum-loading">Preparando visão rápida com as respostas compartilhadas…</section>';
  if(s.error)return '<section class="sum-loading">Não foi possível consultar a ficha: '+esc(s.error)+
  ' <button class="btn" data-sum-refresh="'+esc(ev.id)+'">Tentar novamente</button></section>';
  return '<div class="sum-shell">'+(window.DCS_BACKEND?.enabled?'':'<div class="sum-demo-note">Prévia demonstrativa · informações fictícias</div>')+
- header(ev,s)+nextActions(ev,s)+'<div class="sum-grid"><div class="sum-main">'+pendingSection(s)+answersSection(ev,s)+meetingSection(s)+'</div>'+
+ header(ev,s)+preparationTimeline(ev,s)+nextActions(ev,s)+'<div class="sum-grid"><div class="sum-main">'+pendingSection(s)+answersSection(ev,s)+meetingSection(s)+'</div>'+
  '<div class="sum-aside">'+tasksSection(s)+peopleSection(s)+materialsSection(ev)+'</div></div>'+closingSection(ev,s)+'</div>';
 }
 function summaryText(ev){
