@@ -2,6 +2,12 @@
 
 Sistema web para agenda, eventos, checklist operacional, gestão de tarefas, equipes **DCS e Cerimonial**, documentos, matérias em formato editorial e administração de usuários.
 
+## Atualização 0.67 — Central visual de reuniões
+
+- Nova página Reuniões no menu e no Dashboard, com cartões por situação, pesquisa por título, evento e participantes e progresso das tarefas não canceladas.
+- Pauta, ata e decisões ficam recolhidas até abrir o cartão. Links levam ao evento e à tarefa vinculada. Agendamento exige vínculo a evento ativo.
+- Sem mudanças de banco, autenticação ou integrações externas. Fonte e HTML portátil atualizados, mantendo a adaptação de armazenamento offline. Validação completa de navegador pendente.
+
 ## Atualização 0.66 — Plenário Virtual JK operacional
 
 - Perfis editores de eventos ativos podem montar um rascunho temporário do JK na homologação e na demonstração. Leitor e eventos encerrados continuam somente para consulta.
