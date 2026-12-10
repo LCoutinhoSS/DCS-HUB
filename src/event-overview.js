@@ -234,7 +234,7 @@ function render(ev){
  if(s.error)return '<section class="sum-loading">Não foi possível consultar a ficha: '+esc(s.error)+
  ' <button class="btn" data-sum-refresh="'+esc(ev.id)+'">Tentar novamente</button></section>';
  return '<div class="sum-shell">'+(window.DCS_BACKEND?.enabled?'':'<div class="sum-demo-note">Prévia demonstrativa · informações fictícias</div>')+
- header(ev,s)+preparationTimeline(ev,s)+nextActions(ev,s)+'<div class="sum-grid"><div class="sum-main">'+pendingSection(s)+answersSection(ev,s)+meetingSection(s)+'</div>'+
+ header(ev,s)+'<details class="prep-detail"><summary>Detalhes da preparação</summary>'+preparationTimeline(ev,s)+'</details>'+nextActions(ev,s)+'<div class="sum-grid"><div class="sum-main">'+pendingSection(s)+answersSection(ev,s)+meetingSection(s)+'</div>'+
  '<div class="sum-aside">'+tasksSection(s)+peopleSection(s)+materialsSection(ev)+'</div></div>'+closingSection(ev,s)+'</div>';
 }
 function summaryText(ev){
