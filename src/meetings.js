@@ -3,14 +3,14 @@
  */
 (function(){
 'use strict';
-let meetings=[],selected=null;
+let meetings=[],selected=null,filter='all',query='';
 const B=()=>window.DCS_BRIDGE;
 const $=q=>document.querySelector(q);
 const real=()=>!!window.DCS_BACKEND?.enabled;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const labels={agendada:'Agendada',realizada:'Realizada',cancelada:'Cancelada'};
 function setData(items){if(real())meetings=items||[];}
-function reset(){meetings=[];selected=null;}
+function reset(){meetings=[];selected=null;filter='all';query='';}
 function get(id){return meetings.find(x=>x.id===id);}
 function eventMeetings(eventId){return meetings.filter(m=>m.event_id===eventId).sort((a,b)=>new Date(b.starts_at)-new Date(a.starts_at));}
 function formatDate(value){try{return new Date(value).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});}catch(_){return 'A definir';}}
@@ -19,38 +19,41 @@ function toInputDate(value){
  const pad=n=>String(n).padStart(2,'0');
  return date.getFullYear()+'-'+pad(date.getMonth()+1)+'-'+pad(date.getDate())+'T'+pad(date.getHours())+':'+pad(date.getMinutes());
 }
-function cards(eventId){
- const list=eventMeetings(eventId);
- if(!list.length)return '<div class="meeting-empty"><h3>Sem reuniões preparatórias registradas</h3>'+
- '<p class="mu">Agende a primeira reunião, registre a pauta e transforme os encaminhamentos em tarefas com responsável e prazo.</p></div>';
- return list.map(m=>{
-  const tasks=(B()?.T||[]).filter(t=>t.meeting_id===m.id);
-  const expanded=selected===m.id;
-  return '<article class="meeting-item"><div class="meeting-summary">'+
-   '<div><div class="hub-kicker">'+esc(formatDate(m.starts_at))+' · '+esc(m.format||'presencial')+'</div>'+
-   '<h3>'+esc(m.title)+'</h3><p>'+esc(labels[m.status]||m.status)+' · '+tasks.length+' encaminhamento(s) atribuído(s)</p></div>'+
-   '<div class="hub-actions"><button class="btn" data-meeting-toggle="'+esc(m.id)+'">'+(expanded?'Recolher':'Ver pauta e ata')+'</button>'+
-   (B()?.S.role==='Leitor'?'':'<button class="btn" data-meeting-edit="'+esc(m.id)+'">Editar</button>')+'</div></div>'+
-   (expanded?'<div class="meeting-detail"><div class="meeting-kv"><b>Participantes</b><p>'+esc(m.attendees||'Não informados')+'</p></div>'+
-   '<div class="meeting-kv"><b>Pauta</b><p>'+esc(m.agenda||'A definir')+'</p></div>'+
-   '<div class="meeting-kv"><b>Ata / registro</b><p>'+esc(m.minutes||'A preencher após a reunião')+'</p></div>'+
-   '<div class="meeting-kv"><b>Decisões e encaminhamentos</b><p>'+esc(m.decisions||'Nenhuma decisão registrada')+'</p></div>'+
-   '<h4>Tarefas originadas nesta reunião</h4>'+
-   (tasks.length?tasks.map(t=>'<div class="meeting-task"><b>'+esc(t.t)+'</b><small>'+esc(t.w)+' · '+esc(t.due)+' · '+esc(t.s)+'</small></div>').join(''):'<p class="mu">Sem tarefas vinculadas.</p>')+
-   (B()?.S.role==='Leitor'?'':'<button class="btn pri" data-meeting-task="'+esc(m.id)+'">+ Criar tarefa de encaminhamento</button>')+'</div>':'')+
-   '</article>';
- }).join('');
+function meetingRows(items,events,filter,query){
+ const byId=new Map(events.map(e=>[e.id,e])),fold=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim(),q=fold(query);
+ return items.filter(m=>byId.has(m.event_id)&&(filter==='all'||m.status===filter)&&(!q||fold([m.title,byId.get(m.event_id).t,m.attendees].join(' ')).includes(q))).sort((a,b)=>{
+ const rank=m=>m.status==='agendada'?0:m.status==='realizada'?1:2;
+ return rank(a)-rank(b)||(rank(a)===0?new Date(a.starts_at)-new Date(b.starts_at):new Date(b.starts_at)-new Date(a.starts_at));
+ });
 }
-function renderEvent(ev){
- const list=eventMeetings(ev.id);
- return '<div class="meeting-hub"><div class="meeting-header"><div><h2>Reuniões preparatórias</h2><p class="mu">'+list.length+' reunião(ões) vinculada(s) a este evento. Pautas, atas e encaminhamentos ficam no mesmo lugar.</p></div>'+
- (B()?.S.role==='Leitor'?'':'<button class="btn pri" data-meeting-add="'+esc(ev.id)+'">+ Agendar reunião</button>')+
- '</div>'+cards(ev.id)+'</div>';
+function meetingTaskCounts(tasks){const active=tasks.filter(t=>t.s!=='Cancelado');return {total:active.length,done:active.filter(t=>t.s==='Concluído'||t.done).length};}
+const canEdit=ev=>!!ev&&!!B()?.S?.role&&B().S.role!=='Leitor'&&!['Concluído','Cancelado'].includes(ev.st);
+function cards(list,central=false){
+ if(!list.length)return '<div class="meeting-empty"><b>Nenhuma reunião encontrada</b></div>';
+ return '<div class="meeting-cards">'+list.map(m=>{
+ const ev=(B()?.E||[]).find(e=>e.id===m.event_id),tasks=(B()?.T||[]).filter(t=>t.meeting_id===m.id),count=meetingTaskCounts(tasks),expanded=selected===m.id,editable=canEdit(ev);
+ const dt=new Date(m.starts_at),valid=Number.isFinite(+dt),day=valid?dt.toLocaleDateString('pt-BR',{day:'2-digit',timeZone:'America/Sao_Paulo'}):'—',month=valid?dt.toLocaleDateString('pt-BR',{month:'short',timeZone:'America/Sao_Paulo'}):'—',hour=valid?dt.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',timeZone:'America/Sao_Paulo'}):'A definir';
+ return '<article class="meeting-item" data-meeting-card="'+esc(m.id)+'" data-status="'+esc(m.status)+'"><div class="meeting-summary"><div class="meeting-date"><b>'+esc(day)+'</b><small>'+esc(month)+'</small></div><div class="meeting-main"><div class="meeting-meta"><span>'+esc(hour)+' · '+esc(({presencial:'Presencial',hibrida:'Híbrida',virtual:'Virtual'})[m.format]||'A definir')+'</span><span class="meeting-status" data-status="'+esc(m.status)+'">'+esc(labels[m.status]||m.status)+'</span></div><h3>'+esc(m.title)+'</h3>'+(central?'<small class="mu">'+esc(ev?.t||'Evento indisponível')+'</small>':'')+'<div class="meeting-progress"><span>'+count.done+'/'+count.total+' tarefas concluídas</span>'+(count.total?'<progress max="'+count.total+'" value="'+count.done+'" aria-label="Tarefas concluídas"></progress>':'')+'</div></div></div>'+
+ '<div class="meeting-card-actions"><button type="button" class="btn" data-meeting-toggle="'+esc(m.id)+'" aria-expanded="'+expanded+'">'+(expanded?'Recolher':'Pauta e ata')+'</button>'+(editable?'<button class="btn" type="button" data-meeting-edit="'+esc(m.id)+'">Editar</button>':'')+(central?'<button class="btn" type="button" data-meeting-event="'+esc(m.id)+'">Evento</button>':'')+'</div>'+
+ (expanded?'<div class="meeting-detail">'+[['Participantes',m.attendees],['Pauta',m.agenda],['Ata / registro',m.minutes],['Decisões e encaminhamentos',m.decisions]].map(([label,value])=>'<div class="meeting-kv"><b>'+label+'</b><p>'+esc(value||'A definir')+'</p></div>').join('')+'<h4>Tarefas vinculadas</h4>'+
+ (tasks.length?tasks.map(t=>'<button type="button" class="meeting-task" data-notif-task="'+esc(t.id)+'"><b>'+esc(t.t)+'</b><small>'+esc(t.w||'Sem responsável')+' · '+esc(t.due||'Sem prazo')+' · '+esc(t.s||'Pendente')+' ›</small></button>').join(''):'<p class="mu">Sem tarefas vinculadas.</p>')+
+ (editable&&m.status!=='cancelada'?'<button class="btn pri" data-meeting-task="'+esc(m.id)+'">+ Criar tarefa de encaminhamento</button>':'')+'</div>':'')+'</article>';
+ }).join('')+'</div>';
 }
+function renderEvent(ev){const list=meetingRows(eventMeetings(ev.id),[ev],'all','');return '<div class="meeting-hub"><div class="meeting-header"><h2>Reuniões preparatórias <span class="pill">'+list.length+'</span></h2><div class="hub-actions"><button class="btn" data-go="reunioes">Todas</button>'+(canEdit(ev)?'<button class="btn pri" data-meeting-add="'+esc(ev.id)+'">+ Agendar reunião</button>':'')+'</div></div>'+cards(list)+'</div>';}
+function renderCenter(){
+ const events=B()?.E||[],all=meetingRows(meetings,events,'all',''),list=meetingRows(meetings,events,filter,query);
+ return '<div class="meeting-hub meeting-center"><div class="meeting-header"><h1>Reuniões preparatórias</h1>'+(events.some(canEdit)?'<button class="btn pri" data-meeting-new>+ Agendar reunião</button>':'')+'</div><div class="meeting-filters" role="group" aria-label="Filtrar reuniões">'+[['all','Todas'],['agendada','Agendadas'],['realizada','Realizadas'],['cancelada','Canceladas']].map(([k,l])=>'<button class="meeting-filter" type="button" data-meeting-filter="'+k+'" aria-pressed="'+(filter===k)+'"><b>'+(k==='all'?all.length:all.filter(m=>m.status===k).length)+'</b><span>'+l+'</span></button>').join('')+'</div><form id="meeting-search" class="meeting-search"><input type="search" class="fi" aria-label="Pesquisar reuniões" name="query" placeholder="Reunião, evento ou participante" maxlength="150" value="'+esc(query)+'"><button class="btn" type="submit">Buscar</button></form>'+cards(list,true)+'</div>';
+}
+function chooseEvent(){
+ const events=(B()?.E||[]).filter(canEdit);if(!events.length)return B()?.toast('Nenhum evento ativo disponível');
+ $('#ov').innerHTML='<div class="bk" data-close></div><form class="card md" id="meeting-event-picker" role="dialog" aria-modal="true" aria-label="Escolher evento"><h2>Vincular a um evento</h2><label>Evento<select class="fi" name="event_id" required><option value="">Selecione</option>'+events.map(e=>'<option value="'+esc(e.id)+'">'+esc(e.t)+'</option>').join('')+'</select></label><div class="hub-actions"><button type="button" class="btn" data-close>Cancelar</button><button class="btn pri" type="submit">Continuar</button></div></form>';$('#meeting-event-picker select')?.focus();
+}
+function openLinked(id){const m=get(id);if(!m||!(B()?.E||[]).some(e=>e.id===m.event_id))return;selected=id;B().S.ev=m.event_id;B().S.tb='preps';if(B().S.route==='eventos')B().rr();else location.hash='eventos';}
 function showForm(eventId,meetingId){
  if(B()?.S.role==='Leitor')return;
  const event=B()?.E?.find(e=>e.id===eventId),m=meetingId?get(meetingId):null;
- if(!event){B()?.toast('Evento indisponível');return;}
+ if(!canEdit(event)||meetingId&&(!m||m.event_id!==eventId)){B()?.toast('Evento indisponível para edição');return;}
  const option=(v,l)=>'<option value="'+v+'"'+((m?.[v]||m?.format||'presencial')===v?' selected':'')+'>'+l+'</option>';
  const st=(v,l)=>'<option value="'+v+'"'+((m?.status||'agendada')===v?' selected':'')+'>'+l+'</option>';
  $('#ov').innerHTML='<div class="bk" data-close></div><form class="card md meeting-form" id="meeting-form" role="dialog" aria-modal="true" aria-label="Reunião preparatória">'+
@@ -70,23 +73,26 @@ function showForm(eventId,meetingId){
 }
 async function saveMeeting(form){
  const f=new FormData(form),id=String(f.get('id')||''),eventId=String(f.get('event_id')||'');
- const value=String(f.get('starts_at')||'');const d=new Date(value);
+ if(!canEdit(B()?.E?.find(e=>e.id===eventId))||id&&get(id)?.event_id!==eventId)throw Error('Evento indisponível para edição');const value=String(f.get('starts_at')||'');const d=new Date(value);if(!Number.isFinite(+d))throw Error('Data inválida');let savedId=id;
  const data={title:String(f.get('title')||'').trim(),starts_at:d.toISOString(),
    duration_minutes:Number(f.get('duration_minutes')),format:String(f.get('format')),
    status:String(f.get('status')),attendees:String(f.get('attendees')||''),
    agenda:String(f.get('agenda')||''),minutes:String(f.get('minutes')||''),decisions:String(f.get('decisions')||'')};
  if(data.title.length<3||!Number.isFinite(d.getTime())||data.duration_minutes<15||data.duration_minutes>720)throw Error('Preencha título, data e duração');
  if(real()){
-  if(id)await window.DCS_BACKEND.updateMeeting(id,data);
-  else await window.DCS_BACKEND.createMeeting({...data,event_id:eventId});
+  if(id)savedId=await window.DCS_BACKEND.updateMeeting(id,data);
+  else savedId=await window.DCS_BACKEND.createMeeting({...data,event_id:eventId});
  }else if(id)Object.assign(get(id),data,{updated_at:new Date().toISOString()});
  else meetings.unshift({...data,id:'demo-meet-'+Date.now(),event_id:eventId,created_at:new Date().toISOString(),created_by:'demo-me'});
- selected=id||meetings.find(x=>x.event_id===eventId&&x.title===data.title)?.id||null;
+ selected=savedId||meetings.find(x=>x.event_id===eventId&&x.title===data.title)?.id||null;
+ if(B().S.route==='reunioes'){filter='all';query='';B().rr();}
  B().closeOv();
  if(B().S.route==='eventos'){B().S.ev=eventId;B().S.tb='preps';B().rr();}
  B().toast('Reunião salva'+(real()?' no banco':' na demonstração'));
 }
 document.addEventListener('click',e=>{
+ const f=e.target.closest('[data-meeting-filter]');if(f&&['all','agendada','realizada','cancelada'].includes(f.dataset.meetingFilter)){filter=f.dataset.meetingFilter;B().rr();document.querySelector('[data-meeting-filter="'+filter+'"]')?.focus();return;}
+ if(e.target.closest('[data-meeting-new]')){chooseEvent();return;}const linked=e.target.closest('[data-meeting-event]');if(linked){openLinked(linked.dataset.meetingEvent);return;}
  const add=e.target.closest('[data-meeting-add]');
  if(add){showForm(add.dataset.meetingAdd,null);return;}
  const edit=e.target.closest('[data-meeting-edit]');
@@ -94,15 +100,16 @@ document.addEventListener('click',e=>{
  const toggle=e.target.closest('[data-meeting-toggle]');
  if(toggle){selected=selected===toggle.dataset.meetingToggle?null:toggle.dataset.meetingToggle;B().rr();return;}
  const task=e.target.closest('[data-meeting-task]');
- if(task){const m=get(task.dataset.meetingTask);if(!m)return;B().openNt(m.event_id,m.id);}
+ if(task){const m=get(task.dataset.meetingTask);if(!m||m.status==='cancelada'||!canEdit(B()?.E?.find(e=>e.id===m.event_id)))return;B().openNt(m.event_id,m.id);}
 });
 document.addEventListener('submit',e=>{
+ if(e.target.id==='meeting-search'){e.preventDefault();query=String(new FormData(e.target).get('query')||'').slice(0,150);B().rr();return;}if(e.target.id==='meeting-event-picker'){e.preventDefault();showForm(String(new FormData(e.target).get('event_id')||''),null);return;}
  if(e.target.id!=='meeting-form')return;
  e.preventDefault();const btn=e.target.querySelector('button[type=submit]');btn.disabled=true;
  saveMeeting(e.target).catch(err=>B()?.toast('Erro ao salvar reunião: '+err.message))
   .finally(()=>{if(btn.isConnected)btn.disabled=false;});
 });
-window.DCS_MEETINGS={renderEvent,setData,eventMeetings,get,reset};
+window.DCS_MEETINGS={renderEvent,renderCenter,openLinked,setData,eventMeetings,get,reset};
 // Recupera as reuniões se a sessão autenticada iniciou antes do módulo.
-if(real()&&B()?.S?.in)window.DCS_BACKEND.refreshMeetings().then(()=>{if(B().S.route==='eventos')B().rr();}).catch(e=>console.warn('[DCS HUB] Reuniões:',e));
+if(real()&&B()?.S?.in)window.DCS_BACKEND.refreshMeetings().then(()=>{if(['eventos','reunioes'].includes(B().S.route))B().rr();}).catch(e=>console.warn('[DCS HUB] Reuniões:',e));
 })();
