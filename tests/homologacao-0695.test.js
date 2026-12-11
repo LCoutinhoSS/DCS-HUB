@@ -1,0 +1,69 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+
+const source=fs.readFileSync(new URL('../src/event-briefing.js',import.meta.url),'utf8');
+const pick=(start,end)=>{
+ const a=source.indexOf(start),b=source.indexOf(end,a);
+ assert.ok(a>=0&&b>a,'Trecho de regressão não localizado');
+ return source.slice(a,b);
+};
+const policy=pick('const essentialBriefingKeys=','function compactBriefing(ev)');
+const formId=pick('const submittedFormId=','const esc=');
+const forms=pick('// Evita submissão HTML nativa','function jkRemovalDialog');
+function fixture(real=true){
+ const events=[];
+ const ev={id:'event-test',kind:'sessao_solene'};
+ const plan={loaded:true,selected:'MI-01',personSelected:''};
+ const state={route:'eventos',ev:ev.id,tb:'participantes',jkFocus:ev.id};
+ const ctx={live:()=>real,document:{addEventListener(type,fn,capture){events.push({type,fn,capture});}},console,
+  B:()=>({E:[ev],S:state,rr(){ctx.redraws++;},closeOv(){ctx.closes++;},toast(){}}),
+  FormData:class {get(k){return {event_id:ev.id,seat:'MI-01',id:'',name:'Pessoa de teste',role:'Cargo fictício'}[k];}},
+  jkPlans:new Map([[ev.id,plan]]),jkCanEdit:()=>true,current:()=>({participants:[]}),jkNewId:()=>'jk-draft-test',
+  jkQuickSave(...args){ctx.saved=args;return true;},redraws:0,closes:0};
+ vm.createContext(ctx);
+ vm.runInContext(formId+forms,ctx);
+ return {ctx,events,state,plan};
+}
+test('nome id do campo não desvia o envio HTML da mesa real',()=>{
+ const {ctx,events,state,plan}=fixture();
+ const form={id:{value:''},getAttribute:k=>k==='id'?'jk-quick-form':null};
+ let prevented=0;
+ const event={target:form,preventDefault(){prevented++;}};
+ for(const x of events.filter(x=>x.type==='submit'))x.fn(event);
+ assert.ok(prevented>=1);
+ assert.equal(ctx.saved[4],'Pessoa de teste');
+ assert.equal(ctx.saved[5],'Cargo fictício');
+ assert.equal(ctx.redraws,1);
+ assert.equal(ctx.closes,1);
+ assert.equal(state.ev,'event-test');
+ assert.equal(state.tb,'participantes');
+ assert.equal(state.jkFocus,'event-test');
+ assert.equal(plan.selected,'');
+});
+test('formulário de cadastro oficial também reconhece o atributo id',()=>{
+ const {ctx,events}=fixture();
+ const form={id:{value:'uuid'},getAttribute:()=> 'gab-person-form'};
+ let prevented=false;
+ events.find(x=>x.capture).fn({target:form,preventDefault(){prevented=true;}});
+ assert.equal(prevented,true);
+ assert.equal(vm.runInContext('submittedFormId',ctx)(form),'gab-person-form');
+ assert.match(source,/submittedFormId\(frm\)==='gab-person-form'\?savePerson\(frm\):saveAnswer\(frm\)/);
+});
+test('checklist principal real: 12 pontos no JK, 10 nos demais; demo inalterada',()=>{
+ const keys=['mesa','autoridades','script','convite_oficial','documentos_homenageados','comunicacao_visual','reserva_espacos','disposicao_mesa','tribuna_honra','cerimonial_mestre','falas_extras','hino','homenageados','biografias','honrarias','apresentacoes','publico','mobiliario','assentos','buffet','copa','estacionamento','receptivo','acessibilidade','sinalizacao'];
+ const all=keys.map(key=>({key}));
+ const ev={kind:'sessao_solene'};
+ for(const real of [true,false]){
+  const ctx=vm.createContext({live:()=>real});
+  vm.runInContext(policy,ctx);
+  const compact=vm.runInContext('compactQuestions',ctx);
+  const jk=compact(ev,all),outro=compact(ev,all.filter(q=>!['disposicao_mesa','tribuna_honra'].includes(q.key)));
+  assert.equal(jk.length,real?12:25);
+  assert.equal(outro.length,real?10:23);
+  assert.equal(all.length,25);
+  if(real)assert.ok(!jk.some(q=>['documentos_homenageados','estacionamento'].includes(q.key)));
+ }
+ assert.match(source,/Informações complementares/);
+});
