@@ -5,7 +5,7 @@ import {runInNewContext} from 'node:vm';
 const source=readFileSync(new URL('../src/event-briefing.js',import.meta.url),'utf8');
 const offline=readFileSync(new URL('../offline/index.html',import.meta.url),'utf8');
 const main=readFileSync(new URL('../index.html',import.meta.url),'utf8');
-const c={};runInNewContext(source.slice(source.indexOf('function jkZoom('),source.indexOf('function jkRender(')),c);
+const c={};runInNewContext(source.slice(source.indexOf('const jkAreas='),source.indexOf('function jkRender(')),c);
 test('conceptual map keeps a continuous table and separate tribute area at every zoom',()=>{
  const p={active:{MS:[],MI:Array(9).fill('x'),TH:Array(17).fill('x')},zoom:100,view:'publico'};
  const g=c.jkSceneGeometry(p);
