@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 
-const source=fs.readFileSync(new URL('../src/event-briefing.js',import.meta.url),'utf8');
+const source=fs.readFileSync(new URL('../src/event-briefing-real.js',import.meta.url),'utf8');
 const pick=(start,end)=>{
  const a=source.indexOf(start),b=source.indexOf(end,a);
  assert.ok(a>=0&&b>a,'Trecho de regressão não localizado');
