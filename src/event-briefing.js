@@ -10,6 +10,12 @@ const Q=(section,key,title,hint='')=>({section,key,title,hint});
 const sets={
 sessao_solene:[
  Q('Protocolo e mesa','mesa','Quem compõe a mesa?','Registre o resumo aqui e os nomes completos na aba Pessoas e mesa'),
+ Q('Protocolo e mesa','autoridades','Lista de presença: autoridades, personalidades e homenageados','Nomes e cargos em Pessoas e mesa'),
+ Q('Protocolo e mesa','script','Script e roteiro da sessão'),
+ Q('Cerimônia e homenagens','convite_oficial','Convite oficial da Casa: orientações e disparo'),
+ Q('Cerimônia e homenagens','documentos_homenageados','Documentação dos homenageados recebida com uma semana de antecedência?','Registre somente a confirmação de recebimento; não anexe nem informe RG ou CPF'),
+ Q('Cerimônia e homenagens','comunicacao_visual','Comunicação visual necessária?'),
+ Q('Público e infraestrutura','reserva_espacos','Reserva dos espaços de apoio confirmada?'),
  Q('Protocolo e mesa','disposicao_mesa','No Plenário JK, a mesa terá 3 lugares superiores ou 5 inferiores?'),
  Q('Protocolo e mesa','tribuna_honra','Os assentos da Tribuna de Honra serão utilizados?'),
  Q('Protocolo e mesa','cerimonial_mestre','Quem será o mestre de cerimônias?'),
@@ -116,6 +122,28 @@ function rememberAnswer(form){const d=new FormData(form),id=draftKey(String(d.ge
 
 function reset(){if(B()?.S)B().S.jkFocus=null;jkPlans.clear();answerDrafts.clear();invitationDrafts.clear();data.clear();pending.clear();directory=null;onlyPending=false;guestFilter='all';}
 function questions(kind){return sets[kind]||sets.reuniao;}
+function questionsForEvent(ev){
+ const kind=ev.kind||((ev.c==='cer'&&/sessão solene/i.test(ev.t||''))?'sessao_solene':'reuniao');
+ const profile=jkVenueProfile(ev);
+ return questions(kind).filter(q=>!['disposicao_mesa','tribuna_honra'].includes(q.key)||profile?.tribute);
+}
+const shortBriefingLabels={mesa:'Composição da mesa',autoridades:'Lista de presença',script:'Script / roteiro',convite_oficial:'Convite oficial',documentos_homenageados:'Documentação recebida (antecedência de 7 dias)',comunicacao_visual:'Comunicação visual',reserva_espacos:'Reserva de espaços',disposicao_mesa:'Disposição das mesas do JK',tribuna_honra:'Tribuna de Honra',cerimonial_mestre:'Mestre de cerimônias',falas_extras:'Falas fora da mesa',hino:'Hino / corpo musical',homenageados:'Homenageados',biografias:'Biografia',honrarias:'Honraria / homenagem',apresentacoes:'Áudio, vídeos e apresentações',publico:'Expectativa de público',mobiliario:'Mobiliário',assentos:'Reserva de assentos',buffet:'Buffet · antes/depois',copa:'Copa · água e café',estacionamento:'Estacionamento / acesso',receptivo:'Receptivo',acessibilidade:'Acessibilidade',sinalizacao:'Sinalização'};
+function briefingProgress(qs,answers){const by=new Map(answers.map(a=>[a.question_key,a]));return {total:qs.length,resolved:qs.filter(q=>['confirmed','not_applicable'].includes(by.get(q.key)?.status)).length};}
+function compactBriefing(ev){
+ const wait=info(ev.id);if(wait)return wait;
+ const qs=questionsForEvent(ev),answers=current(ev.id).answers||[],by=new Map(answers.map(a=>[a.question_key,a])),stats=briefingProgress(qs,answers),canEdit=!!B()?.S?.role&&editable(ev);
+ const groups=[...new Set(qs.map(q=>q.section))];
+ const rows=groups.map(group=>{
+  const groupQs=qs.filter(q=>q.section===group),n=briefingProgress(groupQs,answers),visible=groupQs.filter(q=>questionVisible(onlyPending,by.get(q.key)?.status,answerDrafts.has(draftKey(ev.id,q.key))));
+  if(!visible.length)return '';
+  return '<section class="brief-compact-group"><h3>'+esc(group)+' <small>'+n.resolved+'/'+n.total+'</small></h3>'+visible.map(q=>{
+   const ans=by.get(q.key),st=ans?.status||'pending',draft=answerDrafts.get(draftKey(ev.id,q.key)),label=shortBriefingLabels[q.key]||q.title,linked=['mesa','autoridades','homenageados','disposicao_mesa','tribuna_honra'].includes(q.key);
+   const status=st==='confirmed'?'✓':st==='not_applicable'?'—':'○';
+   return '<details class="brief-compact-row" data-detail-key="brief-'+esc(q.key)+'" '+(draft?'open':'')+'><summary><span class="brief-check" data-state="'+esc(st)+'" aria-label="'+esc(statusLabel[st]||st)+'">'+status+'</span><span class="brief-value"><b>'+esc(label)+'</b><small>'+esc(ans?.answer||'A preencher')+'</small></span><span class="brief-status">'+esc(statusLabel[st]||st)+'</span></summary><div class="brief-edit">'+(linked?'<button class="btn" data-gab-jump="participantes">Abrir pessoas e mesa</button>':'')+(q.hint?'<small class="mu">'+esc(q.hint)+'</small>':'')+(canEdit?'<form class="gab-answer-form" data-gab-form><input type="hidden" name="event_id" value="'+esc(ev.id)+'"><input type="hidden" name="question_key" value="'+esc(q.key)+'"><input type="hidden" name="expected_updated_at" value="'+esc(draft?.expected??ans?.updated_at??'')+'"><small class="mu" data-answer-draft-note '+(draft?'':'hidden')+'>Rascunho não salvo</small>'+(draftConflict(draft,ans)?'<p role="alert" class="hub-note">Resposta alterada em outra sessão. Versão atual: '+esc(ans?.answer||'Sem resposta')+'</p>':'')+'<textarea class="fi" name="answer" rows="2" maxlength="3000" aria-label="'+esc(label)+'" placeholder="Informação breve">'+esc(draft?.answer??ans?.answer??'')+'</textarea><div class="gab-answer-bottom"><select class="fi" name="status" aria-label="Situação">'+Object.entries(statusLabel).map(([k,v])=>'<option value="'+k+'" '+((draft?.status||st)===k?'selected':'')+'>'+esc(v)+'</option>').join('')+'</select><button type="submit" class="btn pri">Salvar</button></div></form>':'<p class="gab-read-answer">'+esc(ans?.answer||'Não informado')+'</p>')+'</div></details>';
+  }).join('')+'</section>';
+ }).join('');
+ return '<section class="brief-compact"><div class="brief-compact-head"><div><h2>Checklist de preparação</h2><small>'+stats.resolved+' de '+stats.total+' informações resolvidas</small></div><button class="btn" data-gab-only-pending aria-pressed="'+onlyPending+'">'+(onlyPending?'Mostrar tudo':'Somente pendências')+'</button></div><progress max="'+Math.max(1,stats.total)+'" value="'+stats.resolved+'" aria-label="Informações resolvidas"></progress>'+ (rows||'<p class="mu">Nenhuma pendência neste filtro.</p>')+'</section>';
+}
 function current(id){return data.get(id)||{answers:[],participants:[]};}
 function editable(ev){return B()?.S?.role!=='Leitor'&&!['Concluído','Cancelado'].includes(ev.st);}
 function refreshView(id){
@@ -168,7 +196,7 @@ const info=(id)=>{
 function renderBriefing(ev){
  const waiting=info(ev.id);if(waiting)return waiting;
  const rows=current(ev.id).answers||[],byKey=new Map(rows.map(x=>[x.question_key,x]));
- const qs=questions(ev.kind||'reuniao');
+ const qs=questionsForEvent(ev);
  const answered=qs.filter(q=>byKey.get(q.key)?.status==='confirmed').length;
  const resolved=qs.filter(q=>['confirmed','not_applicable'].includes(byKey.get(q.key)?.status)).length;
  const unresolved=qs.filter(q=>!['confirmed','not_applicable'].includes(byKey.get(q.key)?.status)).length;
@@ -798,7 +826,7 @@ async function saveAnswer(form){
  const d=new FormData(form),ev=String(d.get('event_id')),key=String(d.get('question_key')),
    answer=String(d.get('answer')||'').trim(),status=String(d.get('status')),
    expectedUpdatedAt=String(d.get('expected_updated_at')||'')||null;
- if(!questions(B().E.find(x=>x.id===ev)?.kind).some(q=>q.key===key))throw Error('Pergunta desconhecida');
+ const event=B().E.find(x=>x.id===ev);if(!event||!B()?.S?.role||!editable(event)||!questionsForEvent(event).some(q=>q.key===key))throw Error('Pergunta desconhecida ou sem permissão');
  if(answer.length>3000)throw Error('Resposta muito longa');
  if(live())await window.DCS_BACKEND.saveEventBriefingAnswer(ev,key,answer,status,expectedUpdatedAt);
  else{
@@ -893,5 +921,5 @@ document.addEventListener('click',e=>{
  }
 });
 window.addEventListener?.('beforeunload',e=>{if(answerDrafts.size){e.preventDefault();e.returnValue='';}});
-window.DCS_GABINETE={renderBriefing,renderParticipants,renderJkFocus,hasVenueVisualizer:ev=>!!jkVenueProfile(ev),exitJkFocus:jkExitFocus,questions,ensure,getData(id){if(!live()&&!data.has(id))ensure(id);return data.get(id)||null;},reset};
+window.DCS_GABINETE={renderBriefing,compactBriefing,questionsForEvent,renderParticipants,renderJkFocus,hasVenueVisualizer:ev=>!!jkVenueProfile(ev),exitJkFocus:jkExitFocus,questions,ensure,getData(id){if(!live()&&!data.has(id))ensure(id);return data.get(id)||null;},reset};
 })();
