@@ -53,7 +53,7 @@ test('o mesmo resumo serve a um Leitor sem liberar edição do briefing',()=>{
 
 test('ficha carrega registro de teste fictício e o resumo consulta o mesmo cache',()=>{
  assert.match(gab,/getData\(id\)/);
- assert.match(gab,/\['geral','gabinete','participantes'\]/);
+ assert.match(gab,/\['geral','gabinete','participantes','detalhes'\]/);
  assert.match(gab,/Convidada Exemplo/);
  assert.match(gab,/Demonstração/);
  assert.match(ov,/getData\?\./);
