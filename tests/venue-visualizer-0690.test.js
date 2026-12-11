@@ -22,10 +22,11 @@ test('changing venue releases tribute occupants without deleting people or allow
  c.jkResize(p,'TH',1);p.seats['TH-01']='a';
  assert.ok(c.jkNormalizeVenue(p,c.jkVenueProfile({loc:places[5]})));
  assert.equal(p.active.TH.length,0);assert.equal(p.seats['TH-01'],undefined);
- assert.equal(c.jkVisibleAreas(p).length,2);assert.equal(c.jkAvailableTemplates(p).length,3);
+ assert.equal(c.jkVisibleAreas(p).length,1);assert.equal(c.jkAvailableTemplates(p).length,3);
  assert.equal(c.jkApplyTemplate(p,'completa'),false);
  c.jkResize(p,'TH',17);assert.equal(p.active.TH.length,0);
- assert.ok(c.jkApplyTemplate(p,'dupla'));
+ assert.equal(c.jkApplyTemplate(p,'dupla'),false);
+ assert.ok(c.jkApplyTemplate(p,'estendida'));
  const people=[{id:'a',full_name:'Pessoa A',active:true}];
  const d=c.jkPrintData({loc:places[5]},p,people,false);
  assert.equal(d.waiting.length,1);assert.equal(d.areas.some(a=>a.area==='TH'),false);
