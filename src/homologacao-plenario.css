@@ -53,3 +53,16 @@ html[data-auth-mode="real"] .jk-panel[data-venue-visual="jk"] .jk-scene .jk-row[
 @media (prefers-reduced-motion: reduce) {
   html[data-auth-mode="real"] .jk-panel .jk-seat { transition: none; }
 }
+
+/* Movimentação por toque: seletor nativo e botões com área de toque confortável. */
+html[data-auth-mode="real"] .jk-panel .jk-move-control {
+  color: #174d77;
+  background: #edf5fc;
+  border: 1px solid #aac4db;
+}
+html[data-auth-mode="real"] .jk-panel .jk-waiting-actions { display:flex; flex-wrap:wrap; gap:4px; }
+html[data-auth-mode="real"] .jk-panel .jk-waiting-actions button { flex:1 1 auto; }
+html[data-auth-mode="real"] .jk-move-dialog [data-jk-move-destination] { width:100%; min-height:48px; font-size:16px; }
+html[data-auth-mode="real"] .jk-move-dialog .hub-actions { display:flex; gap:8px; flex-wrap:wrap; }
+html[data-auth-mode="real"] .jk-move-dialog .hub-actions button { flex:1 1 120px; min-height:44px; }
+html[data-auth-mode="real"] .jk-move-dialog [data-jk-move-preview] { min-height:24px; }
