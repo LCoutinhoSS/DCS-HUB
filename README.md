@@ -2,6 +2,12 @@
 
 Sistema web para agenda, eventos, checklist operacional, gestão de tarefas, equipes **DCS e Cerimonial**, documentos, matérias em formato editorial e administração de usuários.
 
+## Atualização 0.68.5 — Modelos rápidos de composição JK
+
+- Quatro sugestões visuais editáveis: mesa compacta (5 inferiores), ampliada (9 inferiores), duas mesas (5 superiores/9 inferiores), com tribuna (5/9/17). São configurações de trabalho, não capacidade física oficial.
+- Aplicar modelo preserva posições compatíveis, devolve ocupantes excedentes à lista sem assento mediante confirmação e mantém exclusões, nomes e cargos. Desfazer restaura a configuração anterior. Salvar usa a mesma composição por evento; sem migração.
+- Corrigidas incompatibilidades de três testes antigos (estado vazio de reuniões, simulação de DOM e contagem de estilos da página portátil). Dez verificações de lógica realizadas. CI e teste visual da nova versão ainda sujeitos à confirmação.
+
 ## Atualização 0.68.4 — Área de edição ampliada do JK
 
 - Tela cheia dentro da área do aplicativo, com comandos de composição, saída por botão ou Esc e formulários disponíveis. Zoom de 60% a 180%, reset em 100%, rolagem horizontal mantida em atualizações do mesmo mapa.
