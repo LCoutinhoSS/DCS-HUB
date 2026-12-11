@@ -11,9 +11,12 @@ export default defineConfig({
       order: 'pre',
       handler(html) {
         if (process.env.VITE_DCS_MODE !== 'homologacao') return html;
-        const original = 'src="./src/event-briefing.js"';
-        if (html.split(original).length !== 2) throw new Error('Entrada do editor de eventos não localizada');
-        return html.replace(original, 'src="./src/event-briefing-real.js"');
+        for (const name of ['event-briefing','eventflow']) {
+          const original = 'src="./src/'+name+'.js"';
+          if (html.split(original).length !== 2) throw new Error('Entrada do módulo não localizada: '+name);
+          html = html.replace(original, 'src="./src/'+name+'-real.js"');
+        }
+        return html;
       }
     }
   }]
