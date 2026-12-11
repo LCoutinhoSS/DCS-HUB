@@ -4,7 +4,9 @@ import {readFileSync} from 'node:fs';
 import {Script} from 'node:vm';
 const html=readFileSync(new URL('../offline/index.html',import.meta.url),'utf8');
 test('index portátil incorpora todos os CSS e scripts do modo demonstração',()=>{
- const styles=[...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)];
+ // Only styles actually embedded in the document head; the JK print template contains its own CSS string.
+ const head=html.slice(0,html.indexOf('</head>'));
+ const styles=[...head.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)];
  const scripts=[...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
  const embeddedStyles=[...html.matchAll(/<style\s+data-inline-source=/gi)];
  assert.equal(styles.length,embeddedStyles.length+3,'CSS do projeto e as três regras base/offline/identidade precisam estar embutidos');
