@@ -288,6 +288,23 @@ export const backend={
       p_event:eventId,p_kind:kind
     }));
   },
+  async getJkPlan(eventId){
+    ensureUser();
+    return check(await supabase.from('event_jk_plans').select('layout,revision').eq('event_id',eventId).maybeSingle());
+  },
+  async saveJkPlan(eventId,layout,revision){
+    ensureUser();
+    if(!['admin','manager','dcs','ceremonial'].includes(profile.role))throw Error('Sem permissão para editar');
+    const q=supabase.from('event_jk_plans');
+    if(!revision){
+      const result=await q.insert({event_id:eventId,layout}).select('revision').single();
+      if(result.error?.code==='23505')throw Error('Outra pessoa já salvou. Carregue a composição antes de continuar.');
+      return check(result);
+    }
+    const row=check(await q.update({layout}).eq('event_id',eventId).eq('revision',revision).select('revision').maybeSingle());
+    if(!row)throw Error('Composição alterada por outra pessoa ou sem permissão. Carregue a versão salva.');
+    return row;
+  },
   async getEventBriefingData(eventId){
     ensureUser();
     const [answers,participants]=await Promise.all([
