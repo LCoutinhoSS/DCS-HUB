@@ -18,6 +18,7 @@ function showBootError(message){
 try {
   if(stage){
     document.documentElement.dataset.authMode='real';
+    await import('./homologacao-plenario.css').catch(err=>console.warn('[DCS HUB] Estilo complementar indisponível',err));
     if(!configured)showBootError('A homologação ainda não foi configurada. Entre em contato com o administrador do projeto.');
     else{
       const {backend}=await import('./backend.js');
