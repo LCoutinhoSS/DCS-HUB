@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+const source=readFileSync(new URL('../src/event-briefing.js',import.meta.url),'utf8');
+const offline=readFileSync(new URL('../offline/index.html',import.meta.url),'utf8');
+const main=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+const c={};runInNewContext(source.slice(source.indexOf('function jkZoom('),source.indexOf('function jkFocused(')),c);
+test('JK zoom is constrained to 60–180 percent and rounds to steps of ten',()=>{assert.equal(c.jkZoom(50),60);assert.equal(c.jkZoom(195),180);assert.equal(c.jkZoom(117),120);assert.equal(c.jkZoom('bad'),100);assert.equal(c.jkZoom(100),100);});
+test('dedicated JK focus rendering and portable parity',()=>{assert.ok(main.includes('renderJkFocus(e)'));assert.ok(main.includes('exitJkFocus()'));assert.ok(offline.includes(source));});
