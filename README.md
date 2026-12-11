@@ -2,6 +2,12 @@
 
 Sistema web para agenda, eventos, checklist operacional, gestão de tarefas, equipes **DCS e Cerimonial**, documentos, matérias em formato editorial e administração de usuários.
 
+## Atualização 0.68.8 — Impressão operacional do JK
+
+- Prévia de impressão A4 paisagem com identificação do evento, local, horário de São Paulo, solicitante quando disponível, revisão salva ou indicação de rascunho, contagens, orientação e legenda de assentos. Mapa com códigos de lugar e relação completa de nomes, cargos, situação e presidência, incluindo pessoas sem assento. Pessoas retiradas do mapa não aparecem.
+- Três modos: mapa e relação, somente mapa ou somente relação. Tabelas com cabeçalho repetido e quebra de página planejada. PDF pela impressão do navegador. Não altera a composição nem a nominata oficial; mapa conceitual sem escala.
+- CI e E2E da 0.68.7 verificados como aprovados; dez verificações de lógica da impressão executadas. Validação física da paginação e impressão real ainda pendentes. Sem mudança no banco ou demais auditórios.
+
 ## Atualização 0.68.7 — Refinamento espacial do visualizador JK
 
 - Mesas superior e inferior em linhas contínuas, tribuna em grade lateral de 17 assentos, área do público, cenário e legenda visual. Rolagem horizontal preserva a sequência dos lugares em telas pequenas; o zoom altera dimensões da interface, não medidas físicas. Vista da mesa inverte a orientação visual.
