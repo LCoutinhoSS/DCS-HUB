@@ -122,10 +122,10 @@ function demoSeed(){
  state.revisions={};
  state.articles.forEach(x=>{state.revisions[x.id]=[{id:'rev-'+x.id,article_id:x.id,version:1,title:x.title,body:x.body,summary:x.summary,status:x.status,category:x.category,created_at:date}]});
 }
-function reset(){state.loaded=false;state.loading=null;state.mode=null;state.docs=[];state.articles=[];state.revisions={};state.error=null;}
+function reset(){fileCache.clear();fileOwnerKey=null;state.loaded=false;state.loading=null;state.mode=null;state.docs=[];state.articles=[];state.revisions={};state.error=null;}
 async function ensureData(){
  const mode=isLive()?'live':'demo';
- if(state.mode!==mode){reset();state.mode=mode;}
+ if(state.mode!==mode){state.loaded=false;state.loading=null;state.docs=[];state.articles=[];state.revisions={};state.error=null;state.mode=mode;}
  if(state.loaded)return;
  if(state.loading)return state.loading;
  state.loading=(async()=>{
@@ -230,7 +230,92 @@ async function render(route){
  if(bridge().S.route!==route)return;
  if(route==='documentos')paintDocs();else paintWiki();
 }
-function eventDocsHtml(ev){
+const EVENT_FILE_TYPES={doc:'application/msword',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',ppt:'application/vnd.ms-powerpoint',pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation',xls:'application/vnd.ms-excel',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',pdf:'application/pdf',csv:'text/csv',txt:'text/plain'};
+const EVENT_FILE_CATS=[['script','Script'],['roteiro','Roteiro resumido'],['nominatas','Nominatas'],['prismas','Prismas'],['outros','Outros arquivos']];
+const fileCache=new Map();let fileOwnerKey=null;
+function eventFileName(name){
+ const raw=String(name||''),ext=raw.split('.').pop().toLowerCase();
+ if(!Object.hasOwn(EVENT_FILE_TYPES,ext)||!raw.includes('.'))throw Error('Formato não permitido');
+ const base=raw.slice(0,-ext.length-1).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9_. -]/g,'-').replace(/^[^a-zA-Z0-9]+/,'').trim().slice(0,170)||'arquivo';
+ return base+'.'+ext;
+}
+function eventFileSession(){
+ const id=bridge()?.S?.in?(isLive()?window.DCS_BACKEND.currentUserId():window.DCS_DEMO_AUTH?.currentEmail?.()||bridge()?.S?.role):null;
+ const key=id?(isLive()?'real:':'demo:')+id:null;if(fileOwnerKey!==key){fileCache.clear();fileOwnerKey=key;}return key;
+}
+function eventFileRights(ev,delegates,role,user,real){
+ const editor=!!role&&role!=='Leitor',open=!['Concluído','Cancelado'].includes(ev.st);
+ const owner=real?!!user&&ev.createdBy===user:editor&&(!ev.createdBy||ev.createdBy===user);
+ return {owner,write:editor&&open&&(owner||delegates.some(x=>x.user_id===user)),manage:editor&&owner&&open};
+}
+function fileRights(ev,c){return eventFileRights(ev,c.delegates||[],bridge()?.S?.role,isLive()?me():window.DCS_DEMO_AUTH?.currentEmail?.(),isLive());}
+function redrawFiles(id){const s=bridge()?.S;if(s?.route==='eventos'&&s.ev===id&&s.tb==='docs')bridge().rr();}
+async function loadEventFiles(ev,force=false){
+ const owner=eventFileSession();if(!owner)return;
+ const prior=fileCache.get(ev.id);if(prior?.loading||prior?.loaded&&!force)return;
+ if(!isLive()){fileCache.set(ev.id,prior||{loaded:true,files:[],delegates:[],team:[]});return;}
+ const entry={loading:true,files:prior?.files||[],delegates:prior?.delegates||[],team:prior?.team||[]};fileCache.set(ev.id,entry);
+ try{
+  const api=window.DCS_BACKEND,[parts,delegates]=await Promise.all([Promise.all(EVENT_FILE_CATS.map(async ([category])=>(await api.listEventFiles(ev.id,category)).map(f=>({...f,category})))),api.listEventFileEditors(ev.id)]);
+  if(eventFileSession()!==owner||fileCache.get(ev.id)!==entry)return;
+  entry.files=parts.flat();entry.delegates=delegates;
+  if(fileRights(ev,entry).manage)entry.team=(await api.listTeamProfiles()).filter(p=>p.id!==me()&&['admin','manager','dcs','ceremonial'].includes(p.role));
+  if(eventFileSession()!==owner||fileCache.get(ev.id)!==entry)return;
+  entry.loaded=true;
+ }catch(err){if(eventFileSession()===owner&&fileCache.get(ev.id)===entry)entry.error=err.message;}
+ finally{if(eventFileSession()===owner&&fileCache.get(ev.id)===entry){entry.loading=false;redrawFiles(ev.id);}}
+}
+function eventFilePanel(ev){
+ eventFileSession();if(!fileCache.has(ev.id))loadEventFiles(ev);const c=fileCache.get(ev.id);if(!c||c.loading)return '<p class="mu">Carregando arquivos…</p>';
+ if(c.error)return '<p class="hub-note">Não foi possível consultar os arquivos: '+esc(c.error)+'</p><button class="btn" data-event-file-refresh="'+esc(ev.id)+'">Tentar novamente</button>';
+ const rights=fileRights(ev,c);
+ const slots=EVENT_FILE_CATS.map(([cat,label])=>{
+  const files=c.files.filter(f=>f.category===cat);
+  return '<section class="event-file-slot" data-file-category="'+cat+'"><div class="event-file-slot-head"><div><h3>'+label+'</h3><small>'+files.length+' arquivo(s) · opcional</small></div>'+(rights.write?'<button type="button" class="btn" data-event-file-add="'+cat+'">+ Anexar</button>':'')+'</div>'+(files.length?files.map(f=>'<div class="event-file-row"><div><b>'+esc(f.name)+'</b><small>'+esc(String(f.name).split('.').pop().toUpperCase())+' · '+esc(f.updated_at?humanDate(f.updated_at):'')+'</small></div><button type="button" class="btn" data-event-file-download="'+esc(cat+'/'+f.name)+'">Baixar</button>'+(rights.write?'<button type="button" class="btn" data-event-file-replace="'+esc(cat+'/'+f.name)+'">Substituir</button><button type="button" class="btn" data-event-file-remove="'+esc(cat+'/'+f.name)+'">Remover</button>':'')+'</div>').join(''):'<p class="mu">Nenhum arquivo anexado</p>')+'</section>';
+ }).join('');
+ return '<div class="event-files" data-event-files="'+esc(ev.id)+'"><div class="hd"><div><h2>Arquivos do evento</h2><small class="mu">'+(isLive()?'Acesso restrito aos membros ativos do HUB.':'Demonstração: anexos fictícios somente nesta sessão.')+'</small></div><button class="btn" data-event-file-refresh="'+esc(ev.id)+'">Atualizar</button></div>'+slots+(rights.manage&&isLive()?'<details class="event-file-permissions"><summary>Colaboradores autorizados</summary><p class="mu">O criador define quem pode enviar, substituir ou remover arquivos.</p><form id="event-file-grant" data-event="'+esc(ev.id)+'"><select class="fi" name="user" required><option value="">Selecionar colaborador</option>'+c.team.filter(x=>!c.delegates.some(d=>d.user_id===x.id)).map(x=>'<option value="'+esc(x.id)+'">'+esc(x.full_name)+' · '+esc(x.department||'')+'</option>').join('')+'</select><button class="btn pri" type="submit">Autorizar</button></form>'+c.delegates.map(d=>'<div class="event-file-row"><b>'+esc(c.team.find(x=>x.id===d.user_id)?.full_name||'Colaborador')+'</b><button class="btn" data-event-file-revoke="'+esc(d.user_id)+'">Revogar</button></div>').join('')+'</details>':'')+'<small class="mu">DOC/DOCX, PPT/PPTX, XLS/XLSX, PDF, CSV e TXT · até 20 MB por arquivo. Não anexe documentos pessoais ou sigilosos.</small></div>';
+}
+function eventFileContext(node){
+ const host=node.closest?.('[data-event-files]'),id=host?.dataset.eventFiles||node.dataset.event;const ev=bridge()?.E?.find(x=>x.id===id),c=ev&&fileCache.get(ev.id);if(!eventFileSession()||!ev||!c?.loaded)return null;return {ev,c,rights:fileRights(ev,c)};
+}
+function fileUploadDialog(ev,category,replacement){
+ modal('Anexar arquivo','<h2>'+(replacement?'Substituir arquivo':'Anexar arquivo')+'</h2><p class="mu">'+esc(EVENT_FILE_CATS.find(x=>x[0]===category)?.[1]||category)+(replacement?' · '+esc(replacement):'')+'</p><form id="event-file-upload" data-event="'+esc(ev.id)+'"><input type="hidden" name="category" value="'+esc(category)+'"><input type="hidden" name="replacement" value="'+esc(replacement||'')+'"><label>Selecionar arquivo<input class="fi" type="file" name="file" accept=".doc,.docx,.ppt,.pptx,.xls,.xlsx,.pdf,.csv,.txt" required></label><div class="hub-actions"><button type="button" class="btn" data-close>Cancelar</button><button type="submit" class="btn pri">Salvar arquivo</button></div></form>');
+}
+function saveDownload(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+document.addEventListener('click',async e=>{
+ const node=e.target.closest?.('[data-event-file-add],[data-event-file-replace],[data-event-file-download],[data-event-file-remove],[data-event-file-revoke],[data-event-file-refresh]');if(!node)return;
+ if(node.dataset.eventFileRefresh){const ev=bridge()?.E?.find(x=>x.id===node.dataset.eventFileRefresh);if(ev){if(!isLive())redrawFiles(ev.id);else{await loadEventFiles(ev,true);}}return;}
+ const ctx=eventFileContext(node);if(!ctx)return;const {ev,c,rights}=ctx;
+ const raw=node.dataset.eventFileDownload||node.dataset.eventFileRemove||node.dataset.eventFileReplace||'',slash=raw.indexOf('/'),category=raw.slice(0,slash),name=raw.slice(slash+1),file=c.files.find(f=>f.category===category&&f.name===name);
+ if(node.dataset.eventFileAdd&&rights.write){fileUploadDialog(ev,node.dataset.eventFileAdd,'');return;}
+ if(node.dataset.eventFileReplace&&rights.write&&file){fileUploadDialog(ev,category,name);return;}
+ const owner=eventFileSession();node.disabled=true;
+ try{
+  if(node.dataset.eventFileDownload&&file){const blob=isLive()?await window.DCS_BACKEND.downloadEventFile(ev.id,category,name):file.blob;if(eventFileSession()===owner&&blob)saveDownload(blob,name);return;}
+  if(node.dataset.eventFileRemove&&rights.write&&file&&confirm('Remover '+name+' deste evento?')){if(isLive())await window.DCS_BACKEND.removeEventFile(ev.id,category,name);else c.files=c.files.filter(x=>x!==file);if(eventFileSession()===owner){await loadEventFiles(ev,true);redrawFiles(ev.id);bridge().toast('Arquivo removido');}}
+  if(node.dataset.eventFileRevoke&&rights.manage&&isLive()&&confirm('Revogar permissão deste colaborador?')){await window.DCS_BACKEND.revokeEventFileEditor(ev.id,node.dataset.eventFileRevoke);if(eventFileSession()===owner){await loadEventFiles(ev,true);bridge().toast('Permissão revogada');}}
+ }catch(err){if(eventFileSession()===owner)bridge().toast('Erro: '+err.message);}finally{if(node.isConnected)node.disabled=false;}
+});
+document.addEventListener('submit',async e=>{
+ const form=e.target;if(!['event-file-upload','event-file-grant'].includes(form.id))return;e.preventDefault();
+ const ctx=eventFileContext(form);if(!ctx)return;const {ev,c,rights}=ctx,owner=eventFileSession(),d=new FormData(form),btn=form.querySelector('[type=submit]');btn.disabled=true;
+ try{
+  if(form.id==='event-file-grant'){if(!rights.manage||!isLive())throw Error('Sem permissão');await window.DCS_BACKEND.grantEventFileEditor(ev.id,String(d.get('user')));}
+  else{
+   if(!rights.write)throw Error('Sem permissão');const file=d.get('file'),category=String(d.get('category')),replacement=String(d.get('replacement')||'');
+   if(!EVENT_FILE_CATS.some(x=>x[0]===category)||!file?.size||file.size>20*1024*1024)throw Error('Selecione um arquivo de até 20 MB');
+   let name=eventFileName(file.name);if(replacement){if(!c.files.some(x=>x.category===category&&x.name===replacement))throw Error('Arquivo original indisponível');if(name.split('.').pop()!==replacement.split('.').pop())throw Error('Para substituir, use a mesma extensão');name=replacement;}
+   const existing=c.files.find(x=>x.category===category&&x.name===name);if(existing&&!confirm('Substituir o arquivo '+name+'?'))return;
+   const mime=EVENT_FILE_TYPES[name.split('.').pop()];
+   if(isLive())await window.DCS_BACKEND.uploadEventFile(ev.id,category,name,file,mime,!!existing);
+   else{c.files=c.files.filter(x=>x!==existing);c.files.push({category,name,blob:file,updated_at:new Date().toISOString()});}
+   if(eventFileSession()===owner)close();
+  }
+  if(eventFileSession()===owner){await loadEventFiles(ev,true);redrawFiles(ev.id);bridge().toast('Salvo com sucesso');}
+ }catch(err){if(eventFileSession()===owner)bridge().toast('Erro: '+err.message);}finally{if(btn.isConnected)btn.disabled=false;}
+});
+function eventDocsHtml(ev){return eventFilePanel(ev)+'<details class="event-file-references"><summary>Referências externas e artigos</summary>'+legacyEventDocsHtml(ev)+'</details>';}
+function legacyEventDocsHtml(ev){
  if(state.error)return '<p class="mu">Não foi possível carregar os documentos.</p><button class="btn" data-k-refresh>Recarregar</button>';
  if(!state.loaded){
   if(!state.loading)ensureData().then(()=>{if(bridge().S.route==='eventos'&&bridge().S.tb==='docs')bridge().rr();}).catch(()=>{if(bridge().S.route==='eventos'&&bridge().S.tb==='docs')bridge().rr();});
