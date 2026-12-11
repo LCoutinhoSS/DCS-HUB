@@ -5,8 +5,6 @@
 'use strict';
 const B=()=>window.DCS_BRIDGE,$=q=>document.querySelector(q);
 const live=()=>!!window.DCS_BACKEND?.enabled;
-// Um input name="id" pode ocultar HTMLFormElement.id. Leia o atributo real.
-const submittedFormId=form=>live()?form?.getAttribute?.('id'):form?.id;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const Q=(section,key,title,hint='')=>({section,key,title,hint});
 const sets={
@@ -131,22 +129,9 @@ function questionsForEvent(ev){
 }
 const shortBriefingLabels={mesa:'Composição da mesa',autoridades:'Lista de presença',script:'Script / roteiro',convite_oficial:'Convite oficial',documentos_homenageados:'Documentação recebida (antecedência de 7 dias)',comunicacao_visual:'Comunicação visual',reserva_espacos:'Reserva de espaços',disposicao_mesa:'Disposição das mesas do JK',tribuna_honra:'Tribuna de Honra',cerimonial_mestre:'Mestre de cerimônias',falas_extras:'Falas fora da mesa',hino:'Hino / corpo musical',homenageados:'Homenageados',biografias:'Biografia',honrarias:'Honraria / homenagem',apresentacoes:'Áudio, vídeos e apresentações',publico:'Expectativa de público',mobiliario:'Mobiliário',assentos:'Reserva de assentos',buffet:'Buffet · antes/depois',copa:'Copa · água e café',estacionamento:'Estacionamento / acesso',receptivo:'Receptivo',acessibilidade:'Acessibilidade',sinalizacao:'Sinalização'};
 function briefingProgress(qs,answers){const by=new Map(answers.map(a=>[a.question_key,a]));return {total:qs.length,resolved:qs.filter(q=>['confirmed','not_applicable'].includes(by.get(q.key)?.status)).length};}
-// Resumo da homologação: pontos essenciais; a ficha completa mantém as chaves antigas.
-const essentialBriefingKeys={
- sessao_solene:['mesa','disposicao_mesa','tribuna_honra','cerimonial_mestre','falas_extras','hino','honrarias','apresentacoes','publico','buffet','copa','receptivo'],
- audiencia_publica:['mesa','grupos','falas','inscricoes','publico','apresentacoes','buffet','copa'],
- cursos_palestras:['mesa','palestrantes','falas','publico','apresentacoes','buffet','copa'],
- recepcao_autoridades:['origem','visitantes','idioma','recepcao','presente','copa','fotografia'],
- velorio:['familia','publico','autoridades','coroas','copa','acessibilidade']
-};
-function compactQuestions(ev,all){
- if(!live())return all;
- const kind=ev.kind||((ev.c==='cer'&&/sessão solene/i.test(ev.t||''))?'sessao_solene':'reuniao');
- const keys=essentialBriefingKeys[kind];return keys?all.filter(q=>keys.includes(q.key)):all;
-}
 function compactBriefing(ev){
  const wait=info(ev.id);if(wait)return wait;
- const all=questionsForEvent(ev),qs=compactQuestions(ev,all),answers=current(ev.id).answers||[],by=new Map(answers.map(a=>[a.question_key,a])),stats=briefingProgress(qs,answers),canEdit=!!B()?.S?.role&&editable(ev);
+ const qs=questionsForEvent(ev),answers=current(ev.id).answers||[],by=new Map(answers.map(a=>[a.question_key,a])),stats=briefingProgress(qs,answers),canEdit=!!B()?.S?.role&&editable(ev);
  const groups=[...new Set(qs.map(q=>q.section))];
  const rows=groups.map(group=>{
   const groupQs=qs.filter(q=>q.section===group),n=briefingProgress(groupQs,answers),visible=groupQs.filter(q=>questionVisible(onlyPending,by.get(q.key)?.status,answerDrafts.has(draftKey(ev.id,q.key))));
@@ -154,10 +139,10 @@ function compactBriefing(ev){
   return '<section class="brief-compact-group"><h3>'+esc(group)+' <small>'+n.resolved+'/'+n.total+'</small></h3>'+visible.map(q=>{
    const ans=by.get(q.key),st=ans?.status||'pending',draft=answerDrafts.get(draftKey(ev.id,q.key)),label=shortBriefingLabels[q.key]||q.title,linked=['mesa','autoridades','homenageados','disposicao_mesa','tribuna_honra'].includes(q.key);
    const status=st==='confirmed'?'✓':st==='not_applicable'?'—':'○';
-   return '<details class="brief-compact-row" data-detail-key="brief-'+esc(q.key)+'" '+(draft?'open':'')+'><summary><span class="brief-check" data-state="'+esc(st)+'" aria-label="'+esc(statusLabel[st]||st)+'">'+status+'</span><span class="brief-value"><b>'+esc(label)+'</b><small>'+esc(ans?.answer||'A preencher')+'</small></span><span class="brief-status">'+esc(statusLabel[st]||st)+'</span></summary><div class="brief-edit">'+(linked?'<button class="btn" data-gab-jump="participantes">Abrir pessoas e mesa</button>':'')+(q.hint&&!live()?'<small class="mu">'+esc(q.hint)+'</small>':'')+(canEdit?'<form class="gab-answer-form" data-gab-form><input type="hidden" name="event_id" value="'+esc(ev.id)+'"><input type="hidden" name="question_key" value="'+esc(q.key)+'"><input type="hidden" name="expected_updated_at" value="'+esc(draft?.expected??ans?.updated_at??'')+'"><small class="mu" data-answer-draft-note '+(draft?'':'hidden')+'>Rascunho não salvo</small>'+(draftConflict(draft,ans)?'<p role="alert" class="hub-note">Resposta alterada em outra sessão. Versão atual: '+esc(ans?.answer||'Sem resposta')+'</p>':'')+'<textarea class="fi" name="answer" rows="2" maxlength="3000" aria-label="'+esc(label)+'" placeholder="Informação breve">'+esc(draft?.answer??ans?.answer??'')+'</textarea><div class="gab-answer-bottom"><select class="fi" name="status" aria-label="Situação">'+Object.entries(statusLabel).map(([k,v])=>'<option value="'+k+'" '+((draft?.status||st)===k?'selected':'')+'>'+esc(v)+'</option>').join('')+'</select><button type="submit" class="btn pri">Salvar</button></div></form>':'<p class="gab-read-answer">'+esc(ans?.answer||'Não informado')+'</p>')+'</div></details>';
+   return '<details class="brief-compact-row" data-detail-key="brief-'+esc(q.key)+'" '+(draft?'open':'')+'><summary><span class="brief-check" data-state="'+esc(st)+'" aria-label="'+esc(statusLabel[st]||st)+'">'+status+'</span><span class="brief-value"><b>'+esc(label)+'</b><small>'+esc(ans?.answer||'A preencher')+'</small></span><span class="brief-status">'+esc(statusLabel[st]||st)+'</span></summary><div class="brief-edit">'+(linked?'<button class="btn" data-gab-jump="participantes">Abrir pessoas e mesa</button>':'')+(q.hint?'<small class="mu">'+esc(q.hint)+'</small>':'')+(canEdit?'<form class="gab-answer-form" data-gab-form><input type="hidden" name="event_id" value="'+esc(ev.id)+'"><input type="hidden" name="question_key" value="'+esc(q.key)+'"><input type="hidden" name="expected_updated_at" value="'+esc(draft?.expected??ans?.updated_at??'')+'"><small class="mu" data-answer-draft-note '+(draft?'':'hidden')+'>Rascunho não salvo</small>'+(draftConflict(draft,ans)?'<p role="alert" class="hub-note">Resposta alterada em outra sessão. Versão atual: '+esc(ans?.answer||'Sem resposta')+'</p>':'')+'<textarea class="fi" name="answer" rows="2" maxlength="3000" aria-label="'+esc(label)+'" placeholder="Informação breve">'+esc(draft?.answer??ans?.answer??'')+'</textarea><div class="gab-answer-bottom"><select class="fi" name="status" aria-label="Situação">'+Object.entries(statusLabel).map(([k,v])=>'<option value="'+k+'" '+((draft?.status||st)===k?'selected':'')+'>'+esc(v)+'</option>').join('')+'</select><button type="submit" class="btn pri">Salvar</button></div></form>':'<p class="gab-read-answer">'+esc(ans?.answer||'Não informado')+'</p>')+'</div></details>';
   }).join('')+'</section>';
  }).join('');
- return '<section class="brief-compact"><div class="brief-compact-head"><div><h2>Checklist de preparação</h2><small>'+stats.resolved+' de '+stats.total+' informações resolvidas</small></div><button class="btn" data-gab-only-pending aria-pressed="'+onlyPending+'">'+(onlyPending?'Mostrar tudo':'Somente pendências')+'</button></div><progress max="'+Math.max(1,stats.total)+'" value="'+stats.resolved+'" aria-label="Informações resolvidas"></progress>'+ (rows||'<p class="mu">Nenhuma pendência neste filtro.</p>')+(live()&&all.length>qs.length?'<button class="btn" type="button" data-gab-jump="gabinete">Informações complementares ('+(all.length-qs.length)+')</button>':'')+'</section>';
+ return '<section class="brief-compact"><div class="brief-compact-head"><div><h2>Checklist de preparação</h2><small>'+stats.resolved+' de '+stats.total+' informações resolvidas</small></div><button class="btn" data-gab-only-pending aria-pressed="'+onlyPending+'">'+(onlyPending?'Mostrar tudo':'Somente pendências')+'</button></div><progress max="'+Math.max(1,stats.total)+'" value="'+stats.resolved+'" aria-label="Informações resolvidas"></progress>'+ (rows||'<p class="mu">Nenhuma pendência neste filtro.</p>')+'</section>';
 }
 function current(id){return data.get(id)||{answers:[],participants:[]};}
 function editable(ev){return B()?.S?.role!=='Leitor'&&!['Concluído','Cancelado'].includes(ev.st);}
@@ -222,7 +207,7 @@ function renderBriefing(ev){
  '<button class="btn'+(onlyPending?' pri':'')+'" data-gab-only-pending>'+ (onlyPending?'Mostrar todas':'Somente pendências')+'</button></div></div>'+
  '<div class="gab-stat-row"><div><b>'+answered+'</b><small>Confirmadas</small></div><div><b>'+unresolved+'</b><small>Pendentes</small></div><div><b>'+qs.length+'</b><small>Perguntas do modelo</small></div></div>'+
  '<div class="gab-progress"><span style="width:'+(qs.length?Math.round(100*resolved/qs.length):0)+'%"></span></div><p class="mu">'+resolved+' de '+qs.length+' perguntas resolvidas (confirmadas ou não aplicáveis).</p>'+
- (live()?'':'<div class="hub-note">**Solicitante** é quem pediu o evento. Pessoas convidadas, autoridades e integrantes da mesa devem ser registradas na aba <button class="btn" data-gab-jump="participantes">Pessoas e mesa</button>. Não inclua RG, CPF, placas ou dados sensíveis nesta ficha.</div>')+
+ '<div class="hub-note">**Solicitante** é quem pediu o evento. Pessoas convidadas, autoridades e integrantes da mesa devem ser registradas na aba <button class="btn" data-gab-jump="participantes">Pessoas e mesa</button>. Não inclua RG, CPF, placas ou dados sensíveis nesta ficha.</div>'+
  groups.map((section,i)=>{
    const all=qs.filter(q=>q.section===section);
    const visible=all.filter(q=>questionVisible(onlyPending,byKey.get(q.key)?.status,editable(ev)&&answerDrafts.has(draftKey(ev.id,q.key))));
@@ -233,7 +218,7 @@ function renderBriefing(ev){
      const draft=answerDrafts.get(draftKey(ev.id,q.key)),draftStatus=draft?.status||st,conflict=draftConflict(draft,ans);
      const author=ans?.updated_by?(window.DCS_BACKEND?.profileLabel?.(ans.updated_by)||'Equipe'):'';
      return '<div class="gab-question"><div class="gab-question-title"><b>'+esc(q.title)+'</b><span class="gab-status gab-status-'+esc(st)+'">'+esc(statusLabel[st]||st)+'</span></div>'+
-      (q.hint&&(!live()||!/\b(?:RG|CPF|placas?|documentos pessoais)\b/i.test(q.hint))?'<p class="gab-hint">'+esc(q.hint)+'</p>':'')+
+      (q.hint?'<p class="gab-hint">'+esc(q.hint)+'</p>':'')+
       (editable(ev)?'<form class="gab-answer-form" data-gab-form><input type="hidden" name="event_id" value="'+esc(ev.id)+'"><input type="hidden" name="question_key" value="'+esc(q.key)+'"><input type="hidden" name="expected_updated_at" value="'+esc(draft?.expected??ans?.updated_at??'')+'">'+
        '<p class="hub-note" data-answer-draft-note'+(draft?'':' hidden')+'>Rascunho local não salvo. A versão original da resposta será conferida ao salvar.</p>'+
        (conflict?'<div class="hub-note" role="alert"><b>Resposta alterada por outra sessão.</b><p>Confira a versão atualmente salva antes de decidir o que fazer com seu rascunho.</p><p>Situação salva: '+esc(statusLabel[st]||st)+'</p><p style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(textValue||'Sem resposta')+'</p></div>':'')+
@@ -721,7 +706,7 @@ document.addEventListener('click',e=>{const el=e.target.closest?.('[data-jk-batc
 document.addEventListener('input',e=>{const form=e.target.closest?.('#jk-batch-form');if(form)jkPaintBatch(form);});
 document.addEventListener('change',e=>{const form=e.target.closest?.('#jk-batch-form');if(form)jkPaintBatch(form);});
 document.addEventListener('submit',e=>{
- if(submittedFormId(e.target)!=='jk-batch-form')return;e.preventDefault();const form=e.target,ctx=jkBatchContext(form);if(!ctx)return;
+ if(e.target.id!=='jk-batch-form')return;e.preventDefault();const form=e.target,ctx=jkBatchContext(form);if(!ctx)return;
  const result=jkBatchApply(ctx.p,ctx.people,form.elements.list.value,form.elements.area.value,jkNewId);
  if(!result.ok){jkPaintBatch(form);B().toast('Confira a lista antes de adicionar');return;}
  B().closeOv();B().rr();B().toast(result.accepted.length+' pessoa(s) adicionada(s) · Salve a composição');
@@ -736,20 +721,10 @@ document.addEventListener('click',e=>{
  if(el.dataset.jkAddSeat){const a=el.dataset.jkAddSeat,p=ctx.p;if(!jkVisibleAreas(p).some(x=>x[0]===a))return;const max=a==='TH'?17:30;const next=Array.from({length:max},(_,i)=>jkCode(a,i)).find(k=>!p.active[a].includes(k));if(next)jkChange(p,()=>{p.active[a].push(next);p.counts[a]=p.active[a].length;});B().rr();return;}
  const seat=el.dataset.jkEditSeat||'',id=el.dataset.jkEditPerson||(seat?ctx.p.seats[seat]:'');jkOpenQuick(ctx,seat,id);
 });
-// Evita submissão HTML nativa dos formulários do mapa e da ficha real.
 document.addEventListener('submit',e=>{
- if(live()&&['jk-quick-form','jk-batch-form','gab-person-form'].includes(submittedFormId(e.target)))e.preventDefault();
-},true);
-document.addEventListener('submit',e=>{
- if(submittedFormId(e.target)!=='jk-quick-form')return;e.preventDefault();const f=new FormData(e.target),ev=B()?.E?.find(x=>x.id===String(f.get('event_id')));if(!ev||!jkCanEdit(ev))return;
+ if(e.target.id!=='jk-quick-form')return;e.preventDefault();const f=new FormData(e.target),ev=B()?.E?.find(x=>x.id===String(f.get('event_id')));if(!ev||!jkCanEdit(ev))return;
  const p=jkPlans.get(ev.id);if(!p?.loaded||p.loading||p.saving||!jkQuickSave(p,current(ev.id).participants,String(f.get('seat')||''),String(f.get('id')||''),f.get('name'),f.get('role'),jkNewId())){B().toast('Confira o nome e o assento selecionado.');return;}
- p.selected='';p.personSelected='';
- if(live()){
-  try{B().rr();B().closeOv();B().toast('Nome e cargo atualizados no mapa · Salve a composição');}
-  catch(err){console.error('[DCS HUB] Atualização do mapa',err);B().toast('Nome registrado no rascunho. Não foi possível atualizar a tela; confira o mapa.');}
-  return;
- }
- B().closeOv();B().rr();B().toast('Nome e cargo atualizados no mapa');
+ p.selected='';p.personSelected='';B().closeOv();B().rr();B().toast('Nome e cargo atualizados no mapa');
 });
 function jkRemovalDialog(ctx,seat){
  const person=jkPeople(ctx.p,current(ctx.ev.id).participants).find(x=>x.id===ctx.p.seats[seat]);if(!person)return;
@@ -843,7 +818,7 @@ async function openPersonForm(eventId,personId){
  '<label>Ordem na mesa / nominata<input class="fi" name="protocol_order" type="number" min="1" max="99" value="'+esc(person?.protocol_order||'')+'" placeholder="1, 2, 3…"></label></div>'+
  inp('represented_for','Neste ato representando (opcional)',person?.represented_for,180)+
  '<label>Observações de trabalho (opcional)<textarea class="fi" name="notes" maxlength="1000" rows="2" placeholder="Informações públicas e operacionais">'+esc(person?.notes||'')+'</textarea></label>'+
- (live()?'':'<p class="hub-note">Não informe documentos, dados privados de contato ou detalhes de segurança nesta lista.</p>')+
+ '<p class="hub-note">Não informe documentos, dados privados de contato ou detalhes de segurança nesta lista.</p>'+
  '<div class="hub-actions" style="justify-content:flex-end">'+(person?'<button type="button" class="btn" data-person-disable="'+esc(person.id)+'" data-person-event="'+esc(eventId)+'">Retirar da lista</button>':'')+
  '<button type="button" class="btn" data-close>Cancelar</button><button type="submit" class="btn pri">Salvar</button></div></form>';
 }
@@ -885,29 +860,19 @@ async function savePerson(form){
  if(live()){
   if(id)await window.DCS_BACKEND.updateEventParticipant(id,obj);
   else await window.DCS_BACKEND.createEventParticipant(ev,obj);
-  try{await ensure(ev,true);}catch(err){
-   console.error('[DCS HUB] Participante salvo; falha na atualização da ficha',err);
-   if(form.isConnected)B().closeOv();
-   B().toast('Participante salvo. Não foi possível atualizar a lista; use Atualizar dados.');
-   return;
-  }
+  await ensure(ev,true);
  }else{
   const st=current(ev);
   if(id){const old=st.participants.find(p=>p.id===id);if(old)Object.assign(old,obj);}
   else st.participants.push({...obj,id:'demo-person-'+Date.now(),event_id:ev,active:true});
  }
- if(live()){
-  if(form.isConnected)B().closeOv();
-  B().toast('Participante salvo na ficha do evento');
-  return;
- }
  B().closeOv();B().rr();B().toast('Participante salvo na ficha do evento');
 }
 document.addEventListener('submit',e=>{
  if(e.target.id==='invite-log-form'){e.preventDefault();const frm=e.target,btn=frm.querySelector('[type=submit]');btn.disabled=true;saveInviteLog(frm).catch(err=>B().toast('Não foi possível registrar: '+err.message)).finally(()=>{if(btn.isConnected)btn.disabled=false;});return;}
- if(!['gab-answer-form','gab-person-form'].includes(submittedFormId(e.target))&&!e.target.hasAttribute('data-gab-form'))return;
+ if(!['gab-answer-form','gab-person-form'].includes(e.target.id)&&!e.target.hasAttribute('data-gab-form'))return;
  e.preventDefault();const frm=e.target,btn=frm.querySelector('[type=submit]');if(btn)btn.disabled=true;
- (submittedFormId(frm)==='gab-person-form'?savePerson(frm):saveAnswer(frm))
+ (frm.id==='gab-person-form'?savePerson(frm):saveAnswer(frm))
  .catch(err=>{
    if(['DCS_BRIEFING_CONFLICT','DCS_BRIEFING_MIGRATION_PENDING'].includes(err.code)){
     const note=document.createElement('div');note.className='hub-note';note.setAttribute('role','alert');
