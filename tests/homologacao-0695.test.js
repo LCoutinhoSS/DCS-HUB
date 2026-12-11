@@ -101,3 +101,27 @@ test('salvar e próximo mantém o evento e abre outro formulário',()=>{
  assert.equal(state.jkFocus,'event-test');
  assert.match(source,/data-jk-next-seat/);
 });
+
+test('destinos para mover pessoa sentada incluem trocas; pessoa sem assento só vê livres',()=>{
+ const ctx=vm.createContext({
+  jkVisibleAreas:p=>p.tribute?[['MS','Superior'],['MI','Inferior'],['TH','Tribuna']]:[['MI','Mesa principal']],
+  jkSeatOrder:(p,a)=>a==='TH'?['TH-01','TH-02','TH-03']:p.active[a]
+ });
+ vm.runInContext(pick('function jkMoveDestinations','function jkOpenMove'),ctx);
+ const get=vm.runInContext('jkMoveDestinations',ctx);
+ const p={tribute:true,active:{MS:['MS-01'],MI:['MI-01','MI-02','MI-03'],TH:['TH-02']},seats:{'MI-01':'a','MI-02':'b','MS-01':'c'}};
+ const flat=id=>get(p,id).flatMap(g=>g.targets);
+ assert.deepEqual(Array.from(flat('a'),t=>t.seat),['MS-01','MI-02','MI-03','TH-02']);
+ assert.deepEqual(Array.from(flat('waiting'),t=>t.seat),['MI-03','TH-02']);
+ assert.equal(flat('a').find(t=>t.seat==='MI-02').occupant,'b');
+ p.tribute=false;
+ assert.deepEqual(Array.from(flat('waiting'),t=>t.seat),['MI-03']);
+ assert.deepEqual(Array.from(flat('a'),t=>t.seat),['MI-02','MI-03']);
+});
+test('movimentação utiliza histórico e valida se o ocupante mudou antes da confirmação',()=>{
+ const handler=pick("const confirmButton=e.target.closest?.('[data-jk-confirm-move]');","function jkRemovalDialog");
+ assert.match(handler,/target\.occupant!==/);
+ assert.match(handler,/origin!==confirmButton\.dataset\.origin/);
+ assert.match(handler,/jkChange\(p,\(\)=>jkMove\(p,id,target\.seat\)\)/);
+ assert.match(source,/data-jk-move-person/);
+});
