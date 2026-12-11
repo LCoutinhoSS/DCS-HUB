@@ -67,3 +67,37 @@ test('checklist principal real: 12 pontos no JK, 10 nos demais; demo inalterada'
  }
  assert.match(source,/Informações complementares/);
 });
+
+test('próximo lugar livre segue a perspectiva, pula ocupados e não muda de área',()=>{
+ const ctx=vm.createContext({
+  jkVisibleAreas:p=>p.tribute?[['MS'],['MI'],['TH']]:[['MI']],
+  jkSeatOrder:(p,a)=>p.view==='mesa'?[...p.active[a]].sort().reverse():[...p.active[a]].sort()
+ });
+ vm.runInContext(pick('function jkNextFreeSeat','function jkOpenQuick'),ctx);
+ const next=vm.runInContext('jkNextFreeSeat',ctx);
+ const p={tribute:true,view:'publico',active:{MS:['MS-01'],MI:['MI-01','MI-02','MI-03','MI-04'],TH:[]},seats:{'MI-01':'a','MI-02':'b'}};
+ assert.equal(next(p,'MI-01'),'MI-03');
+ p.view='mesa';
+ assert.equal(next(p,'MI-01'),'MI-04');
+ assert.equal(next(p,'MI-04'),'MI-03');
+ p.seats['MI-03']='c';p.seats['MI-04']='d';
+ assert.equal(next(p,'MI-01'),'');
+ assert.equal(next(p,''),'');
+ p.tribute=false;
+ assert.equal(next(p,'MS-01'),'');
+});
+test('salvar e próximo mantém o evento e abre outro formulário',()=>{
+ const {ctx,events,state}=fixture();
+ ctx.jkNextFreeSeat=()=> 'MI-03';
+ ctx.jkOpenQuick=(context,seat,id)=>{ctx.next={context,seat,id};};
+ const form={id:{value:''},getAttribute:()=> 'jk-quick-form'};
+ const event={target:form,submitter:{hasAttribute:k=>k==='data-jk-next-seat'},preventDefault(){}};
+ for(const x of events.filter(x=>x.type==='submit'))x.fn(event);
+ assert.equal(ctx.next.seat,'MI-03');
+ assert.equal(ctx.next.id,'');
+ assert.equal(ctx.redraws,1);
+ assert.equal(ctx.closes,0);
+ assert.equal(state.tb,'participantes');
+ assert.equal(state.jkFocus,'event-test');
+ assert.match(source,/data-jk-next-seat/);
+});
