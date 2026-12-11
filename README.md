@@ -2,6 +2,12 @@
 
 Sistema web para agenda, eventos, checklist operacional, gestão de tarefas, equipes **DCS e Cerimonial**, documentos, matérias em formato editorial e administração de usuários.
 
+## Correção 0.69.1 — Mesa única nos demais espaços
+
+- JK mantém duas mesas e Tribuna de Honra. Todos os demais plenários/auditórios têm uma única mesa principal; modelos de 5, 9 ou 15 lugares são sugestões editáveis, não capacidade física oficial.
+- Configuração, inserção em massa, presidência, modelos e impressão respeitam mesa única. Ao adaptar composição antiga, lugares incompatíveis da mesa superior e da tribuna são removidos, seus ocupantes voltam à lista sem assento, e a mesa principal e os cadastros são preservados. Salvar confirma a adaptação; sem migração.
+- Dezesseis verificações de lógica executadas. Dois testes legados do CI corrigidos para incluir dependências reais do motor. Validação visual e nova execução completa pendentes.
+
 ## Atualização 0.69.0 — Visualizador compartilhado por espaço
 
 - Perfis próprios para JK, José Bonifácio, Tiradentes, Dom Pedro I, Teotônio Vilela, Franco Montoro e Paulo Kobayashi. Identidades conceituais, não reproduções arquitetônicas. JK mantém acabamento especial.
