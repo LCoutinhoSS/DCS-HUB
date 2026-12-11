@@ -9,6 +9,13 @@ async function entrar(page,perfil='Administrador'){
   await expect(page.locator('#app')).toBeVisible();
   await expect(page.locator('#login')).toBeHidden();
 }
+async function abrirAbaExtra(page,tab){
+  const menu=page.locator('details.event-more');
+  if(!await menu.evaluate(el=>el.open))await menu.locator(':scope > summary').click();
+  const button=menu.locator('button[data-tb="'+tab+'"]');
+  await expect(button).toBeVisible();
+  await button.click();
+}
 async function abrirPrimeiroEvento(page){
   await page.locator('#nav [data-go="eventos"]').click();
   await expect(page.locator('#view h1').first()).toContainText('Gestão de eventos');
@@ -17,24 +24,25 @@ async function abrirPrimeiroEvento(page){
   const id=await page.evaluate(()=>window.DCS_BRIDGE.E.find(ev=>ev.st==='Confirmado'&&ev.c==='cer')?.id);
   expect(id).toBeTruthy();
   await page.locator('#view button[data-wk="'+id+'"]').click();
-  await expect(page.locator('#view button[data-tb="gabinete"]')).toBeVisible();
+  await expect(page.locator('#view button[data-tb="geral"]')).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Checklist de preparação'})).toBeVisible();
 }
 test('login e navegação não perdem o contexto do evento ou a aba',async({page})=>{
   await entrar(page);
   await abrirPrimeiroEvento(page);
-  await page.locator('button[data-tb="pendencias"]').click();
+  await abrirAbaExtra(page,'pendencias');
   await expect(page.locator('h2').filter({hasText:'Pendências do evento'})).toBeVisible();
-  await page.locator('button[data-tb="gabinete"]').click();
+  await abrirAbaExtra(page,'gabinete');
   await expect(page.locator('h2').filter({hasText:'Ficha do Gabinete'})).toBeVisible();
   await page.locator('button[data-tb="participantes"]').click();
   await expect(page.locator('h2').filter({hasText:'Participantes e composição da mesa'})).toBeVisible();
-  await page.locator('button[data-tb="gabinete"]').click();
+  await abrirAbaExtra(page,'gabinete');
   await expect(page.locator('form.gab-answer-form').first()).toBeAttached();
 });
 test('rascunho é preservado durante atualização; salvar mantém resposta no evento',async({page})=>{
   await entrar(page);
   await abrirPrimeiroEvento(page);
-  await page.locator('button[data-tb="gabinete"]').click();
+  await abrirAbaExtra(page,'gabinete');
   const question=page.locator('form.gab-answer-form').first();
   await expect(question).toBeAttached();
   const key=await question.locator('input[name="question_key"]').inputValue();
@@ -87,7 +95,7 @@ test('evento fictício percorre criação, confirmação, checklist e conclusão
 test('perfil Leitor consulta a ficha sem poder modificar respostas ou criar evento',async({page})=>{
   await entrar(page,'Leitor');
   await abrirPrimeiroEvento(page);
-  await page.locator('button[data-tb="gabinete"]').click();
+  await abrirAbaExtra(page,'gabinete');
   await expect(page.locator('form.gab-answer-form')).toHaveCount(0);
   await page.locator('#nav [data-go="dashboard"]').click();
   await page.locator('#view button[data-new]').first().click();
@@ -97,7 +105,7 @@ test('perfil Leitor consulta a ficha sem poder modificar respostas ou criar even
 test('v0.23 — orientação operacional guia servidor até a área correta',async({page})=>{
  await entrar(page);
  await abrirPrimeiroEvento(page);
- await page.locator('button[data-tb="geral"]').click();
+ await abrirAbaExtra(page,'detalhes');
  const guide=page.locator('.sum-next');
  await expect(guide).toBeVisible();
  await expect(guide).toContainText('O que fazer agora?');
@@ -106,10 +114,10 @@ test('v0.23 — orientação operacional guia servidor até a área correta',asy
  await expect(guide).toContainText('Decisão da gestão');
  await guide.locator('[data-pilot-group="externas"] button').click();
  await expect(page.locator('h2').filter({hasText:'Ficha do Gabinete'})).toBeVisible();
- await page.locator('button[data-tb="geral"]').click();
+ await abrirAbaExtra(page,'detalhes');
  await guide.locator('[data-pilot-group="internas"] button').click();
  await expect.poll(()=>page.evaluate(()=>window.DCS_BRIDGE.S.tb)).toMatch(/^(tar|chk)$/);
- await page.locator('button[data-tb="geral"]').click();
+ await abrirAbaExtra(page,'detalhes');
  await guide.locator('[data-pilot-group="gestao"] button').click();
  await expect(page.locator('#ov .dr')).toBeVisible();
 });
