@@ -2,6 +2,12 @@
 
 Sistema web para agenda, eventos, checklist operacional, gestão de tarefas, equipes **DCS e Cerimonial**, documentos, matérias em formato editorial e administração de usuários.
 
+## Atualização 0.68.6 — Inclusão de autoridades em massa no JK
+
+- Botão Colar lista, aceita duas colunas do Excel (tabulação) ou linhas separadas por ponto e vírgula/barra vertical. Cabeçalho opcional, prévia com contagem, identificação de duplicidades por nome e cargo e validação de campos antes de incluir.
+- Destino à escolha: sem assento ou lugares livres de uma das três áreas. Não substitui ocupantes; excedentes permanecem sem assento. Uma inclusão em massa equivale a uma ação de desfazer. Limite de 200 pessoas manuais no mapa. Salvar composição mantém as inclusões no evento; cadastro oficial inalterado.
+- Corrigido teste dos modelos rápidos que acessava constante lexical de um contexto isolado. Nove verificações de lógica realizadas; teste de interface e resultados da execução completa sujeitos a confirmação.
+
 ## Atualização 0.68.5 — Modelos rápidos de composição JK
 
 - Quatro sugestões visuais editáveis: mesa compacta (5 inferiores), ampliada (9 inferiores), duas mesas (5 superiores/9 inferiores), com tribuna (5/9/17). São configurações de trabalho, não capacidade física oficial.
