@@ -11,7 +11,7 @@ export default defineConfig({
       order: 'pre',
       handler(html) {
         if (process.env.VITE_DCS_MODE !== 'homologacao') return html;
-        for (const name of ['event-briefing','eventflow']) {
+        for (const name of ['event-briefing','eventflow','event-pendencias']) {
           const original = 'src="./src/'+name+'.js"';
           if (html.split(original).length !== 2) throw new Error('Entrada do módulo não localizada: '+name);
           html = html.replace(original, 'src="./src/'+name+'-real.js"');
