@@ -10,7 +10,7 @@ function fixture(){
  c.jkResize(p,'MI',9);p.seats={'MI-01':'one','MI-09':'jk-draft-a'};p.presidency.MI='MI-09';return p;
 }
 test('template keeps compatible seats and releases overflow without deleting a person',()=>{
- const p=fixture();assert.equal(c.jkTemplatePreview(p,c.jkTemplates[0]).released.length,1);
+ const p=fixture();assert.equal(c.jkTemplatePreview(p,{counts:{MS:0,MI:5,TH:0}}).released.length,1);
  assert.ok(c.jkApplyTemplate(p,'compacta'));assert.equal(p.seats['MI-01'],'one');assert.equal(p.seats['MI-09'],undefined);
  assert.ok(p.drafts['jk-draft-a']);assert.ok(p.excluded.includes('excluded'));assert.equal(p.presidency.MI,'');
  assert.ok(c.jkValidateLayout(JSON.parse(c.jkSnapshot(p))));assert.ok(!c.jkApplyTemplate(p,'compacta'));
