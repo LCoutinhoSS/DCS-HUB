@@ -66,3 +66,16 @@ html[data-auth-mode="real"] .jk-move-dialog [data-jk-move-destination] { width:1
 html[data-auth-mode="real"] .jk-move-dialog .hub-actions { display:flex; gap:8px; flex-wrap:wrap; }
 html[data-auth-mode="real"] .jk-move-dialog .hub-actions button { flex:1 1 120px; min-height:44px; }
 html[data-auth-mode="real"] .jk-move-dialog [data-jk-move-preview] { min-height:24px; }
+
+/* Visão rápida: poucos controles, leitura imediata e adaptação ao celular. */
+html[data-auth-mode="real"] .brief-real-tools{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:6px 0 10px}
+html[data-auth-mode="real"] .brief-real-counts{display:flex;gap:14px;flex-wrap:wrap;color:var(--mu);font-size:12px}
+html[data-auth-mode="real"] .brief-real-counts b{font-size:18px;color:var(--tx);font-variant-numeric:tabular-nums}
+html[data-auth-mode="real"] .brief-real-shortcuts{display:flex;gap:5px;flex-wrap:wrap}
+html[data-auth-mode="real"] .brief-real-shortcuts .btn{min-height:42px}
+html[data-auth-mode="real"] .brief-compact-row .brief-value small{white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+@media(max-width:600px){
+ html[data-auth-mode="real"] .brief-real-shortcuts{width:100%}
+ html[data-auth-mode="real"] .brief-real-shortcuts .btn{flex:1 1 100px;min-height:44px}
+ html[data-auth-mode="real"] .brief-real-counts{gap:18px}
+}
