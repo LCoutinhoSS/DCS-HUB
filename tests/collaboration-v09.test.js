@@ -74,6 +74,7 @@ test('renderização de reuniões é estável quando não existem reuniões',()=
  const document={addEventListener(){}};
  vm.runInNewContext(meetings,{window,document,console});
  const html=window.DCS_MEETINGS.renderEvent({id:'demo-ev',t:'Teste'});
- assert.match(html,/Sem reuniões preparatórias/);
+ assert.match(html,/class="meeting-empty"/);
+ assert.match(html,/Nenhuma reunião encontrada/);
  assert.match(html,/Agendar reunião/);
 });
