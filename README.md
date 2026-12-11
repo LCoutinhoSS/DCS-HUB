@@ -2,6 +2,12 @@
 
 Sistema web para agenda, eventos, checklist operacional, gestão de tarefas, equipes **DCS e Cerimonial**, documentos, matérias em formato editorial e administração de usuários.
 
+## Atualização 0.68.2 — Composição JK salva por evento
+
+- Salvar, carregar e imprimir o mapa conceitual (A4 paisagem / PDF pelo navegador). A homologação salva a composição no Supabase, sem alterar o cadastro oficial de participantes ou a ordem protocolar. A demonstração continua temporária.
+- Migração `20261211142305_dcs_event_jk_plans.sql` **aplicada em 11/12/2026**. RLS, acesso anônimo bloqueado, revisão otimista na gravação e teste SQL reversível de inserção, atualização e conflito. Não reaplicar no projeto conectado.
+- A interface bloqueia edição durante carga/gravação, preserva alterações locais em conflito e permite carregar a composição salva. Teste de duas sessões reais e impressão no navegador ainda pendentes.
+
 ## Correção 0.68.1 — Plenário Virtual JK: edição direta
 
 - Adicionar nome e cargo na cadeira livre ou editar no lápis de cadeira ocupada; adicionar lugares por área e pessoas sem assento. Arrastar de cadeira para cadeira troca ocupantes; arrastar da lista coloca a pessoa no destino. Destaque visual e alternativa por toque.
