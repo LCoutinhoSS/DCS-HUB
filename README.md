@@ -2,6 +2,12 @@
 
 Sistema web para agenda, eventos, checklist operacional, gestão de tarefas, equipes **DCS e Cerimonial**, documentos, matérias em formato editorial e administração de usuários.
 
+## Atualização 0.69.2 — Evento compacto e arquivos opcionais
+
+- Resumo inicial com data, local, solicitante e responsável; abas principais Resumo, Pessoas e mesa, Arquivos, Execução, Tarefas. Recursos adicionais recolhidos. Checklist de preparação com linhas expansíveis, situação e resposta curta; 25 perguntas de sessão solene no JK e 23 nos demais espaços. Reaproveita respostas e revisão atômica existentes.
+- Arquivos opcionais por evento: Script, Roteiro resumido, Nominatas, Prismas e Outros. DOC/DOCX, PPT/PPTX, XLS/XLSX, PDF, CSV e TXT, até 20 MB por arquivo. Bucket privado `dcs-event-files`, leitura por membros ativos; envio, substituição e remoção apenas pelo criador ou colaborador autorizado, com bloqueio de edição para evento encerrado/cancelado. Só criador autoriza/revoga. Permissões de outras áreas do evento permanecem inalteradas. Demonstração: anexos somente em memória da sessão.
+- Migração `20261211213730_dcs_event_files_private.sql` aplicada. Bucket privado e sete políticas confirmados. Testes de lógica de permissões e ficha aprovados; sem par de usuários/eventos elegíveis para testar delegação real. Upload/download real e teste visual/CI completo ainda pendentes. Não armazenar documentos pessoais, placas ou arquivos sigilosos; não há varredura de malware integrada. Revisão institucional/TI necessária.
+
 ## Correção 0.69.1 — Mesa única nos demais espaços
 
 - JK mantém duas mesas e Tribuna de Honra. Todos os demais plenários/auditórios têm uma única mesa principal; modelos de 5, 9 ou 15 lugares são sugestões editáveis, não capacidade física oficial.
