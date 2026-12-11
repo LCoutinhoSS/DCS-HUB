@@ -726,10 +726,20 @@ document.addEventListener('submit',e=>{
  if(!result.ok){jkPaintBatch(form);B().toast('Confira a lista antes de adicionar');return;}
  B().closeOv();B().rr();B().toast(result.accepted.length+' pessoa(s) adicionada(s) · Salve a composição');
 });
+// Próximo lugar livre da mesma área, seguindo a ordem da perspectiva atual.
+function jkNextFreeSeat(p,seat){
+ const area=String(seat||'').split('-')[0];
+ if(!jkVisibleAreas(p).some(([a])=>a===area)||!p.active[area]?.includes(seat))return '';
+ const ordered=jkSeatOrder(p,area).filter(k=>p.active[area].includes(k));
+ const i=ordered.indexOf(seat);
+ if(i<0)return '';
+ return [...ordered.slice(i+1),...ordered.slice(0,i)].find(k=>!p.seats[k])||'';
+}
 function jkOpenQuick(ctx,seat,id){
  const p=ctx.p,people=jkPeople(p,current(ctx.ev.id).participants),person=people.find(x=>x.id===id);
  if(seat&&!Object.values(p.active).flat().includes(seat))return;
- B().closeOv();$('#ov').innerHTML='<div class="bk" data-close></div><form class="card md" id="jk-quick-form" role="dialog" aria-modal="true" aria-label="Nome e cargo no mapa"><h2>'+(person?'Editar nome e cargo':'Adicionar pessoa')+'</h2><p class="mu">Rascunho do mapa'+(seat?' · '+esc(seat):'')+'</p><input type="hidden" name="event_id" value="'+esc(ctx.ev.id)+'"><input type="hidden" name="seat" value="'+esc(seat||'')+'"><input type="hidden" name="id" value="'+esc(person?.id||'')+'"><label>Nome completo<input class="fi" name="name" required minlength="2" maxlength="200" value="'+esc(person?.full_name||'')+'"></label><label>Cargo / função<input class="fi" name="role" maxlength="180" value="'+esc(person?.role_title||'')+'"></label><div class="hub-actions" style="margin-top:14px"><button type="button" class="btn" data-close>Cancelar</button><button type="submit" class="btn pri">Salvar no mapa</button></div></form>';$('#jk-quick-form [name=name]')?.focus();
+ const next=jkNextFreeSeat(p,seat);
+ B().closeOv();$('#ov').innerHTML='<div class="bk" data-close></div><form class="card md" id="jk-quick-form" role="dialog" aria-modal="true" aria-label="Nome e cargo no mapa"><h2>'+(person?'Editar nome e cargo':'Adicionar pessoa')+'</h2><p class="mu">Rascunho do mapa'+(seat?' · '+esc(seat):'')+'</p><input type="hidden" name="event_id" value="'+esc(ctx.ev.id)+'"><input type="hidden" name="seat" value="'+esc(seat||'')+'"><input type="hidden" name="id" value="'+esc(person?.id||'')+'"><label>Nome completo<input class="fi" name="name" required minlength="2" maxlength="200" value="'+esc(person?.full_name||'')+'"></label><label>Cargo / função<input class="fi" name="role" maxlength="180" value="'+esc(person?.role_title||'')+'"></label><div class="hub-actions" style="margin-top:14px"><button type="button" class="btn" data-close>Cancelar</button><button type="submit" class="btn pri">Salvar no mapa</button>'+(next?'<button type="submit" class="btn" data-jk-next-seat>Salvar e próximo → '+esc(next)+'</button>':'')+'</div></form>';$('#jk-quick-form [name=name]')?.focus();
 }
 document.addEventListener('click',e=>{
  const el=e.target.closest?.('[data-jk-edit-seat],[data-jk-edit-person],[data-jk-new-person],[data-jk-add-seat]');if(!el)return;const ctx=jkContext(el);if(!ctx?.p)return;
@@ -745,8 +755,13 @@ document.addEventListener('submit',e=>{
  const p=jkPlans.get(ev.id);if(!p?.loaded||p.loading||p.saving||!jkQuickSave(p,current(ev.id).participants,String(f.get('seat')||''),String(f.get('id')||''),f.get('name'),f.get('role'),jkNewId())){B().toast('Confira o nome e o assento selecionado.');return;}
  p.selected='';p.personSelected='';
  if(live()){
-  try{B().rr();B().closeOv();B().toast('Nome e cargo atualizados no mapa · Salve a composição');}
-  catch(err){console.error('[DCS HUB] Atualização do mapa',err);B().toast('Nome registrado no rascunho. Não foi possível atualizar a tela; confira o mapa.');}
+  try{
+   const next=e.submitter?.hasAttribute?.('data-jk-next-seat')?jkNextFreeSeat(p,String(f.get('seat')||'')):'';
+   B().rr();
+   if(next){jkOpenQuick({ev,p},next,'');B().toast('Pessoa adicionada · Próximo lugar: '+next);}
+   else{B().closeOv();B().toast('Nome e cargo atualizados no mapa · Salve a composição');}
+  }
+  catch(err){console.error('[DCS HUB] Atualização do mapa',err);B().closeOv();B().toast('Nome registrado no rascunho. Não foi possível atualizar a tela; confira o mapa.');}
   return;
  }
  B().closeOv();B().rr();B().toast('Nome e cargo atualizados no mapa');
