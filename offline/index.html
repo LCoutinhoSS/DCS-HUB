@@ -862,6 +862,8 @@ label{display:block;font-size:12px;color:var(--mu);margin-top:12px}
 /* 0.64 — meu trabalho */
 .personal-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0 12px}.personal-stat{display:grid;grid-template-columns:22px minmax(0,1fr);align-items:center;text-align:left;gap:3px 6px;border:1px solid var(--bd);background:var(--gl2);border-radius:12px;padding:12px;min-height:64px}.personal-stat svg{color:var(--acc)}.personal-stat[data-tone=overdue] svg{color:var(--rd)}.personal-stat[data-tone=alerts] svg{color:var(--wa)}.personal-stat b{font-size:23px;line-height:1}.personal-stat span{grid-column:1/-1;font-size:11px;overflow-wrap:anywhere;color:var(--mu)}.personal-stat:hover,.personal-task-link:hover,.personal-task-check:hover{background:var(--hv)}.personal-task{display:flex;align-items:stretch;border-bottom:1px solid var(--bd);border-left:3px solid transparent;border-radius:6px}.personal-task[data-tone=overdue]{border-left-color:var(--rd)}.personal-task[data-tone=soon]{border-left-color:var(--wa)}.personal-task-link{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:1;min-width:0;text-align:left;padding:10px 8px;min-height:48px}.personal-task-link b,.personal-task-link small{display:block;overflow-wrap:anywhere}.personal-task-link small{color:var(--mu);font-size:11px}.personal-task-link>span:last-child{font-size:22px;color:var(--mu)}.personal-task-check{display:grid;place-items:center;width:44px;min-height:48px;flex-shrink:0;border-left:1px solid var(--bd)}.personal-empty{display:flex;align-items:center;justify-content:center;gap:8px;padding:18px 4px;color:var(--mu)}.dash-environment{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;border:1px solid var(--bd);border-radius:10px;background:var(--gl)}.dash-environment summary{cursor:pointer;color:var(--mu);font-size:12px;min-height:32px;display:flex;align-items:center;gap:5px}.dash-environment summary:before{content:'▸'}.dash-environment details[open] summary:before{content:'▾'}.dash-environment details{flex:1 1 220px}.dash-environment p{margin:4px 0;font-size:12px;color:var(--mu)}.dash-environment .btn{min-height:44px}.personal-heading{margin-bottom:6px}.dash-personal-grid{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}@media(max-width:900px){.dash-personal-grid{grid-template-columns:1fr}.personal-stat{min-height:70px;padding:9px}.personal-stat span{font-size:11px}}@media(max-width:360px){.personal-stat{padding:7px;gap:4px}.personal-stat b{font-size:20px}}
 .jk-panel[data-venue-visual]:not([data-venue-visual=jk]) .jk-template-mini{grid-template-rows:1fr}.jk-panel[data-venue-visual]:not([data-venue-visual=jk]) .jk-mesa-block{gap:0}
+/* 0.69.2 — anexos opcionais do evento */
+.event-files{display:grid;gap:9px}.event-files h2{font-size:18px;margin:0}.event-file-slot{border:1px solid var(--bd);border-radius:10px;padding:10px;background:var(--gl2)}.event-file-slot-head{display:flex;justify-content:space-between;align-items:center;gap:8px}.event-file-slot-head h3{font-size:14px;margin:0}.event-file-slot-head small,.event-file-row small{display:block;font-size:11px;color:var(--mu)}.event-file-slot>p{font-size:12px;margin:8px 0 2px}.event-file-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--bd);padding:8px 0}.event-file-row>div,.event-file-row>b{flex:1;min-width:120px;overflow-wrap:anywhere}.event-file-row b{font-size:12px}.event-file-row .btn{font-size:11px;min-height:34px}.event-file-permissions,.event-file-references{border:1px solid var(--bd);border-radius:9px;padding:10px;margin-top:10px}.event-file-permissions summary,.event-file-references summary{cursor:pointer;font-weight:600;font-size:13px}.event-file-permissions form{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.event-file-permissions select{flex:1;min-width:160px}@media(max-width:600px){.event-file-row .btn,.event-file-slot .btn{min-height:44px}}
 /* 0.69.2 — ficha operacional compacta */
 .event-compact-head{display:flex;align-items:flex-start;gap:12px;justify-content:space-between;flex-wrap:wrap;margin-bottom:12px}.event-compact-head h1{font-size:24px;margin:8px 0 4px;overflow-wrap:anywhere}.event-compact-head .btn{min-height:36px}.event-compact-actions{display:flex;gap:6px;flex-wrap:wrap}.event-compact-facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:10px}.event-compact-facts>div{border:1px solid var(--bd);background:var(--gl2);border-radius:10px;padding:10px;min-width:0}.event-compact-facts small{display:block;font-size:10px;color:var(--mu);margin-bottom:3px}.event-compact-facts strong{display:block;font-size:13px;overflow-wrap:anywhere}.event-compact-nav{display:flex;gap:5px;overflow-x:auto;padding:5px 0 10px}.event-compact-nav .cp{flex:none;min-height:42px;white-space:nowrap}.event-more{margin:4px 0 10px}.event-more>summary{cursor:pointer;color:var(--mu);font-size:12px;padding:8px}.event-more .ch{display:flex;gap:5px;flex-wrap:wrap}.event-compact-body{min-width:0}.event-file-shortcuts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0}.event-file-shortcuts button{display:flex;align-items:center;gap:7px;justify-content:flex-start;min-height:48px;border:1px solid var(--bd);border-radius:9px;background:var(--gl2);padding:8px;font-size:12px;text-align:left}.event-file-shortcuts button svg{flex:none}.brief-compact-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px;flex-wrap:wrap}.brief-compact-head h2{font-size:18px;margin:0}.brief-compact-head small{font-size:12px;color:var(--mu)}.brief-compact>progress{width:100%;height:8px;accent-color:var(--acc);margin-bottom:10px}.brief-compact-group{margin:12px 0}.brief-compact-group h3{font-size:13px;margin:0 0 6px;display:flex;justify-content:space-between;color:var(--mu)}.brief-compact-group h3 small{font-size:11px}.brief-compact-row{border:1px solid var(--bd);border-radius:8px;margin:4px 0;background:var(--gl2)}.brief-compact-row>summary{display:flex;align-items:center;gap:9px;min-height:45px;padding:7px 10px;cursor:pointer;list-style:none}.brief-compact-row>summary::-webkit-details-marker{display:none}.brief-compact-row>summary:after{content:'›';color:var(--mu);font-size:16px}.brief-compact-row[open]>summary:after{transform:rotate(90deg)}.brief-check{display:grid;place-items:center;width:23px;height:23px;border:1px solid var(--bd);border-radius:50%;flex:none;color:var(--mu);font-size:15px}.brief-check[data-state=confirmed]{color:#287e60;background:#e1f2e9;border-color:#92bfa6}.brief-check[data-state=to_confirm]{color:#b47a21;border-color:#d4b77f}.brief-value{flex:1;min-width:0;display:grid;gap:2px}.brief-value b{font-size:13px}.brief-value small{font-size:11px;color:var(--mu);white-space:nowrap;text-overflow:ellipsis;overflow:hidden}.brief-status{font-size:10px;color:var(--mu);flex:none}.brief-edit{padding:8px 10px 12px;border-top:1px solid var(--bd);display:grid;gap:5px}.brief-edit textarea.fi{min-height:54px}.brief-edit .gab-answer-bottom .btn{min-height:38px}@media(max-width:600px){.event-compact-facts{grid-template-columns:repeat(2,minmax(0,1fr))}.event-file-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))}.event-compact-head h1{font-size:20px}.brief-compact-row>summary{min-height:52px}.brief-edit textarea.fi{font-size:16px}.brief-edit .btn{min-height:44px}}
 /* 0.69.0 — perfis conceituais de auditórios */
@@ -2139,10 +2141,10 @@ function demoSeed(){
  state.revisions={};
  state.articles.forEach(x=>{state.revisions[x.id]=[{id:'rev-'+x.id,article_id:x.id,version:1,title:x.title,body:x.body,summary:x.summary,status:x.status,category:x.category,created_at:date}]});
 }
-function reset(){state.loaded=false;state.loading=null;state.mode=null;state.docs=[];state.articles=[];state.revisions={};state.error=null;}
+function reset(){fileCache.clear();fileOwnerKey=null;state.loaded=false;state.loading=null;state.mode=null;state.docs=[];state.articles=[];state.revisions={};state.error=null;}
 async function ensureData(){
  const mode=isLive()?'live':'demo';
- if(state.mode!==mode){reset();state.mode=mode;}
+ if(state.mode!==mode){state.loaded=false;state.loading=null;state.docs=[];state.articles=[];state.revisions={};state.error=null;state.mode=mode;}
  if(state.loaded)return;
  if(state.loading)return state.loading;
  state.loading=(async()=>{
@@ -2247,7 +2249,92 @@ async function render(route){
  if(bridge().S.route!==route)return;
  if(route==='documentos')paintDocs();else paintWiki();
 }
-function eventDocsHtml(ev){
+const EVENT_FILE_TYPES={doc:'application/msword',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',ppt:'application/vnd.ms-powerpoint',pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation',xls:'application/vnd.ms-excel',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',pdf:'application/pdf',csv:'text/csv',txt:'text/plain'};
+const EVENT_FILE_CATS=[['script','Script'],['roteiro','Roteiro resumido'],['nominatas','Nominatas'],['prismas','Prismas'],['outros','Outros arquivos']];
+const fileCache=new Map();let fileOwnerKey=null;
+function eventFileName(name){
+ const raw=String(name||''),ext=raw.split('.').pop().toLowerCase();
+ if(!Object.hasOwn(EVENT_FILE_TYPES,ext)||!raw.includes('.'))throw Error('Formato não permitido');
+ const base=raw.slice(0,-ext.length-1).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9_. -]/g,'-').replace(/^[^a-zA-Z0-9]+/,'').trim().slice(0,170)||'arquivo';
+ return base+'.'+ext;
+}
+function eventFileSession(){
+ const id=bridge()?.S?.in?(isLive()?window.DCS_BACKEND.currentUserId():window.DCS_DEMO_AUTH?.currentEmail?.()||bridge()?.S?.role):null;
+ const key=id?(isLive()?'real:':'demo:')+id:null;if(fileOwnerKey!==key){fileCache.clear();fileOwnerKey=key;}return key;
+}
+function eventFileRights(ev,delegates,role,user,real){
+ const editor=!!role&&role!=='Leitor',open=!['Concluído','Cancelado'].includes(ev.st);
+ const owner=real?!!user&&ev.createdBy===user:editor&&(!ev.createdBy||ev.createdBy===user);
+ return {owner,write:editor&&open&&(owner||delegates.some(x=>x.user_id===user)),manage:editor&&owner&&open};
+}
+function fileRights(ev,c){return eventFileRights(ev,c.delegates||[],bridge()?.S?.role,isLive()?me():window.DCS_DEMO_AUTH?.currentEmail?.(),isLive());}
+function redrawFiles(id){const s=bridge()?.S;if(s?.route==='eventos'&&s.ev===id&&s.tb==='docs')bridge().rr();}
+async function loadEventFiles(ev,force=false){
+ const owner=eventFileSession();if(!owner)return;
+ const prior=fileCache.get(ev.id);if(prior?.loading||prior?.loaded&&!force)return;
+ if(!isLive()){fileCache.set(ev.id,prior||{loaded:true,files:[],delegates:[],team:[]});return;}
+ const entry={loading:true,files:prior?.files||[],delegates:prior?.delegates||[],team:prior?.team||[]};fileCache.set(ev.id,entry);
+ try{
+  const api=window.DCS_BACKEND,[parts,delegates]=await Promise.all([Promise.all(EVENT_FILE_CATS.map(async ([category])=>(await api.listEventFiles(ev.id,category)).map(f=>({...f,category})))),api.listEventFileEditors(ev.id)]);
+  if(eventFileSession()!==owner||fileCache.get(ev.id)!==entry)return;
+  entry.files=parts.flat();entry.delegates=delegates;
+  if(fileRights(ev,entry).manage)entry.team=(await api.listTeamProfiles()).filter(p=>p.id!==me()&&['admin','manager','dcs','ceremonial'].includes(p.role));
+  if(eventFileSession()!==owner||fileCache.get(ev.id)!==entry)return;
+  entry.loaded=true;
+ }catch(err){if(eventFileSession()===owner&&fileCache.get(ev.id)===entry)entry.error=err.message;}
+ finally{if(eventFileSession()===owner&&fileCache.get(ev.id)===entry){entry.loading=false;redrawFiles(ev.id);}}
+}
+function eventFilePanel(ev){
+ eventFileSession();if(!fileCache.has(ev.id))loadEventFiles(ev);const c=fileCache.get(ev.id);if(!c||c.loading)return '<p class="mu">Carregando arquivos…</p>';
+ if(c.error)return '<p class="hub-note">Não foi possível consultar os arquivos: '+esc(c.error)+'</p><button class="btn" data-event-file-refresh="'+esc(ev.id)+'">Tentar novamente</button>';
+ const rights=fileRights(ev,c);
+ const slots=EVENT_FILE_CATS.map(([cat,label])=>{
+  const files=c.files.filter(f=>f.category===cat);
+  return '<section class="event-file-slot" data-file-category="'+cat+'"><div class="event-file-slot-head"><div><h3>'+label+'</h3><small>'+files.length+' arquivo(s) · opcional</small></div>'+(rights.write?'<button type="button" class="btn" data-event-file-add="'+cat+'">+ Anexar</button>':'')+'</div>'+(files.length?files.map(f=>'<div class="event-file-row"><div><b>'+esc(f.name)+'</b><small>'+esc(String(f.name).split('.').pop().toUpperCase())+' · '+esc(f.updated_at?humanDate(f.updated_at):'')+'</small></div><button type="button" class="btn" data-event-file-download="'+esc(cat+'/'+f.name)+'">Baixar</button>'+(rights.write?'<button type="button" class="btn" data-event-file-replace="'+esc(cat+'/'+f.name)+'">Substituir</button><button type="button" class="btn" data-event-file-remove="'+esc(cat+'/'+f.name)+'">Remover</button>':'')+'</div>').join(''):'<p class="mu">Nenhum arquivo anexado</p>')+'</section>';
+ }).join('');
+ return '<div class="event-files" data-event-files="'+esc(ev.id)+'"><div class="hd"><div><h2>Arquivos do evento</h2><small class="mu">'+(isLive()?'Acesso restrito aos membros ativos do HUB.':'Demonstração: anexos fictícios somente nesta sessão.')+'</small></div><button class="btn" data-event-file-refresh="'+esc(ev.id)+'">Atualizar</button></div>'+slots+(rights.manage&&isLive()?'<details class="event-file-permissions"><summary>Colaboradores autorizados</summary><p class="mu">O criador define quem pode enviar, substituir ou remover arquivos.</p><form id="event-file-grant" data-event="'+esc(ev.id)+'"><select class="fi" name="user" required><option value="">Selecionar colaborador</option>'+c.team.filter(x=>!c.delegates.some(d=>d.user_id===x.id)).map(x=>'<option value="'+esc(x.id)+'">'+esc(x.full_name)+' · '+esc(x.department||'')+'</option>').join('')+'</select><button class="btn pri" type="submit">Autorizar</button></form>'+c.delegates.map(d=>'<div class="event-file-row"><b>'+esc(c.team.find(x=>x.id===d.user_id)?.full_name||'Colaborador')+'</b><button class="btn" data-event-file-revoke="'+esc(d.user_id)+'">Revogar</button></div>').join('')+'</details>':'')+'<small class="mu">DOC/DOCX, PPT/PPTX, XLS/XLSX, PDF, CSV e TXT · até 20 MB por arquivo. Não anexe documentos pessoais ou sigilosos.</small></div>';
+}
+function eventFileContext(node){
+ const host=node.closest?.('[data-event-files]'),id=host?.dataset.eventFiles||node.dataset.event;const ev=bridge()?.E?.find(x=>x.id===id),c=ev&&fileCache.get(ev.id);if(!eventFileSession()||!ev||!c?.loaded)return null;return {ev,c,rights:fileRights(ev,c)};
+}
+function fileUploadDialog(ev,category,replacement){
+ modal('Anexar arquivo','<h2>'+(replacement?'Substituir arquivo':'Anexar arquivo')+'</h2><p class="mu">'+esc(EVENT_FILE_CATS.find(x=>x[0]===category)?.[1]||category)+(replacement?' · '+esc(replacement):'')+'</p><form id="event-file-upload" data-event="'+esc(ev.id)+'"><input type="hidden" name="category" value="'+esc(category)+'"><input type="hidden" name="replacement" value="'+esc(replacement||'')+'"><label>Selecionar arquivo<input class="fi" type="file" name="file" accept=".doc,.docx,.ppt,.pptx,.xls,.xlsx,.pdf,.csv,.txt" required></label><div class="hub-actions"><button type="button" class="btn" data-close>Cancelar</button><button type="submit" class="btn pri">Salvar arquivo</button></div></form>');
+}
+function saveDownload(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+document.addEventListener('click',async e=>{
+ const node=e.target.closest?.('[data-event-file-add],[data-event-file-replace],[data-event-file-download],[data-event-file-remove],[data-event-file-revoke],[data-event-file-refresh]');if(!node)return;
+ if(node.dataset.eventFileRefresh){const ev=bridge()?.E?.find(x=>x.id===node.dataset.eventFileRefresh);if(ev){if(!isLive())redrawFiles(ev.id);else{await loadEventFiles(ev,true);}}return;}
+ const ctx=eventFileContext(node);if(!ctx)return;const {ev,c,rights}=ctx;
+ const raw=node.dataset.eventFileDownload||node.dataset.eventFileRemove||node.dataset.eventFileReplace||'',slash=raw.indexOf('/'),category=raw.slice(0,slash),name=raw.slice(slash+1),file=c.files.find(f=>f.category===category&&f.name===name);
+ if(node.dataset.eventFileAdd&&rights.write){fileUploadDialog(ev,node.dataset.eventFileAdd,'');return;}
+ if(node.dataset.eventFileReplace&&rights.write&&file){fileUploadDialog(ev,category,name);return;}
+ const owner=eventFileSession();node.disabled=true;
+ try{
+  if(node.dataset.eventFileDownload&&file){const blob=isLive()?await window.DCS_BACKEND.downloadEventFile(ev.id,category,name):file.blob;if(eventFileSession()===owner&&blob)saveDownload(blob,name);return;}
+  if(node.dataset.eventFileRemove&&rights.write&&file&&confirm('Remover '+name+' deste evento?')){if(isLive())await window.DCS_BACKEND.removeEventFile(ev.id,category,name);else c.files=c.files.filter(x=>x!==file);if(eventFileSession()===owner){await loadEventFiles(ev,true);redrawFiles(ev.id);bridge().toast('Arquivo removido');}}
+  if(node.dataset.eventFileRevoke&&rights.manage&&isLive()&&confirm('Revogar permissão deste colaborador?')){await window.DCS_BACKEND.revokeEventFileEditor(ev.id,node.dataset.eventFileRevoke);if(eventFileSession()===owner){await loadEventFiles(ev,true);bridge().toast('Permissão revogada');}}
+ }catch(err){if(eventFileSession()===owner)bridge().toast('Erro: '+err.message);}finally{if(node.isConnected)node.disabled=false;}
+});
+document.addEventListener('submit',async e=>{
+ const form=e.target;if(!['event-file-upload','event-file-grant'].includes(form.id))return;e.preventDefault();
+ const ctx=eventFileContext(form);if(!ctx)return;const {ev,c,rights}=ctx,owner=eventFileSession(),d=new FormData(form),btn=form.querySelector('[type=submit]');btn.disabled=true;
+ try{
+  if(form.id==='event-file-grant'){if(!rights.manage||!isLive())throw Error('Sem permissão');await window.DCS_BACKEND.grantEventFileEditor(ev.id,String(d.get('user')));}
+  else{
+   if(!rights.write)throw Error('Sem permissão');const file=d.get('file'),category=String(d.get('category')),replacement=String(d.get('replacement')||'');
+   if(!EVENT_FILE_CATS.some(x=>x[0]===category)||!file?.size||file.size>20*1024*1024)throw Error('Selecione um arquivo de até 20 MB');
+   let name=eventFileName(file.name);if(replacement){if(!c.files.some(x=>x.category===category&&x.name===replacement))throw Error('Arquivo original indisponível');if(name.split('.').pop()!==replacement.split('.').pop())throw Error('Para substituir, use a mesma extensão');name=replacement;}
+   const existing=c.files.find(x=>x.category===category&&x.name===name);if(existing&&!confirm('Substituir o arquivo '+name+'?'))return;
+   const mime=EVENT_FILE_TYPES[name.split('.').pop()];
+   if(isLive())await window.DCS_BACKEND.uploadEventFile(ev.id,category,name,file,mime,!!existing);
+   else{c.files=c.files.filter(x=>x!==existing);c.files.push({category,name,blob:file,updated_at:new Date().toISOString()});}
+   if(eventFileSession()===owner)close();
+  }
+  if(eventFileSession()===owner){await loadEventFiles(ev,true);redrawFiles(ev.id);bridge().toast('Salvo com sucesso');}
+ }catch(err){if(eventFileSession()===owner)bridge().toast('Erro: '+err.message);}finally{if(btn.isConnected)btn.disabled=false;}
+});
+function eventDocsHtml(ev){return eventFilePanel(ev)+'<details class="event-file-references"><summary>Referências externas e artigos</summary>'+legacyEventDocsHtml(ev)+'</details>';}
+function legacyEventDocsHtml(ev){
  if(state.error)return '<p class="mu">Não foi possível carregar os documentos.</p><button class="btn" data-k-refresh>Recarregar</button>';
  if(!state.loaded){
   if(!state.loading)ensureData().then(()=>{if(bridge().S.route==='eventos'&&bridge().S.tb==='docs')bridge().rr();}).catch(()=>{if(bridge().S.route==='eventos'&&bridge().S.tb==='docs')bridge().rr();});
