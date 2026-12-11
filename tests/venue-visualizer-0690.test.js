@@ -1,0 +1,36 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+const source=readFileSync(new URL('../src/event-briefing.js',import.meta.url),'utf8');
+const main=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+const offline=readFileSync(new URL('../offline/index.html',import.meta.url),'utf8');
+const c={esc:s=>String(s??'').replace(/[&<>"']/g,x=>'&#'+x.charCodeAt(0)+';')};
+runInNewContext(source.slice(source.indexOf('const jkAreas='),source.indexOf('function jkRender(')),c);
+const places=['Plenário Juscelino Kubitschek','Plenário José Bonifácio','Plenário Tiradentes','Plenário Dom Pedro I','Auditório Teotônio Vilela','Auditório Franco Montoro','Auditório Paulo Kobayashi'];
+test('seven registered spaces have distinct profiles and tribute belongs only to JK',()=>{
+ const profiles=places.map(loc=>c.jkVenueProfile({loc}));
+ assert.equal(new Set(profiles.map(x=>x.id)).size,7);
+ assert.equal(profiles.filter(x=>x.tribute).length,1);
+ assert.equal(profiles[0].tribute,true);
+ assert.equal(c.jkVenueProfile({loc:'Hall do Auditório Franco Montoro'}),null);
+ assert.equal(c.jkVenueProfile({loc:'Auditório Novo'}).tribute,false);
+ for(const x of profiles.slice(1))assert.ok(main.includes('data-venue-visual='+x.id));
+});
+test('changing venue releases tribute occupants without deleting people or allowing tribute templates',()=>{
+ const p={counts:{MS:0,MI:0,TH:0},active:{MS:[],MI:[],TH:[]},seats:{},presidency:{MS:'',MI:''},drafts:{},overrides:{},undo:[],redo:[]};
+ c.jkResize(p,'TH',1);p.seats['TH-01']='a';
+ assert.ok(c.jkNormalizeVenue(p,c.jkVenueProfile({loc:places[5]})));
+ assert.equal(p.active.TH.length,0);assert.equal(p.seats['TH-01'],undefined);
+ assert.equal(c.jkVisibleAreas(p).length,2);assert.equal(c.jkAvailableTemplates(p).length,3);
+ assert.equal(c.jkApplyTemplate(p,'completa'),false);
+ c.jkResize(p,'TH',17);assert.equal(p.active.TH.length,0);
+ assert.ok(c.jkApplyTemplate(p,'dupla'));
+ const people=[{id:'a',full_name:'Pessoa A',active:true}];
+ const d=c.jkPrintData({loc:places[5]},p,people,false);
+ assert.equal(d.waiting.length,1);assert.equal(d.areas.some(a=>a.area==='TH'),false);
+ const html=c.jkPrintHtml(d);
+ assert.doesNotMatch(html,/Tribuna de honra|map-TH/);
+ assert.match(html,/Auditório Franco Montoro/);
+ assert.ok(offline.includes(source));
+});
