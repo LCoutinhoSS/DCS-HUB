@@ -375,21 +375,22 @@ function jkVenueProfile(ev){
  return null;
 }
 function jkHasTribune(p){return p?.profile?.tribute!==false;}
-function jkVisibleAreas(p){return jkHasTribune(p)?jkAreas:[['MS','Mesa de apoio'],['MI','Mesa principal']];}
+function jkVisibleAreas(p){return jkHasTribune(p)?jkAreas:[['MI','Mesa principal']];}
 function jkNormalizeVenue(p,profile){
  if(!profile)return false;
  const changed=p.profile&&p.profile.id!==profile.id;
  p.profile=profile;
  if(changed){p.undo=[];p.redo=[];p.selected='';p.personSelected='';}
  if(profile.tribute)return false;
- const had=p.active.TH.length>0||Object.keys(p.seats).some(k=>k.startsWith('TH-'));
- if(had){p.active.TH=[];p.counts.TH=0;for(const k of Object.keys(p.seats))if(k.startsWith('TH-'))delete p.seats[k];p.undo=[];p.redo=[];p.selected='';p.personSelected='';}
+ const removed=Object.keys(p.seats).filter(k=>/^(MS|TH)-/.test(k));
+ const had=p.active.MS.length>0||p.active.TH.length>0||removed.length>0||!!p.presidency.MS;
+ if(had){for(const area of ['MS','TH']){p.active[area]=[];p.counts[area]=0;}for(const k of removed)delete p.seats[k];p.presidency.MS='';p.undo=[];p.redo=[];p.selected='';p.personSelected='';p.venueNotice=removed.length;}
  return had;
 }
-function jkAvailableTemplates(p){return jkTemplates.filter(m=>jkHasTribune(p)||m.id!=='completa');}
+function jkAvailableTemplates(p){return jkHasTribune(p)?jkTemplates:[...jkTemplates.filter(m=>m.id==='compacta'||m.id==='ampliada'),{id:'estendida',label:'Mesa estendida',counts:{MS:0,MI:15,TH:0}}];}
 const jkCode=(area,i)=>area+'-'+String(i+1).padStart(2,'0');
 function jkResize(plan,area,count){
- if(!jkAreas.some(([a])=>a===area)||area==='TH'&&!jkHasTribune(plan))return;
+ if(!jkVisibleAreas(plan).some(([a])=>a===area))return;
  const max=area==='TH'?17:30;const n=Math.max(0,Math.min(max,Math.trunc(Number(count)||0)));
  plan.counts[area]=n;
  plan.active[area]=Array.from({length:n},(_,i)=>jkCode(area,i));
@@ -417,10 +418,10 @@ function jkApplyTemplate(p,id){
 function jkTemplateCards(p){
  return '<div class="jk-template-grid">'+jkAvailableTemplates(p).map(m=>{
  const x=jkTemplatePreview(p,m),mini=jkVisibleAreas(p).map(([a])=>'<div class="jk-template-mini-row" data-area="'+a+'">'+(m.counts[a]?Array.from({length:m.counts[a]},()=>'<i></i>').join(''):'<span>—</span>')+'</div>').join('');
- return '<button type="button" class="jk-template-card" data-jk-template="'+m.id+'" '+(x.identical?'disabled':'')+'><div class="jk-template-mini" aria-hidden="true">'+mini+'</div><b>'+m.label+'</b><small>'+(jkHasTribune(p)?m.counts.MS+' superior · '+m.counts.MI+' inferior · '+m.counts.TH+' tribuna':m.counts.MS+' apoio · '+m.counts.MI+' principal')+'</small><span>'+ (x.identical?'Configuração atual':x.total+' lugares'+(x.released.length?' · '+x.released.length+' voltarão à lista':''))+'</span></button>';}).join('')+'</div>';
+ return '<button type="button" class="jk-template-card" data-jk-template="'+m.id+'" '+(x.identical?'disabled':'')+'><div class="jk-template-mini" aria-hidden="true">'+mini+'</div><b>'+m.label+'</b><small>'+(jkHasTribune(p)?m.counts.MS+' superior · '+m.counts.MI+' inferior · '+m.counts.TH+' tribuna':m.counts.MI+' lugares na mesa')+'</small><span>'+ (x.identical?'Configuração atual':x.total+' lugares'+(x.released.length?' · '+x.released.length+' voltarão à lista':''))+'</span></button>';}).join('')+'</div>';
 }
 function jkMove(plan,person,seat){
- if(!Object.values(plan.active).flat().includes(seat)||!person)return false;
+ if(!jkVisibleAreas(plan).some(([a])=>plan.active[a].includes(seat))||!person)return false;
  const old=Object.keys(plan.seats).find(k=>plan.seats[k]===person),other=plan.seats[seat];
  if(old===seat)return true;
  if(old){if(other)plan.seats[old]=other;else delete plan.seats[old];}
@@ -478,13 +479,13 @@ async function jkLoad(ev,p,force=false){
 }
 async function jkSave(ev,p){
  if(!jkCanEdit(ev)||p.loading||p.saving||!p.loaded)return;
- const profile=jkVenueProfile(ev);if(!profile)return;jkNormalizeVenue(p,profile);const snapshot=jkSnapshot(p),layout=JSON.parse(snapshot);if(!jkValidateLayout(layout)||(!profile.tribute&&layout.active.TH.length)){B().toast('Confira os dados do mapa antes de salvar.');return;}
+ const profile=jkVenueProfile(ev);if(!profile)return;jkNormalizeVenue(p,profile);const snapshot=jkSnapshot(p),layout=JSON.parse(snapshot);if(!jkValidateLayout(layout)||(!profile.tribute&&(layout.active.TH.length||layout.active.MS.length||layout.presidency.MS))){B().toast('Confira os dados do mapa antes de salvar.');return;}
  if(!live()){p.savedSnapshot=snapshot;B().toast('Composição mantida nesta sessão demonstrativa');refreshView(ev.id);return;}
  const owner=jkSession();p.saving=true;refreshView(ev.id);
  try{
   const row=await window.DCS_BACKEND.saveJkPlan(ev.id,layout,p.revision);
   if(!jkCurrent(ev,p,owner))return;
-  p.revision=row.revision;p.savedSnapshot=snapshot;B().toast('Composição salva no evento');
+  p.revision=row.revision;p.savedSnapshot=snapshot;p.venueNotice=0;B().toast('Composição salva no evento');
  }catch(err){if(jkCurrent(ev,p,owner))B().toast('Não foi possível salvar: '+err.message);}
  finally{if(jkCurrent(ev,p,owner)){p.saving=false;refreshView(ev.id);}}
 }
@@ -502,7 +503,7 @@ function jkPrintData(ev,p,people,isSaved,generatedAt=new Date()){
 function jkPrintHtml(d){
  const orientation=d.view==='mesa'?'Vista da mesa':d.view==='superior'?'Vista superior':'Vista do público';
  const row=(area)=>'<section class="map-zone map-'+area.area+'"><h2>'+esc(area.label)+'</h2><div class="map-cells" style="--n:'+Math.max(1,area.area==='TH'?3:area.seats.length)+'">'+(area.seats.length?area.seats.map(s=>'<div class="map-seat '+(!s.active?'off':s.person?s.person.status==='Confirmada'?'confirmed':'pending':'free')+(s.president?' president':'')+'"><b>'+esc(s.code)+'</b>'+(s.president?'<i>★</i>':'')+'</div>').join(''):'<span class="none">Sem lugares</span>')+'</div></section>';
- const ordered=d.view==='mesa'?['MI','MS']:['MS','MI'];
+ const ordered=d.tribute?(d.view==='mesa'?['MI','MS']:['MS','MI']):['MI'];
  const main='<div class="print-mesas">'+ordered.map(a=>row(d.areas.find(x=>x.area===a))).join('')+'</div>';
  const tribune=d.tribute?row(d.areas.find(a=>a.area==='TH')):'';
  const table=(area)=>{const rows=area.seats.filter(s=>s.active);return '<section class="roster-zone"><h3>'+esc(area.label)+' · '+rows.length+' lugares</h3>'+(rows.length?'<table><thead><tr><th>Assento</th><th>Nome completo</th><th>Cargo / função</th><th>Situação</th></tr></thead><tbody>'+rows.map(s=>'<tr><td><b>'+esc(s.code)+'</b>'+(s.president?'<small>Presidência</small>':'')+'</td><td>'+esc(s.person?.name||'— Livre —')+'</td><td>'+esc(s.person?.role||'')+'</td><td>'+esc(s.person?.status||'Livre')+'</td></tr>').join('')+'</tbody></table>':'<p>Sem lugares configurados.</p>')+'</section>';};
@@ -526,7 +527,7 @@ function jkSeatOrder(p,area){
 }
 function jkSetPresident(p,seat){
  const area=String(seat||'').split('-')[0];
- if(!['MS','MI'].includes(area)||!p.active[area].includes(seat))return false;
+ if(!['MS','MI'].includes(area)||!jkVisibleAreas(p).some(([a])=>a===area)||!p.active[area].includes(seat))return false;
  p.presidency[area]=p.presidency[area]===seat?'':seat;return true;
 }
 function jkPeople(p,people){
@@ -559,7 +560,7 @@ function jkRemoveSeat(p,seat){
 function jkQuickSave(p,people,seat,id,name,role,newId){
  name=String(name||'').trim();role=String(role||'').trim();
  if(name.length<2||name.length>200||role.length>180)return false;
- if(seat&&!Object.values(p.active).flat().includes(seat))return false;
+ if(seat&&!jkVisibleAreas(p).some(([a])=>p.active[a].includes(seat)))return false;
  if(id&&!jkPeople(p,people).some(x=>x.id===id))return false;
  if(seat&&id&&p.seats[seat]!==id)return false;
  if(!id&&seat&&p.seats[seat]&&jkPeople(p,people).some(x=>x.id===p.seats[seat]))return false;
@@ -610,7 +611,7 @@ function renderJkFocus(ev){const waiting=info(ev.id);return waiting||jkRender(ev
 function jkSceneGeometry(p){
  const zoom=jkZoom(p.zoom||100),scale=zoom/100;
  const seatWidth=Math.round(128*scale),tributeWidth=Math.round(82*scale),gap=8;
- const maxSeats=Math.max(1,p.active.MS.length,p.active.MI.length);
+ const maxSeats=Math.max(1,jkHasTribune(p)?p.active.MS.length:0,p.active.MI.length);
  const mesaWidth=Math.max(220,maxSeats*(seatWidth+gap)+24);
  const tribuneWidth=3*(tributeWidth+gap)+24;
  return {seatWidth,tributeWidth,mesaWidth,tribuneWidth,minWidth:mesaWidth+(jkHasTribune(p)?tribuneWidth:0)+42,view:['publico','mesa','superior'].includes(p.view)?p.view:'publico'};
@@ -625,9 +626,9 @@ function jkRender(ev,people){
  };
  const row=(a,label)=>'<section class="jk-row" data-jk-area="'+a+'"><h4><span>'+label+'</span><small>'+p.active[a].length+' lugares ativos</small> '+(allowed&&p.active[a].length<(a==='TH'?17:30)?'<button type="button" class="jk-add-seat" data-jk-add-seat="'+a+'" aria-label="Adicionar lugar em '+label+'">+ Lugar</button>':'')+'</h4><div class="jk-seats">'+(a!=='TH'&&!p.active[a].length?'<div class="jk-empty-zone">Sem lugares configurados</div>':jkSeatOrder(p,a).map(seat).join(''))+'</div></section>';
  return '<section class="gab-protocol-panel jk-panel'+(focused?' jk-focus-mode':'')+'" data-jk-event="'+esc(ev.id)+'" data-venue-visual="'+profile.id+'"><div class="jk-topbar"><div class="gab-protocol-head"><div><h3>'+esc(profile.title)+'</h3><p>'+esc(ev.t)+'</p></div><span class="pill">'+(p.loading?'Carregando…':p.saving?'Salvando…':p.loadError?'Consulta indisponível':live()&&p.revision&&jkSnapshot(p)===p.savedSnapshot?'Salvo no evento':'Rascunho da sessão')+'</span></div><details class="ui-help"><summary>Sobre o mapa</summary><p>Use Salvar composição para manter o mapa no evento na homologação. Alterações não salvas são descartadas ao sair; demonstração mantém apenas a sessão. Não alteram a precedência nem os materiais oficiais. Confira a montagem física.</p></details>'+
- '<div class="jk-savebar">'+(allowed?'<button type="button" class="btn pri" data-jk-save '+(live()&&p.revision&&jkSnapshot(p)===p.savedSnapshot?'disabled':'')+'>Salvar composição</button>':'')+(live()&&!p.loading&&!p.saving?'<button type="button" class="btn" data-jk-load>'+ (p.loadError?'Tentar carregar':'Carregar salva')+'</button>':'')+(p.loaded?'<button type="button" class="btn" data-jk-print>Imprimir / PDF</button>':'')+'<button type="button" class="btn" data-jk-full aria-pressed="'+!!focused+'">'+(focused?'⤢ Sair da tela cheia':'⤢ Tela cheia')+'</button>'+'</div>'+(p.loadError?'<p class="mu" role="alert">'+esc(p.loadError)+'</p>':'')+'</div>'+
+ '<div class="jk-savebar">'+(allowed?'<button type="button" class="btn pri" data-jk-save '+(live()&&p.revision&&jkSnapshot(p)===p.savedSnapshot?'disabled':'')+'>Salvar composição</button>':'')+(live()&&!p.loading&&!p.saving?'<button type="button" class="btn" data-jk-load>'+ (p.loadError?'Tentar carregar':'Carregar salva')+'</button>':'')+(p.loaded?'<button type="button" class="btn" data-jk-print>Imprimir / PDF</button>':'')+'<button type="button" class="btn" data-jk-full aria-pressed="'+!!focused+'">'+(focused?'⤢ Sair da tela cheia':'⤢ Tela cheia')+'</button>'+'</div>'+(p.loadError?'<p class="mu" role="alert">'+esc(p.loadError)+'</p>':'')+(p.venueNotice?'<p class="mu" role="status">'+p.venueNotice+' pessoa(s) voltaram à lista sem assento após adaptar a composição ao espaço. Salve para confirmar.</p>':'')+'</div>'+
  (allowed?'<details class="jk-template-picker" data-detail-key="jk-templates" '+(!active.length?'open':'')+'><summary>Modelos rápidos</summary>'+jkTemplateCards(p)+'<small class="mu">Sugestões editáveis, não capacidades oficiais.</small></details>':'')+
- '<details class="jk-config" '+(active.length?'':'open')+'><summary>Configurar lugares</summary><div class="jk-controls">'+jkVisibleAreas(p).map(([a,label])=>'<label>'+label+'<input class="fi" type="number" min="0" max="'+(a==='TH'?17:30)+'" data-jk-count="'+a+'" value="'+p.active[a].length+'" '+(!allowed?'disabled':'')+'></label>').join('')+'</div><p class="mu">Mesas: limite de interface de 30 (não é capacidade física validada).'+(profile.tribute?' Tribuna: 17.':'')+'</p>'+
+ '<details class="jk-config" '+(active.length?'':'open')+'><summary>Configurar lugares</summary><div class="jk-controls">'+jkVisibleAreas(p).map(([a,label])=>'<label>'+label+'<input class="fi" type="number" min="0" max="'+(a==='TH'?17:30)+'" data-jk-count="'+a+'" value="'+p.active[a].length+'" '+(!allowed?'disabled':'')+'></label>').join('')+'</div><p class="mu">'+(profile.tribute?'Mesas:':'Mesa:')+' limite de interface de 30 (não é capacidade física validada).'+(profile.tribute?' Tribuna: 17.':'')+'</p>'+
  (profile.tribute?'<details class="ui-help"><summary>Configurar os 17 assentos da tribuna</summary><div class="jk-toggle">'+Array.from({length:17},(_,i)=>{const k=jkCode('TH',i);return '<label><input type="checkbox" data-jk-toggle="'+k+'" '+(active.includes(k)?'checked':'')+' '+(!allowed?'disabled':'')+'>'+k+'</label>';}).join('')+'</div></details>':'')+'</details>'+
  (allowed?'<div class="jk-quick-tools"><button type="button" class="btn pri" data-jk-new-person>+ Nome e cargo</button><button type="button" class="btn" data-jk-batch>+ Colar lista</button><span class="mu">Arraste para mover ou trocar lugares</span></div>':'')+
  '<div class="jk-viewbar" role="group" aria-label="Perspectiva do plenário">'+[['publico','Vista do público'],['mesa','Vista da mesa'],['superior','Vista superior']].map(([k,l])=>'<button type="button" class="btn" data-jk-view="'+k+'" aria-pressed="'+(view===k)+'">'+l+'</button>').join('')+'</div><div class="jk-zoom-bar" role="group" aria-label="Zoom do mapa"><button class="btn" type="button" data-jk-zoom="-10" aria-label="Diminuir zoom" '+(zoom<=60?'disabled':'')+'>−</button><output aria-live="polite">'+zoom+'%</output><button class="btn" type="button" data-jk-zoom="10" aria-label="Aumentar zoom" '+(zoom>=180?'disabled':'')+'>+</button><button class="btn" type="button" data-jk-zoom="reset">100%</button></div><div class="jk-orientation">'+(view==='mesa'?'Esquerda da presidência ← · → Direita da presidência':'Direita da presidência ← · → Esquerda da presidência')+'</div><div class="jk-map-viewport"><div class="jk-scene" style="--jk-scale:'+(zoom/100)+';--jk-map-width:'+Math.max(100,zoom)+'%;--jk-seat-width:'+geometry.seatWidth+'px;--jk-tribute-width:'+geometry.tributeWidth+'px;--jk-mesa-width:'+geometry.mesaWidth+'px;--jk-tribune-width:'+geometry.tribuneWidth+'px;--jk-min-width:'+geometry.minWidth+'px" data-jk-perspective="'+geometry.view+'"><div class="jk-back">'+(profile.tribute?'<span class="jk-cross">✝</span><span class="jk-emblem left" aria-hidden="true">SP</span>':'')+'<div class="jk-screen"><span>'+esc(profile.tribute?'PLENÁRIO JK':profile.title.toUpperCase())+'</span></div>'+(profile.tribute?'<span class="jk-emblem right" aria-hidden="true">SP</span><span class="jk-flag left">🇧🇷</span><span class="jk-flag right" aria-label="Bandeira paulista"></span>':'')+'</div><div class="jk-layout"><div class="jk-mesa-block">'+jkVisibleAreas(p).filter(([a])=>a!=='TH').map(([a,label])=>row(a,label)).join('')+'</div>'+(profile.tribute?'<div class="jk-tribune">'+row('TH','Tribuna de honra')+'</div>':'')+'</div><div class="jk-audience"><span>ÁREA DO PÚBLICO</span></div></div></div>'+
@@ -638,7 +639,7 @@ function jkRender(ev,people){
 }
 function jkContext(el){const host=el.closest('[data-jk-event]'),ev=B()?.E?.find(x=>x.id===host?.dataset.jkEvent);if(!ev||!jkVenueProfile(ev)||!jkCanEdit(ev))return null;const p=jkPlans.get(ev.id);if(!p?.loaded||p.loading||p.saving)return null;return {host,ev,p};}
 document.addEventListener('click',e=>{const el=e.target.closest?.('[data-jk-template]');if(!el||el.disabled)return;const ctx=jkContext(el);if(!ctx)return;const model=jkAvailableTemplates(ctx.p).find(x=>x.id===el.dataset.jkTemplate);if(!model)return;const preview=jkTemplatePreview(ctx.p,model);if(preview.released.length&&!confirm('Aplicar '+model.label+'? '+preview.released.length+' pessoa(s) voltarão para Sem assento. Nenhuma será excluída.'))return;if(jkApplyTemplate(ctx.p,model.id)){B().rr();B().toast('Modelo aplicado · Desfazer disponível');}});
-document.addEventListener('change',e=>{const el=e.target;if(!el.matches?.('[data-jk-count],[data-jk-toggle]'))return;const ctx=jkContext(el);if(!ctx?.p)return;const p=ctx.p;if(!jkHasTribune(p)&&(el.dataset.jkToggle||el.dataset.jkCount==='TH'))return;jkChange(p,()=>{if(el.dataset.jkCount)jkResize(p,el.dataset.jkCount,el.value);else{const k=el.dataset.jkToggle;if(el.checked&&!p.active.TH.includes(k))p.active.TH.push(k);if(!el.checked){p.active.TH=p.active.TH.filter(x=>x!==k);delete p.seats[k];}p.counts.TH=p.active.TH.length;}for(const a of ['MS','MI'])if(!p.active[a].includes(p.presidency[a]))p.presidency[a]='';if(!Object.values(p.active).flat().includes(p.selected))p.selected='';});B().rr();});
+document.addEventListener('change',e=>{const el=e.target;if(!el.matches?.('[data-jk-count],[data-jk-toggle]'))return;const ctx=jkContext(el);if(!ctx?.p)return;const p=ctx.p;if(el.dataset.jkCount&&!jkVisibleAreas(p).some(([a])=>a===el.dataset.jkCount)||el.dataset.jkToggle&&!jkHasTribune(p))return;jkChange(p,()=>{if(el.dataset.jkCount)jkResize(p,el.dataset.jkCount,el.value);else{const k=el.dataset.jkToggle;if(el.checked&&!p.active.TH.includes(k))p.active.TH.push(k);if(!el.checked){p.active.TH=p.active.TH.filter(x=>x!==k);delete p.seats[k];}p.counts.TH=p.active.TH.length;}for(const a of ['MS','MI'])if(!p.active[a].includes(p.presidency[a]))p.presidency[a]='';if(!Object.values(p.active).flat().includes(p.selected))p.selected='';});B().rr();});
 document.addEventListener('click',e=>{const el=e.target.closest?.('[data-jk-seat],[data-jk-action]');if(!el)return;const ctx=jkContext(el);if(!ctx?.p)return;const p=ctx.p,k=el.dataset.jkSeat,a=el.dataset.jkAction;if(k){if(p.personSelected){const id=p.personSelected;const person=jkPeople(p,current(ctx.ev.id).participants).find(x=>x.id===id);if(person)jkChange(p,()=>jkMove(p,id,k));p.personSelected='';p.selected='';}else if(p.selected&&p.selected!==k&&p.seats[p.selected]){jkChange(p,()=>jkMove(p,p.seats[p.selected],k));p.selected='';}else p.selected=k===p.selected?'':k;}else if(a==='clear'){p.selected='';p.personSelected='';}else if(a==='president'&&p.selected){if(!/^(MS|MI)-/.test(p.selected))B().toast('Selecione um assento ativo de uma das mesas');else jkChange(p,()=>jkSetPresident(p,p.selected));}else if(a==='undo')jkRestore(p,'undo','redo');else if(a==='redo')jkRestore(p,'redo','undo');else if(a==='remove'&&p.selected)jkUnseat(p,p.selected);else if(a==='assign'&&p.selected){const id=ctx.host.querySelector('[data-jk-person]').value;const person=jkPeople(p,current(ctx.ev.id).participants).find(x=>x.id===id);if(person)jkChange(p,()=>jkMove(p,id,p.selected));}B().rr();});
 
 document.addEventListener('click',e=>{
