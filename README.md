@@ -2,6 +2,12 @@
 
 Sistema web para agenda, eventos, checklist operacional, gestão de tarefas, equipes **DCS e Cerimonial**, documentos, matérias em formato editorial e administração de usuários.
 
+## Atualização 0.68.7 — Refinamento espacial do visualizador JK
+
+- Mesas superior e inferior em linhas contínuas, tribuna em grade lateral de 17 assentos, área do público, cenário e legenda visual. Rolagem horizontal preserva a sequência dos lugares em telas pequenas; o zoom altera dimensões da interface, não medidas físicas. Vista da mesa inverte a orientação visual.
+- Representação conceitual, sem escala ou alegação de fidelidade arquitetônica; validar disposição e medidas com referência oficial antes de reproduzir o espaço físico. Sem alterações na composição salva, cadastro oficial, Supabase ou outros auditórios.
+- CI e E2E da 0.68.6 verificados como aprovados. Nove verificações de lógica da geometria aprovadas; validação visual da 0.68.7 pendente.
+
 ## Atualização 0.68.6 — Inclusão de autoridades em massa no JK
 
 - Botão Colar lista, aceita duas colunas do Excel (tabulação) ou linhas separadas por ponto e vírgula/barra vertical. Cabeçalho opcional, prévia com contagem, identificação de duplicidades por nome e cargo e validação de campos antes de incluir.
