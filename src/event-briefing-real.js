@@ -1032,5 +1032,5 @@ document.addEventListener('click',e=>{
  }
 });
 window.addEventListener?.('beforeunload',e=>{if(answerDrafts.size){e.preventDefault();e.returnValue='';}});
-window.DCS_GABINETE={renderBriefing,compactBriefing,questionsForEvent,renderParticipants,renderJkFocus,hasVenueVisualizer:ev=>!!jkVenueProfile(ev),exitJkFocus:jkExitFocus,questions,ensure,getData(id){if(!live()&&!data.has(id))ensure(id);return data.get(id)||null;},reset};
+window.DCS_GABINETE={renderBriefing,compactBriefing,questionsForEvent,essentialQuestions:ev=>compactQuestions(ev,questionsForEvent(ev)),renderParticipants,renderJkFocus,hasVenueVisualizer:ev=>!!jkVenueProfile(ev),exitJkFocus:jkExitFocus,questions,ensure,getData(id){if(!live()&&!data.has(id))ensure(id);return data.get(id)||null;},reset};
 })();
