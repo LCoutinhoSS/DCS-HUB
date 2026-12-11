@@ -2,6 +2,11 @@
 
 Sistema web para agenda, eventos, checklist operacional, gestão de tarefas, equipes **DCS e Cerimonial**, documentos, matérias em formato editorial e administração de usuários.
 
+## Atualização 0.68.4 — Área de edição ampliada do JK
+
+- Tela cheia dentro da área do aplicativo, com comandos de composição, saída por botão ou Esc e formulários disponíveis. Zoom de 60% a 180%, reset em 100%, rolagem horizontal mantida em atualizações do mesmo mapa.
+- Zoom e modo ampliado são estados da interface, não alteram a composição salva nem o banco. Demais auditórios permanecem inalterados. Teste visual em navegador e celular pendente.
+
 ## Correção 0.68.3 — Retirada de pessoas do visualizador JK
 
 - Ações em cada cadeira: editar, desocupar (pessoa volta à lista) ou retirar do mapa; pessoa adicionada ao mapa pode ser excluída, participante oficial apenas ocultado e recuperável na seção Fora do mapa. Cadeiras vazias podem ser removidas; arrastar para a zona de retorno desocupa.
