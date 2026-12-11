@@ -144,6 +144,17 @@ function compactQuestions(ev,all){
  const kind=ev.kind||((ev.c==='cer'&&/sessão solene/i.test(ev.t||''))?'sessao_solene':'reuniao');
  const keys=essentialBriefingKeys[kind];return keys?all.filter(q=>keys.includes(q.key)):all;
 }
+// Resumo copiável: somente registros essenciais, sem presumir confirmações.
+function essentialBriefingText(ev,qs,answers){
+ const by=new Map(answers.map(a=>[a.question_key,a]));
+ const date=d=>{if(!d||!Number.isFinite(+new Date(d)))return 'A definir';return new Date(d).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short',timeZone:'America/Sao_Paulo'});};
+ return [ev.t||'Evento','Data e horário: '+date(ev.d),'Local: '+(ev.loc||'A definir'),'Solicitante: '+(ev.requester_name||'A definir'),'Situação: '+(ev.st||'A definir'),'',
+ ...qs.map(q=>{const a=by.get(q.key),status=statusLabel[a?.status]||'Pendente';return (shortBriefingLabels[q.key]||q.title)+': '+(a?.answer?.trim()||'—')+' ('+status+')';})].join('\n');
+}
+function essentialBriefingTools(ev,stats){
+ const map=jkVenueProfile(ev);
+ return '<div class="brief-real-tools"><div class="brief-real-counts" aria-label="Andamento das informações essenciais"><span><b>'+stats.resolved+'</b> resolvidas</span><span><b>'+(stats.total-stats.resolved)+'</b> a definir</span></div><div class="brief-real-shortcuts">'+(map?'<button class="btn pri" type="button" data-brief-open-map="'+esc(ev.id)+'">Abrir '+esc(map.tribute?'Plenário JK':'mapa do auditório')+'</button>':'')+'<button class="btn" type="button" data-gab-jump="materiais">Materiais</button><button class="btn" type="button" data-brief-copy="'+esc(ev.id)+'">Copiar ficha</button></div></div>';
+}
 function compactBriefing(ev){
  const wait=info(ev.id);if(wait)return wait;
  const all=questionsForEvent(ev),qs=compactQuestions(ev,all),answers=current(ev.id).answers||[],by=new Map(answers.map(a=>[a.question_key,a])),stats=briefingProgress(qs,answers),canEdit=!!B()?.S?.role&&editable(ev);
@@ -157,7 +168,7 @@ function compactBriefing(ev){
    return '<details class="brief-compact-row" data-detail-key="brief-'+esc(q.key)+'" '+(draft?'open':'')+'><summary><span class="brief-check" data-state="'+esc(st)+'" aria-label="'+esc(statusLabel[st]||st)+'">'+status+'</span><span class="brief-value"><b>'+esc(label)+'</b><small>'+esc(ans?.answer||'A preencher')+'</small></span><span class="brief-status">'+esc(statusLabel[st]||st)+'</span></summary><div class="brief-edit">'+(linked?'<button class="btn" data-gab-jump="participantes">Abrir pessoas e mesa</button>':'')+(q.hint&&!live()?'<small class="mu">'+esc(q.hint)+'</small>':'')+(canEdit?'<form class="gab-answer-form" data-gab-form><input type="hidden" name="event_id" value="'+esc(ev.id)+'"><input type="hidden" name="question_key" value="'+esc(q.key)+'"><input type="hidden" name="expected_updated_at" value="'+esc(draft?.expected??ans?.updated_at??'')+'"><small class="mu" data-answer-draft-note '+(draft?'':'hidden')+'>Rascunho não salvo</small>'+(draftConflict(draft,ans)?'<p role="alert" class="hub-note">Resposta alterada em outra sessão. Versão atual: '+esc(ans?.answer||'Sem resposta')+'</p>':'')+'<textarea class="fi" name="answer" rows="2" maxlength="3000" aria-label="'+esc(label)+'" placeholder="Informação breve">'+esc(draft?.answer??ans?.answer??'')+'</textarea><div class="gab-answer-bottom"><select class="fi" name="status" aria-label="Situação">'+Object.entries(statusLabel).map(([k,v])=>'<option value="'+k+'" '+((draft?.status||st)===k?'selected':'')+'>'+esc(v)+'</option>').join('')+'</select><button type="submit" class="btn pri">Salvar</button></div></form>':'<p class="gab-read-answer">'+esc(ans?.answer||'Não informado')+'</p>')+'</div></details>';
   }).join('')+'</section>';
  }).join('');
- return '<section class="brief-compact"><div class="brief-compact-head"><div><h2>Checklist de preparação</h2><small>'+stats.resolved+' de '+stats.total+' informações resolvidas</small></div><button class="btn" data-gab-only-pending aria-pressed="'+onlyPending+'">'+(onlyPending?'Mostrar tudo':'Somente pendências')+'</button></div><progress max="'+Math.max(1,stats.total)+'" value="'+stats.resolved+'" aria-label="Informações resolvidas"></progress>'+ (rows||'<p class="mu">Nenhuma pendência neste filtro.</p>')+(live()&&all.length>qs.length?'<button class="btn" type="button" data-gab-jump="gabinete">Informações complementares ('+(all.length-qs.length)+')</button>':'')+'</section>';
+ return '<section class="brief-compact"><div class="brief-compact-head"><div><h2>Checklist de preparação</h2>'+(live()?'':'<small>'+stats.resolved+' de '+stats.total+' informações resolvidas</small>')+'</div><button class="btn" data-gab-only-pending aria-pressed="'+onlyPending+'">'+(onlyPending?'Mostrar tudo':'Somente pendências')+'</button></div>'+(live()?essentialBriefingTools(ev,stats):'')+'<progress max="'+Math.max(1,stats.total)+'" value="'+stats.resolved+'" aria-label="Informações resolvidas"></progress>'+ (rows||'<p class="mu">Nenhuma pendência neste filtro.</p>')+(live()&&all.length>qs.length?'<button class="btn" type="button" data-gab-jump="gabinete">Informações complementares ('+(all.length-qs.length)+')</button>':'')+'</section>';
 }
 function current(id){return data.get(id)||{answers:[],participants:[]};}
 function editable(ev){return B()?.S?.role!=='Leitor'&&!['Concluído','Cancelado'].includes(ev.st);}
@@ -999,6 +1010,15 @@ document.addEventListener('click',e=>{
  if(e.target.closest('[data-guest-copy]')){const box=$('#guest-mail-text');if(box&&navigator.clipboard?.writeText)navigator.clipboard.writeText(box.value).then(()=>B().toast('Lista copiada')).catch(()=>{box.select();B().toast('Use Ctrl+C para copiar');});else box?.select();return;}
  const x=e.target.closest('[data-gab-refresh]');if(x){data.delete(x.dataset.gabRefresh);ensure(x.dataset.gabRefresh,true).catch(err=>B().toast(err.message));refreshView(x.dataset.gabRefresh);return;}
  const fil=e.target.closest('[data-gab-only-pending]');if(fil){onlyPending=!onlyPending;B().rr();return;}
+ const mapLink=e.target.closest('[data-brief-open-map]');
+ if(mapLink){const state=B()?.S,ev=B()?.E?.find(x=>x.id===mapLink.dataset.briefOpenMap);if(!state?.in||state.route!=='eventos'||state.ev!==ev?.id||!jkVenueProfile(ev))return;state.tb='participantes';state.jkFocus=ev.id;B().rr();return;}
+ const copyBrief=e.target.closest('[data-brief-copy]');
+ if(copyBrief){const state=B()?.S,ev=B()?.E?.find(x=>x.id===copyBrief.dataset.briefCopy);if(!state?.in||state.ev!==ev?.id||info(ev.id))return;
+  const text=essentialBriefingText(ev,compactQuestions(ev,questionsForEvent(ev)),current(ev.id).answers||[]);
+  if(!navigator.clipboard?.writeText){B().toast('Cópia indisponível neste navegador.');return;}
+  navigator.clipboard.writeText(text).then(()=>B().toast('Ficha essencial copiada')).catch(()=>B().toast('Não foi possível copiar a ficha.'));
+  return;
+ }
  const jump=e.target.closest('[data-gab-jump]');if(jump){B().S.tb=jump.dataset.gabJump;B().rr();return;}
  const add=e.target.closest('[data-person-add]');if(add){openPersonForm(add.dataset.personAdd).catch(err=>B().toast(err.message));return;}
  const edit=e.target.closest('[data-person-edit]');if(edit){openPersonForm(edit.dataset.personEvent,edit.dataset.personEdit).catch(err=>B().toast(err.message));return;}
