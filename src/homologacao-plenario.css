@@ -79,3 +79,20 @@ html[data-auth-mode="real"] .brief-compact-row .brief-value small{white-space:no
  html[data-auth-mode="real"] .brief-real-shortcuts .btn{flex:1 1 100px;min-height:44px}
  html[data-auth-mode="real"] .brief-real-counts{gap:18px}
 }
+
+/* Central de preparação real: cartões de acesso rápido e lista de ações. */
+html[data-auth-mode="real"] .prep-real-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px;margin:12px 0}
+html[data-auth-mode="real"] .prep-real-card{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0;min-height:108px;text-align:left;padding:12px;border:1px solid var(--bd);border-radius:12px;background:var(--gl2);color:var(--tx)}
+html[data-auth-mode="real"] .prep-real-card strong{font-size:28px;font-variant-numeric:tabular-nums;line-height:1.1}
+html[data-auth-mode="real"] .prep-real-card small{font-weight:600;color:var(--mu)}
+html[data-auth-mode="real"] .prep-real-card span{color:var(--acc);font-size:12px}
+html[data-auth-mode="real"] .prep-real-card[data-state="pending"]{border-left:3px solid var(--wa)}
+html[data-auth-mode="real"] .prep-real-card[data-state="clear"] strong{color:var(--ok)}
+html[data-auth-mode="real"] .prep-real-card[data-state="unknown"] strong{color:var(--mu)}
+html[data-auth-mode="real"] .prep-real-links{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+html[data-auth-mode="real"] .prep-real .pendencias-group summary small:empty{display:none}
+@media(max-width:600px){
+ html[data-auth-mode="real"] .prep-real-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ html[data-auth-mode="real"] .prep-real-card{padding:10px;min-height:102px}
+ html[data-auth-mode="real"] .prep-real-links .btn{flex:1 1 130px;min-height:44px}
+}
