@@ -2,6 +2,12 @@
 
 Sistema web para agenda, eventos, checklist operacional, gestão de tarefas, equipes **DCS e Cerimonial**, documentos, matérias em formato editorial e administração de usuários.
 
+## Correção 0.68.3 — Retirada de pessoas do visualizador JK
+
+- Ações em cada cadeira: editar, desocupar (pessoa volta à lista) ou retirar do mapa; pessoa adicionada ao mapa pode ser excluída, participante oficial apenas ocultado e recuperável na seção Fora do mapa. Cadeiras vazias podem ser removidas; arrastar para a zona de retorno desocupa.
+- Desfazer/refazer inclui retirada e recuperação. Exclusões são guardadas no próprio JSON da composição ao salvar, mantendo compatibilidade com layouts anteriores e sem mudança de esquema ou do cadastro oficial.
+- Fonte e portátil sincronizados; dez verificações de lógica executadas; teste prático de mouse e toque ainda pendente. Fichas específicas de outros auditórios permanecem fora desta atualização.
+
 ## Atualização 0.68.2 — Composição JK salva por evento
 
 - Salvar, carregar e imprimir o mapa conceitual (A4 paisagem / PDF pelo navegador). A homologação salva a composição no Supabase, sem alterar o cadastro oficial de participantes ou a ordem protocolar. A demonstração continua temporária.
