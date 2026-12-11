@@ -1,0 +1,41 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+const read=p=>fs.readFileSync(new URL('../'+p,import.meta.url),'utf8');
+const source=read('src/event-pendencias-real.js');
+const ctx=vm.createContext({window:{DCS_GABINETE:{essentialQuestions:()=>[{key:'mesa',title:'Mesa'},{key:'publico',title:'Público'}]},DCS_TASKS:{isOverdue:()=>true},DCS_MATERIALS:{status:()=>({key:'draft',text:'Revisar'})}},document:{addEventListener(){}},queueMicrotask(){}});
+vm.runInContext(source,ctx);
+const problems=ctx.window.DCS_PENDENCIAS.problems;
+const a=source.indexOf('function preparationCards('),b=source.indexOf('function render(ev)',a);
+vm.runInContext(source.slice(a,b),ctx);
+const cards=vm.runInContext('preparationCards',ctx);
+const event={id:'e',kind:'sessao_solene',chk:[{x:'Roteiro',d:false},{x:'Concluído',d:true},{x:'Dispensado',applicable:false}]};
+test('central usa questões essenciais e ignora tarefas concluídas',()=>{
+ const p=problems(event,{answers:[{question_key:'mesa',status:'confirmed'}],participants:[]},[{kind:'roteiro'}],[{eid:'e',id:'a',s:'Pendente'},{eid:'e',id:'b',s:'Pendente',done:true},{eid:'e',id:'c',s:'Cancelado'}]);
+ assert.equal(p.briefing.length,1);
+ assert.equal(p.briefing[0].key,'publico');
+ assert.equal(p.tasks.length,1);
+ assert.equal(p.pendingTasks,1);
+ assert.equal(p.checklist.length,1);
+ assert.equal(p.materials.length,1);
+ assert.equal(cards(p)[0].tab,'geral');
+});
+test('consulta indisponível não é interpretada como zero pendências',()=>{
+ const p=problems(event,null,null,[]);
+ assert.equal(p.briefing.length,0);
+ assert.equal(p.briefKnown,false);
+ assert.equal(p.materialsKnown,false);
+ assert.equal(cards(p).find(x=>x.id==='briefing').count,null);
+ assert.equal(cards(p).find(x=>x.id==='people').count,null);
+ assert.equal(cards(p).find(x=>x.id==='materials').count,null);
+ assert.equal(cards(p).find(x=>x.id==='checklist').count,1);
+ const loaded=problems(event,{answers:[],participants:[]},[],[]);
+ assert.equal(cards(loaded).find(x=>x.id==='people').count,0);
+});
+test('central real não altera módulo da demonstração',()=>{
+ assert.ok(!read('src/event-pendencias.js').includes('preparationCards'));
+ assert.match(read('src/event-briefing-real.js'),/essentialQuestions:ev=>compactQuestions/);
+ assert.match(read('vite.config.js'),/'event-pendencias'/);
+ assert.match(source,/groups\.filter\(\(\[id\]\)=>data\[id\]\?\.length\)/);
+});
