@@ -2,6 +2,12 @@
 
 Sistema web para agenda, eventos, checklist operacional, gestão de tarefas, equipes **DCS e Cerimonial**, documentos, matérias em formato editorial e administração de usuários.
 
+## Atualização 0.69.0 — Visualizador compartilhado por espaço
+
+- Perfis próprios para JK, José Bonifácio, Tiradentes, Dom Pedro I, Teotônio Vilela, Franco Montoro e Paulo Kobayashi. Identidades conceituais, não reproduções arquitetônicas. JK mantém acabamento especial.
+- Editor compartilhado, inclusive salvamento e impressão. Tribuna, configurações e modelo com tribuna exclusivos do JK. Pessoas da tribuna voltam à lista sem assento ao mudar para outro auditório. Sem alteração de esquema ou permissões.
+- Doze verificações de lógica aprovadas; validação visual e CI/E2E completos sujeitos a confirmação.
+
 ## Atualização 0.68.8 — Impressão operacional do JK
 
 - Prévia de impressão A4 paisagem com identificação do evento, local, horário de São Paulo, solicitante quando disponível, revisão salva ou indicação de rascunho, contagens, orientação e legenda de assentos. Mapa com códigos de lugar e relação completa de nomes, cargos, situação e presidência, incluindo pessoas sem assento. Pessoas retiradas do mapa não aparecem.
