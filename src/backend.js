@@ -213,6 +213,27 @@ export const backend={
     }));
     bridge().closeOv();await this.reload();bridge().toast('Período reagendado e registrado no histórico');
   },
+  async listEventFiles(eventId,category){
+    ensureUser();return check(await supabase.storage.from('dcs-event-files').list(eventId+'/'+category,{limit:100,sortBy:{column:'name',order:'asc'}})).filter(x=>x.id);
+  },
+  async listEventFileEditors(eventId){
+    ensureUser();return check(await supabase.from('event_file_editors').select('user_id,granted_at').eq('event_id',eventId));
+  },
+  async grantEventFileEditor(eventId,userId){
+    ensureUser();check(await supabase.from('event_file_editors').insert({event_id:eventId,user_id:userId}));
+  },
+  async revokeEventFileEditor(eventId,userId){
+    ensureUser();const rows=check(await supabase.from('event_file_editors').delete().eq('event_id',eventId).eq('user_id',userId).select('user_id'));if(!rows.length)throw Error('Permissão não encontrada ou acesso negado');
+  },
+  async uploadEventFile(eventId,category,name,file,contentType,replace=false){
+    ensureUser();return check(await supabase.storage.from('dcs-event-files').upload(eventId+'/'+category+'/'+name,file,{contentType,upsert:replace}));
+  },
+  async downloadEventFile(eventId,category,name){
+    ensureUser();return check(await supabase.storage.from('dcs-event-files').download(eventId+'/'+category+'/'+name));
+  },
+  async removeEventFile(eventId,category,name){
+    ensureUser();const rows=check(await supabase.storage.from('dcs-event-files').remove([eventId+'/'+category+'/'+name]));if(!rows?.length)throw Error('Arquivo não removido ou acesso negado');
+  },
   async listDocuments(){
     ensureUser();
     return check(await supabase.from('documents')
