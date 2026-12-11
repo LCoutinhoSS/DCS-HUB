@@ -148,7 +148,7 @@ function current(id){return data.get(id)||{answers:[],participants:[]};}
 function editable(ev){return B()?.S?.role!=='Leitor'&&!['Concluído','Cancelado'].includes(ev.st);}
 function refreshView(id){
  const state=B()?.S;
- if(state?.route==='eventos'&&state.ev===id&&['geral','gabinete','participantes'].includes(state.tb))B().rr();
+ if(state?.route==='eventos'&&state.ev===id&&['geral','gabinete','participantes','detalhes'].includes(state.tb))B().rr();
 }
 async function ensure(id,force=false){
  if(!live()){
