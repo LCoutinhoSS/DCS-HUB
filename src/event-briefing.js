@@ -375,15 +375,70 @@ function jkMove(plan,person,seat){
 function jkPlan(ev,people){
  jkSession();
  if(!jkPlans.has(ev.id)){
-  const p={counts:{MS:0,MI:0,TH:0},active:{MS:[],MI:[],TH:[]},seats:{},selected:'',personSelected:'',view:'publico',query:'',expanded:false,drafts:{},overrides:{},presidency:{MS:'',MI:''},undo:[],redo:[]};
+  const p={counts:{MS:0,MI:0,TH:0},active:{MS:[],MI:[],TH:[]},seats:{},selected:'',personSelected:'',view:'publico',query:'',expanded:false,revision:0,loaded:!live(),loading:false,saving:false,loadError:'',savedSnapshot:null,drafts:{},overrides:{},presidency:{MS:'',MI:''},undo:[],redo:[]};
   const mesa=people.filter(x=>x.active!==false&&x.participation==='mesa'&&x.invitation_status!=='declined');
-  jkResize(p,'MI',Math.min(30,mesa.length));mesa.slice(0,30).forEach((x,i)=>p.seats[jkCode('MI',i)]=x.id);jkPlans.set(ev.id,p);
+  jkResize(p,'MI',Math.min(30,mesa.length));mesa.slice(0,30).forEach((x,i)=>p.seats[jkCode('MI',i)]=x.id);jkPlans.set(ev.id,p);p.savedSnapshot=jkSnapshot(p);if(live())Promise.resolve().then(()=>jkLoad(ev,p));
  }
  return jkPlans.get(ev.id);
 }
 function jkSnapshot(p){return JSON.stringify({counts:p.counts,active:p.active,seats:p.seats,presidency:p.presidency,drafts:p.drafts,overrides:p.overrides});}
 function jkChange(p,fn){p.undo.push(jkSnapshot(p));if(p.undo.length>50)p.undo.shift();p.redo=[];fn();}
 function jkRestore(p,from,to){if(!p[from].length)return;p[to].push(jkSnapshot(p));Object.assign(p,JSON.parse(p[from].pop()));}
+function jkValidateLayout(x){
+ if(!x||typeof x!=='object'||!x.active||!x.seats||!x.presidency||!x.drafts||!x.overrides)return false;
+ const obj=v=>v&&typeof v==='object'&&!Array.isArray(v);
+ if(![x.active,x.seats,x.presidency,x.drafts,x.overrides].every(obj))return false;
+ const keys=[];
+ for(const [area] of jkAreas){const list=x.active[area],max=area==='TH'?17:30;if(!Array.isArray(list)||list.length>max||new Set(list).size!==list.length||list.some(k=>!Array.from({length:max},(_,i)=>jkCode(area,i)).includes(k)))return false;keys.push(...list);}
+ const ids=Object.values(x.seats);
+ if(Object.keys(x.seats).some(k=>!keys.includes(k))||ids.some(id=>typeof id!=='string'||!id||id.length>150)||new Set(ids).size!==ids.length)return false;
+ for(const a of ['MS','MI'])if(x.presidency[a]&&(!x.active[a].includes(x.presidency[a])))return false;
+ const validName=p=>obj(p)&&typeof p.full_name==='string'&&p.full_name.trim().length>=2&&p.full_name.length<=200&&typeof p.role_title==='string'&&p.role_title.length<=180;
+ if(Object.keys(x.drafts).length>200||Object.keys(x.overrides).length>200||Object.entries(x.drafts).some(([id,p])=>!/^jk-draft-[a-zA-Z0-9-]+$/.test(id)||p.id!==id||!validName(p))||Object.entries(x.overrides).some(([id,p])=>!validName(p)))return false;
+ return true;
+}
+function jkApplyLayout(p,x){
+ if(!jkValidateLayout(x))throw Error('Composição salva inválida');
+ const clean=JSON.parse(JSON.stringify(x));
+ p.active=Object.fromEntries(jkAreas.map(([a])=>[a,clean.active[a]]));p.counts=Object.fromEntries(jkAreas.map(([a])=>[a,p.active[a].length]));
+ p.seats=Object.fromEntries(Object.entries(clean.seats));p.presidency={MS:clean.presidency.MS||'',MI:clean.presidency.MI||''};
+ p.drafts=Object.fromEntries(Object.entries(clean.drafts).map(([id,v])=>[id,{id,full_name:v.full_name,role_title:v.role_title,active:true,invitation_status:'to_confirm',participation:'mesa',localDraft:true}]));
+ p.overrides=Object.fromEntries(Object.entries(clean.overrides).map(([id,v])=>[id,{full_name:v.full_name,role_title:v.role_title}]));
+ p.undo=[];p.redo=[];p.selected='';p.personSelected='';
+}
+function jkCurrent(ev,p,owner){return jkSession()===owner&&jkPlans.get(ev.id)===p;}
+async function jkLoad(ev,p,force=false){
+ if(!live()||p.loading||p.saving)return;
+ const owner=jkSession();if(!owner)return;
+ if(force&&p.loaded&&jkSnapshot(p)!==p.savedSnapshot&&!confirm('Descartar as alterações locais e carregar a composição salva?'))return;
+ p.loading=true;p.loadError='';
+ try{
+  const row=await window.DCS_BACKEND.getJkPlan(ev.id);
+  if(!jkCurrent(ev,p,owner))return;
+  if(row){jkApplyLayout(p,row.layout);p.revision=row.revision;}
+  else if(force&&p.revision){throw Error('Composição não encontrada; recarregue a página.');}
+  p.loaded=true;p.savedSnapshot=jkSnapshot(p);
+ }catch(err){if(jkCurrent(ev,p,owner)){p.loadError=String(err.message||err);B().toast('Não foi possível carregar a composição.');}}
+ finally{if(jkCurrent(ev,p,owner)){p.loading=false;refreshView(ev.id);}}
+}
+async function jkSave(ev,p){
+ if(!jkCanEdit(ev)||p.loading||p.saving||!p.loaded)return;
+ const snapshot=jkSnapshot(p),layout=JSON.parse(snapshot);if(!jkValidateLayout(layout)){B().toast('Confira os dados do mapa antes de salvar.');return;}
+ if(!live()){p.savedSnapshot=snapshot;B().toast('Composição mantida nesta sessão demonstrativa');refreshView(ev.id);return;}
+ const owner=jkSession();p.saving=true;refreshView(ev.id);
+ try{
+  const row=await window.DCS_BACKEND.saveJkPlan(ev.id,layout,p.revision);
+  if(!jkCurrent(ev,p,owner))return;
+  p.revision=row.revision;p.savedSnapshot=snapshot;B().toast('Composição salva no evento');
+ }catch(err){if(jkCurrent(ev,p,owner))B().toast('Não foi possível salvar: '+err.message);}
+ finally{if(jkCurrent(ev,p,owner)){p.saving=false;refreshView(ev.id);}}
+}
+function jkPrint(ev,p){
+ const people=new Map(jkPeople(p,current(ev.id).participants).map(x=>[x.id,x]));
+ const win=window.open('','_blank');if(!win){B().toast('Permita a abertura de janelas para imprimir.');return;}win.opener=null;
+ const table=jkAreas.map(([a,label])=>'<section><h2>'+esc(label)+'</h2><div class="seats">'+jkSeatOrder(p,a).filter(k=>p.active[a].includes(k)).map(k=>{const v=people.get(p.seats[k]);return '<div class="seat"><small>'+esc(k)+(p.presidency[a]===k?' · PRESIDÊNCIA':'')+'</small><strong>'+esc(v?.full_name||'Livre')+'</strong><span>'+esc(v?.role_title||'')+'</span></div>';}).join('')+'</div></section>').join('');
+ win.document.open();win.document.write('<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Mapa JK</title><style>body{font:13px Arial,sans-serif;color:#16283b;margin:22px}h1{margin:0;font-size:22px}h2{font-size:15px;border-bottom:1px solid #aaa;padding-bottom:5px}.seats{display:flex;flex-wrap:wrap;gap:6px}.seat{width:115px;min-height:68px;border:1px solid #8898a5;border-radius:6px;padding:7px;display:flex;flex-direction:column;gap:4px;overflow-wrap:anywhere;break-inside:avoid}small,span{font-size:11px}button{padding:10px 16px;margin:10px 0}section{margin-top:14px}@page{size:A4 landscape;margin:10mm}@media print{button{display:none}body{margin:0}}</style><h1>Plenário Virtual JK — '+esc(ev.t)+'</h1><p>'+esc(p.view==='mesa'?'Vista da mesa':'Vista do público / superior')+' · '+esc(live()&&p.revision&&jkSnapshot(p)===p.savedSnapshot?'Composição salva':'Prévia não salva')+'</p><p>Mapa conceitual: conferir montagem e precedência oficial.</p><button id="print">Imprimir / salvar PDF</button>'+table+'</html>');win.document.close();win.document.getElementById('print')?.addEventListener('click',()=>win.print());
+}
 function jkSeatOrder(p,area){
  const keys=area==='TH'?Array.from({length:17},(_,i)=>jkCode(area,i)):[...p.active[area]].sort();
  return p.view==='mesa'?keys.reverse():keys;
@@ -411,14 +466,15 @@ function jkQuickSave(p,people,seat,id,name,role,newId){
 }
 function jkRender(ev,people){
  if(!/juscelino|plen.rio\s+jk/i.test(String(ev.loc||'')))return '';
- const p=jkPlan(ev,people),allowed=jkCanEdit(ev),eligible=jkPeople(p,people),byId=new Map(eligible.map(x=>[x.id,x]));
+ const p=jkPlan(ev,people),allowed=jkCanEdit(ev)&&p.loaded&&!p.loading&&!p.saving,eligible=jkPeople(p,people),byId=new Map(eligible.map(x=>[x.id,x]));
  const active=Object.values(p.active).flat(),occupied=active.map(k=>p.seats[k]).filter(id=>byId.has(id)),view=p.view||'publico';
  const chosenPerson=byId.get(p.personSelected),chosenSeat=active.includes(p.selected)?p.selected:'',waiting=eligible.filter(x=>!occupied.includes(x.id));
  const seat=(key)=>{const person=byId.get(p.seats[key]),on=active.includes(key),chosen=p.selected===key,president=Object.values(p.presidency||{}).includes(key);
   return '<div class="jk-seat-wrap"><button type="button" class="jk-seat" data-jk-seat="'+esc(key)+'" data-president="'+president+'" draggable="'+(allowed&&on&&!!person)+'" aria-pressed="'+chosen+'" '+(!allowed||!on?'disabled':'')+' data-state="'+(!on?'off':person?(person.invitation_status==='confirmed'?'confirmed':'pending'):'empty')+'" title="'+esc(person?person.full_name+' · '+(person.role_title||''):key)+'"><span class="jk-chair">'+(person?'<i class="jk-head"></i><i class="jk-body"></i>':'')+'</span><span class="jk-prism">'+esc(person?person.full_name:'Disponível')+'</span>'+(person?.role_title?'<span class="jk-role">'+esc(person.role_title)+'</span>':'')+''+(president?'<span class="jk-president-label">Presidência</span>':'')+'<small>'+esc(key)+(person?' · '+(person.invitation_status==='confirmed'?'Confirmada':'A confirmar'):on?' · Livre':' · Desativado')+'</small></button>'+(allowed&&on?'<button type="button" class="jk-quick-edit" data-jk-edit-seat="'+esc(key)+'" aria-label="'+esc(person?'Editar '+person.full_name:'Adicionar nome e cargo em '+key)+'" title="'+(person?'Editar nome e cargo':'Adicionar nome e cargo')+'">'+(person?'✎':'+ Nome e cargo')+'</button>':'')+'</div>';
  };
  const row=(a,label)=>'<section class="jk-row"><h4>'+label+' · '+p.active[a].length+' lugares ativos '+(allowed&&p.active[a].length<(a==='TH'?17:30)?'<button type="button" class="jk-add-seat" data-jk-add-seat="'+a+'" aria-label="Adicionar lugar em '+label+'">+ Lugar</button>':'')+'</h4><div class="jk-seats">'+jkSeatOrder(p,a).map(seat).join('')+'</div></section>';
- return '<section class="gab-protocol-panel jk-panel" data-jk-event="'+esc(ev.id)+'"><div class="gab-protocol-head"><div><h3>Plenário Virtual JK</h3><p>Mapa conceitual</p></div><span class="pill">Rascunho da sessão</span></div><details class="ui-help"><summary>Sobre o mapa</summary><p>Nomes, cargos e posições editados neste mapa são rascunhos da sessão, descartados ao sair ou recarregar. Não alteram a precedência nem os materiais oficiais. Confira a montagem física.</p></details>'+
+ return '<section class="gab-protocol-panel jk-panel" data-jk-event="'+esc(ev.id)+'"><div class="gab-protocol-head"><div><h3>Plenário Virtual JK</h3><p>Mapa conceitual</p></div><span class="pill">'+(p.loading?'Carregando…':p.saving?'Salvando…':p.loadError?'Consulta indisponível':live()&&p.revision&&jkSnapshot(p)===p.savedSnapshot?'Salvo no evento':'Rascunho da sessão')+'</span></div><details class="ui-help"><summary>Sobre o mapa</summary><p>Use Salvar composição para manter o mapa no evento na homologação. Alterações não salvas são descartadas ao sair; demonstração mantém apenas a sessão. Não alteram a precedência nem os materiais oficiais. Confira a montagem física.</p></details>'+
+ '<div class="jk-savebar">'+(allowed?'<button type="button" class="btn pri" data-jk-save '+(live()&&p.revision&&jkSnapshot(p)===p.savedSnapshot?'disabled':'')+'>Salvar composição</button>':'')+(live()&&!p.loading&&!p.saving?'<button type="button" class="btn" data-jk-load>'+ (p.loadError?'Tentar carregar':'Carregar salva')+'</button>':'')+(p.loaded?'<button type="button" class="btn" data-jk-print>Imprimir / PDF</button>':'')+'</div>'+(p.loadError?'<p class="mu" role="alert">'+esc(p.loadError)+'</p>':'')+
  '<details class="jk-config" '+(active.length?'':'open')+'><summary>Configurar lugares</summary><div class="jk-controls">'+jkAreas.map(([a,label])=>'<label>'+label+'<input class="fi" type="number" min="0" max="'+(a==='TH'?17:30)+'" data-jk-count="'+a+'" value="'+p.active[a].length+'" '+(!allowed?'disabled':'')+'></label>').join('')+'</div><p class="mu">Mesas: limite de interface de 30 (não é capacidade física validada). Tribuna: 17.</p>'+
  '<details class="ui-help"><summary>Configurar os 17 assentos da tribuna</summary><div class="jk-toggle">'+Array.from({length:17},(_,i)=>{const k=jkCode('TH',i);return '<label><input type="checkbox" data-jk-toggle="'+k+'" '+(active.includes(k)?'checked':'')+' '+(!allowed?'disabled':'')+'>'+k+'</label>';}).join('')+'</div></details></details>'+
  (allowed?'<div class="jk-quick-tools"><button type="button" class="btn pri" data-jk-new-person>+ Nome e cargo</button><span class="mu">Arraste para mover ou trocar lugares</span></div>':'')+
@@ -427,7 +483,7 @@ function jkRender(ev,people){
  '<div class="jk-selection" role="status">'+(chosenPerson?'Selecionado: '+esc(chosenPerson.full_name)+' · escolha uma cadeira':chosenSeat?'Assento selecionado: '+esc(chosenSeat):'Selecione um participante ou assento')+(allowed&&(chosenPerson||chosenSeat)?' <button type="button" class="btn" data-jk-action="clear">Limpar</button>':'')+'</div><div class="jk-actions"><details class="ui-help"><summary>Como movimentar autoridades</summary><p>Arraste uma autoridade entre cadeiras ou selecione duas cadeiras para trocar ou mover. Para incluir alguém, escolha uma cadeira e um participante abaixo.</p></details><label>Participante<select class="fi" data-jk-person '+(!allowed?'disabled':'')+'><option value="">Selecione</option>'+eligible.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.full_name)+' · '+esc(x.role_title||'Cargo a confirmar')+'</option>').join('')+'</select></label><div class="hub-actions"><button class="btn" data-jk-action="assign" '+(!allowed?'disabled':'')+'>Posicionar no assento selecionado</button><button class="btn" data-jk-action="remove" '+(!allowed?'disabled':'')+'>Retirar do assento</button><button class="btn" data-jk-action="president" '+(!allowed?'disabled':'')+'>Definir / retirar presidência</button><button class="btn" data-jk-action="undo" '+(!allowed?'disabled':'')+'>Desfazer</button><button class="btn" data-jk-action="redo" '+(!allowed?'disabled':'')+'>Refazer</button></div></div>'+
  '<section class="jk-waiting"><div class="jk-waiting-head"><h4>Sem assento <span class="pill">'+waiting.length+'</span></h4><label class="jk-search-label"><span class="mu">Buscar pessoa</span><input type="search" class="fi" data-jk-search placeholder="Nome ou cargo" value="'+esc(p.query||'')+'"></label></div><div class="jk-waiting-grid">'+waiting.map(x=>'<button type="button" class="jk-person-card" data-jk-pick="'+esc(x.id)+'" draggable="'+allowed+'" aria-pressed="'+(p.personSelected===x.id)+'" '+(!jkFindPerson(x,p.query)?'hidden ':'')+(!allowed?'disabled':'')+'><b>'+esc(x.full_name)+'</b><small>'+esc(x.role_title||'Cargo a confirmar')+'</small></button>').join('')+'</div><p class="mu jk-no-results" '+(waiting.some(x=>jkFindPerson(x,p.query))?'hidden':'')+'>'+(waiting.length?'Nenhum resultado':'Nenhum participante sem assento')+'</p></section></section>';
 }
-function jkContext(el){const host=el.closest('[data-jk-event]'),ev=B()?.E?.find(x=>x.id===host?.dataset.jkEvent);if(!ev||!jkCanEdit(ev))return null;return {host,ev,p:jkPlans.get(ev.id)};}
+function jkContext(el){const host=el.closest('[data-jk-event]'),ev=B()?.E?.find(x=>x.id===host?.dataset.jkEvent);if(!ev||!jkCanEdit(ev))return null;const p=jkPlans.get(ev.id);if(!p?.loaded||p.loading||p.saving)return null;return {host,ev,p};}
 document.addEventListener('change',e=>{const el=e.target;if(!el.matches?.('[data-jk-count],[data-jk-toggle]'))return;const ctx=jkContext(el);if(!ctx?.p)return;const p=ctx.p;jkChange(p,()=>{if(el.dataset.jkCount)jkResize(p,el.dataset.jkCount,el.value);else{const k=el.dataset.jkToggle;if(el.checked&&!p.active.TH.includes(k))p.active.TH.push(k);if(!el.checked){p.active.TH=p.active.TH.filter(x=>x!==k);delete p.seats[k];}p.counts.TH=p.active.TH.length;}for(const a of ['MS','MI'])if(!p.active[a].includes(p.presidency[a]))p.presidency[a]='';if(!Object.values(p.active).flat().includes(p.selected))p.selected='';});B().rr();});
 document.addEventListener('click',e=>{const el=e.target.closest?.('[data-jk-seat],[data-jk-action]');if(!el)return;const ctx=jkContext(el);if(!ctx?.p)return;const p=ctx.p,k=el.dataset.jkSeat,a=el.dataset.jkAction;if(k){if(p.personSelected){const id=p.personSelected;const person=jkPeople(p,current(ctx.ev.id).participants).find(x=>x.id===id);if(person)jkChange(p,()=>jkMove(p,id,k));p.personSelected='';p.selected='';}else if(p.selected&&p.selected!==k&&p.seats[p.selected]){jkChange(p,()=>jkMove(p,p.seats[p.selected],k));p.selected='';}else p.selected=k===p.selected?'':k;}else if(a==='clear'){p.selected='';p.personSelected='';}else if(a==='president'&&p.selected){if(!/^(MS|MI)-/.test(p.selected))B().toast('Selecione um assento ativo de uma das mesas');else jkChange(p,()=>jkSetPresident(p,p.selected));}else if(a==='undo')jkRestore(p,'undo','redo');else if(a==='redo')jkRestore(p,'redo','undo');else if(a==='remove'&&p.selected)jkChange(p,()=>delete p.seats[p.selected]);else if(a==='assign'&&p.selected){const id=ctx.host.querySelector('[data-jk-person]').value;const person=jkPeople(p,current(ctx.ev.id).participants).find(x=>x.id===id);if(person)jkChange(p,()=>jkMove(p,id,p.selected));}B().rr();});
 
@@ -444,6 +500,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('input',e=>{const el=e.target;if(!el.matches?.('[data-jk-search]')||!jkSession())return;const host=el.closest('[data-jk-event]'),p=jkPlans.get(host?.dataset.jkEvent);if(!p)return;p.query=String(el.value||'').slice(0,150);const people=jkPeople(p,current(host.dataset.jkEvent).participants);let n=0;host.querySelectorAll('[data-jk-pick]').forEach(b=>{const person=people.find(x=>x.id===b.dataset.jkPick);b.hidden=!person||!jkFindPerson(person,p.query);if(!b.hidden)n++;});const empty=host.querySelector('.jk-no-results');if(empty){empty.hidden=!!n;empty.textContent=host.querySelector('[data-jk-pick]')?'Nenhum resultado':'Nenhum participante sem assento';}});
 const jkApp=$('#app');if(jkApp)new MutationObserver(()=>{if(jkApp.hidden){jkPlans.clear();jkOwner=null;}}).observe(jkApp,{attributes:true,attributeFilter:['hidden']});
+document.addEventListener('click',e=>{const el=e.target.closest?.('[data-jk-save],[data-jk-load],[data-jk-print]');if(!el)return;const host=el.closest('[data-jk-event]'),ev=B()?.E?.find(x=>x.id===host?.dataset.jkEvent),p=ev&&jkPlans.get(ev.id);if(!p||!jkSession())return;if(el.hasAttribute('data-jk-load'))jkLoad(ev,p,true);else if(el.hasAttribute('data-jk-save'))jkSave(ev,p);else if(p.loaded)jkPrint(ev,p);});
 let jkDrag=null,jkDraftSeq=0;
 function jkOpenQuick(ctx,seat,id){
  const p=ctx.p,people=jkPeople(p,current(ctx.ev.id).participants),person=people.find(x=>x.id===id);
@@ -457,7 +514,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('submit',e=>{
  if(e.target.id!=='jk-quick-form')return;e.preventDefault();const f=new FormData(e.target),ev=B()?.E?.find(x=>x.id===String(f.get('event_id')));if(!ev||!jkCanEdit(ev))return;
- const p=jkPlans.get(ev.id);if(!p||!jkQuickSave(p,current(ev.id).participants,String(f.get('seat')||''),String(f.get('id')||''),f.get('name'),f.get('role'),'jk-draft-'+Date.now()+'-'+(++jkDraftSeq))){B().toast('Confira o nome e o assento selecionado.');return;}
+ const p=jkPlans.get(ev.id);if(!p?.loaded||p.loading||p.saving||!jkQuickSave(p,current(ev.id).participants,String(f.get('seat')||''),String(f.get('id')||''),f.get('name'),f.get('role'),'jk-draft-'+Date.now()+'-'+(++jkDraftSeq))){B().toast('Confira o nome e o assento selecionado.');return;}
  p.selected='';p.personSelected='';B().closeOv();B().rr();B().toast('Nome e cargo atualizados no mapa');
 });
 function jkClearDrag(){document.querySelectorAll('.jk-drop-target,.jk-dragging').forEach(x=>x.classList.remove('jk-drop-target','jk-dragging'));jkDrag=null;}
