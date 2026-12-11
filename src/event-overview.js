@@ -270,7 +270,7 @@ document.addEventListener('click',e=>{
   }catch(err){B().toast(err.message);}return;
  }
  const materials=e.target.closest('[data-sum-materials]');
- if(materials){const id=materials.dataset.sumMaterials,ev=B()?.E?.find(x=>x.id===id);if(!ev)return;materials.disabled=true;Promise.resolve().then(()=>window.DCS_MATERIALS.load(id,true)).then(rows=>materialCache.set(ev,rows)).catch(()=>materialCache.set(ev,{error:true})).finally(()=>{if(B()?.S?.route==='eventos'&&B()?.S?.ev===id&&B()?.S?.tb==='geral')B().rr();});return;}
+ if(materials){const id=materials.dataset.sumMaterials,ev=B()?.E?.find(x=>x.id===id);if(!ev)return;materials.disabled=true;Promise.resolve().then(()=>window.DCS_MATERIALS.load(id,true)).then(rows=>materialCache.set(ev,rows)).catch(()=>materialCache.set(ev,{error:true})).finally(()=>{if(B()?.S?.route==='eventos'&&B()?.S?.ev===id&&['geral','detalhes'].includes(B()?.S?.tb))B().rr();});return;}
  const openEvent=e.target.closest('[data-sum-event]');
  if(openEvent){B()?.openEv?.(openEvent.dataset.sumEvent);return;}
  const tab=e.target.closest('[data-sum-tab]');
@@ -293,7 +293,7 @@ document.addEventListener('click',e=>{
  }
 });
 window.DCS_EVENT_OVERVIEW={render,summaryText};
-if(B()?.S?.in&&B()?.S?.route==='eventos'&&B()?.S?.ev&&B()?.S?.tb==='geral'){
+if(B()?.S?.in&&B()?.S?.route==='eventos'&&B()?.S?.ev&&['geral','detalhes'].includes(B()?.S?.tb)){
  Promise.resolve().then(()=>B()?.rr());
 }
 })();
