@@ -230,7 +230,7 @@ h1,h2{letter-spacing:-.022em}
   <aside class="auth-brand">
    <div class="auth-identity"><span class="mk">D</span><span>DCS HUB</span></div>
    <div class="auth-overline">Central de Operações · DCS / Cerimonial</div>
-   <h1>Conectando pessoas,<br><em>organizando cada detalhe.</em></h1><span class="presentation-version">0.68.7 · Presentation Edition</span>
+   <h1>Conectando pessoas,<br><em>organizando cada detalhe.</em></h1><span class="presentation-version">0.68.8 · Presentation Edition</span>
    <p>Uma experiência única para planejar eventos, administrar exposições, acompanhar tarefas e reunir o conhecimento institucional.</p>
    <div class="auth-features">
     <div class="auth-feature"><b>01 · Agenda unificada</b><small>Eventos, visitas e exposições</small></div>
@@ -382,7 +382,7 @@ function dash(){const h=Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Americ
  const I=[['Funções internas do HUB',window.DCS_BACKEND?.enabled?'Banco conectado':'Prévia ativa','s2'],['Autoridades SP','Pendente','s0'],['Outlook e Planner (Graph)','Desabilitada','s1'],['SharePoint e OneDrive','Desabilitada','s1']];
  const PB=[['Como preparar uma nominata','Cerimonial · há 2 dias'],['Primeiros passos na DCS','Integração · há 1 semana'],['Fluxo de aprovação de artes','Comunicação visual · há 2 semanas']];
  return `<div class="hd ops-heading"><div><span class="ops-kicker">DCS · Cerimonial</span><h1>${g}${person&&person!=='Servidor Demo'?', '+esc(person):''}!</h1><p>Central de Operações</p></div><div class="hd"><span class="pill">${new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</span><button class="btn pri" data-new>${ic('plus')}Nova atividade</button></div></div>
- <div class="dash-environment"><details><summary>${window.DCS_BACKEND?.enabled?'Homologação · somente dados de teste':'Demonstração · dados fictícios'}</summary><p>${window.DCS_BACKEND?.enabled?'Piloto restrito a dados de teste autorizados. Não é lançamento institucional.':'Não insira dados ou senhas reais.'} <span class="presentation-version">0.68.7 · Candidata à apresentação</span></p><button class="btn" data-go="primeiros-passos">Como começar</button></details></div>
+ <div class="dash-environment"><details><summary>${window.DCS_BACKEND?.enabled?'Homologação · somente dados de teste':'Demonstração · dados fictícios'}</summary><p>${window.DCS_BACKEND?.enabled?'Piloto restrito a dados de teste autorizados. Não é lançamento institucional.':'Não insira dados ou senhas reais.'} <span class="presentation-version">0.68.8 · Candidata à apresentação</span></p><button class="btn" data-go="primeiros-passos">Como começar</button></details></div>
  <div class="gr dash-personal-grid"><div class="cw"><section class="card p"><div class="hd personal-heading"><h2>Meu trabalho</h2><button class="btn" data-personal-tasks="open">Ver minhas tarefas</button></div><div id="personal-stats" class="personal-stats"></div><div id="tk"></div></section></div>
  <div class="cw"><section class="card p"><div class="hd"><h2>Agenda do dia</h2><button class="btn" data-go="agenda">Ver agenda</button></div><div id="ag"></div></section></div></div>
  <h2>Visão geral</h2><div class="kp" id="kp"></div>
