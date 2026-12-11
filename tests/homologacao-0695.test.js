@@ -125,3 +125,25 @@ test('movimentação utiliza histórico e valida se o ocupante mudou antes da co
  assert.match(handler,/jkChange\(p,\(\)=>jkMove\(p,id,target\.seat\)\)/);
  assert.match(source,/data-jk-move-person/);
 });
+
+test('ficha copiável inclui somente perguntas essenciais e distingue respostas pendentes',()=>{
+ const ctx=vm.createContext({statusLabel:{confirmed:'Confirmado',pending:'Pendente',to_confirm:'A confirmar'},shortBriefingLabels:{mesa:'Composição da mesa',publico:'Público'}});
+ vm.runInContext(pick('function essentialBriefingText','function essentialBriefingTools'),ctx);
+ const copy=vm.runInContext('essentialBriefingText',ctx);
+ const result=copy({t:'Sessão de teste',d:'2026-12-11T23:00:00Z',loc:'JK',st:'Pendente'},[{key:'mesa',title:'Mesa'},{key:'publico',title:'Público'}],[{question_key:'mesa',answer:'Nome de teste',status:'to_confirm'},{question_key:'estacionamento',answer:'Não incluir',status:'confirmed'}]);
+ assert.match(result,/Composição da mesa: Nome de teste \(A confirmar\)/);
+ assert.match(result,/Público: — \(Pendente\)/);
+ assert.match(result,/Local: JK/);
+ assert.ok(!result.includes('Não incluir'));
+});
+test('atalho de mapa aparece apenas em espaços compatíveis',()=>{
+ const ctx=vm.createContext({jkVenueProfile:ev=>ev.map,esc:x=>String(x)});
+ vm.runInContext(pick('function essentialBriefingTools','function compactBriefing(ev)'),ctx);
+ const tools=vm.runInContext('essentialBriefingTools',ctx);
+ const jk=tools({id:'a',map:{tribute:true}},{resolved:3,total:10});
+ assert.match(jk,/Abrir Plenário JK/);
+ assert.match(jk,/<b>7<\/b> a definir/);
+ assert.match(jk,/Copiar ficha/);
+ assert.ok(!tools({id:'b'},{resolved:0,total:3}).includes('data-brief-open-map'));
+ assert.match(source,/state\.tb='participantes';state\.jkFocus=ev\.id/);
+});
