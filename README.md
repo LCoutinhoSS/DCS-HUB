@@ -2,6 +2,12 @@
 
 Sistema web para agenda, eventos, checklist operacional, gestão de tarefas, equipes **DCS e Cerimonial**, documentos, matérias em formato editorial e administração de usuários.
 
+## Correção 0.69.3 — Navegação do evento e Guia do Piloto
+
+- Resumo compacto mantém as cinco abas principais e passa a ter atalhos visíveis para Resumo detalhado e Pendências. O Guia do Piloto abre o resumo detalhado, onde estão a orientação operacional e os controles de situação.
+- Fonte e HTML portátil sincronizados. Testes legados atualizados para abrir explicitamente Mais recursos e validar a ficha compacta e o resumo detalhado. Não houve alteração no Supabase, permissões ou composição dos espaços.
+- CI anterior: 220 testes unitários aprovados e um falhou; E2E anterior: três aprovados e seis falharam. Nova execução e publicação da homologação sujeitas à confirmação.
+
 ## Atualização 0.69.2 — Evento compacto e arquivos opcionais
 
 - Resumo inicial com data, local, solicitante e responsável; abas principais Resumo, Pessoas e mesa, Arquivos, Execução, Tarefas. Recursos adicionais recolhidos. Checklist de preparação com linhas expansíveis, situação e resposta curta; 25 perguntas de sessão solene no JK e 23 nos demais espaços. Reaproveita respostas e revisão atômica existentes.
