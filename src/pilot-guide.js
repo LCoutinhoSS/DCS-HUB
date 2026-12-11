@@ -11,14 +11,14 @@ const roleMap={
 };
 const base=[
  {id:'agenda',name:'Conferir a agenda',help:'Encontre as próximas atividades e os filtros de data, categoria e responsável.',route:'agenda',label:'Abrir agenda'},
- {id:'evento',name:'Identificar o próximo passo de um evento',help:'Na Visão rápida, confira as respostas, a equipe e o bloco “O que fazer agora?”.',route:'eventos',tab:'geral',label:'Abrir Visão rápida'},
+ {id:'evento',name:'Identificar o próximo passo de um evento',help:'No Resumo detalhado, confira as respostas, a equipe e o bloco “O que fazer agora?”.',route:'eventos',tab:'detalhes',label:'Abrir resumo detalhado'},
  {id:'pendencias',name:'Localizar pendências do evento',help:'Confira as questões do gabinete, convites, checklist, tarefas atrasadas e materiais já iniciados.',route:'eventos',tab:'pendencias',label:'Ver pendências'},
  {id:'gabinete',name:'Conferir a Ficha do Gabinete',help:'Identifique informações confirmadas e a confirmar. Não registre informações reais na demonstração.',route:'eventos',tab:'gabinete',label:'Abrir ficha'},
  {id:'tarefas',name:'Localizar tarefas da equipe',help:'Veja as atribuições, responsáveis e prazos. No teste, use apenas dados fictícios.',route:'tarefas',label:'Ver tarefas'}
 ];
 const extra={
  admin:{id:'acessos',name:'Conferir solicitações de acesso',help:'Veja contas pendentes e perfis; nenhuma conta será aprovada pelo guia.',route:'admin',label:'Abrir administração'},
- manager:{id:'aprovacao',name:'Conferir a decisão sobre um evento',help:'Verifique o status e os controles visíveis para a gestão; não confirme um evento real apenas como teste.',route:'eventos',tab:'geral',label:'Ver situação'},
+ manager:{id:'aprovacao',name:'Conferir a decisão sobre um evento',help:'Verifique o status e os controles visíveis para a gestão; não confirme um evento real apenas como teste.',route:'eventos',tab:'detalhes',label:'Ver situação'},
  dcs:{id:'materiais',name:'Conferir materiais em preparação',help:'Acesse os documentos existentes e seus estados de revisão.',route:'eventos',tab:'materiais',label:'Ver materiais'},
  ceremonial:{id:'participantes',name:'Conferir mesa e autoridades',help:'Localize os convidados, as confirmações e a ordem da mesa.',route:'eventos',tab:'participantes',label:'Ver pessoas e mesa'},
  reader:{id:'restricao',name:'Validar o perfil somente leitura',help:'Confira se a Ficha do Gabinete pode ser consultada sem permitir alterar uma resposta.',route:'eventos',tab:'gabinete',label:'Ver permissões'}
