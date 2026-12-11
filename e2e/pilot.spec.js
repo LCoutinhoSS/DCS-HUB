@@ -46,7 +46,7 @@ test('guia de Gestor orienta aprovação e Leitor não recebe passo administrati
  await page.locator('#nav [data-go="piloto"]').click();
  await expect(page.locator('[data-pilot-id="aprovacao"]')).toBeVisible();
  await page.locator('[data-pilot-go="aprovacao"]').click();
- await expect.poll(()=>page.evaluate(()=>window.DCS_BRIDGE.S.tb)).toBe('geral');
+ await expect.poll(()=>page.evaluate(()=>window.DCS_BRIDGE.S.tb)).toBe('detalhes');
  await expect(page.getByRole('heading',{name:'O que fazer agora?'})).toBeVisible();
  await page.locator('#lo').click();
  await page.locator('#rl').selectOption({label:'Leitor'});
