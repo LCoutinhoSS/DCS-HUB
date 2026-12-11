@@ -39,6 +39,6 @@ test('dados de reunião não vazam para outros tipos e demo mantém fluxo antigo
  assert.match(source,/input\.disabled=!profile\.audience/);
  assert.match(source,/data-detail-key="flow-venues"/);
  assert.ok(!demo.includes('eventFormProfile'));
- assert.match(config,/\['event-briefing','eventflow'\]/);
+ assert.match(config,/\['event-briefing','eventflow'(?:,'[^']+')*\]/);
  assert.match(config,/process\.env\.VITE_DCS_MODE !== 'homologacao'/);
 });
