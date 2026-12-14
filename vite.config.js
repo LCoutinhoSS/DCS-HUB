@@ -28,7 +28,7 @@ export default defineConfig({
           ['<div class="ch premium-agenda-head">', '${window.DCS_AGENDA_REAL?.dashboardTeam(S)||""}<div class="ch premium-agenda-head">'],
           ["<div id=\"ag\"></div>", '<div id="ag"></div><div id="dashboard-next"></div>'],
           ["kpis();agenda();tasks();feed();window.DCS_AGENDA_CONTROL?.renderPulse('#agenda-pulse')", "kpis();agenda();tasks();feed();const next=document.querySelector('#dashboard-next');if(next)next.innerHTML=window.DCS_AGENDA_REAL?.dashboardNext(E,S)||'';window.DCS_AGENDA_CONTROL?.renderPulse('#agenda-pulse')"],
-          ["0.69.2 · Candidata à apresentação", "0.71.5 · Homologação"],
+          ["0.69.2 · Candidata à apresentação", "0.71.6 · Homologação"],
           ["<div id=\"agenda-pulse\"></div>", ""],
           ['<details class="card p" style="margin-top:14px"><summary style="cursor:pointer;font-weight:600">Informações complementares', '<div id="agenda-pulse"></div><details class="card p" style="margin-top:14px"><summary style="cursor:pointer;font-weight:600">Informações complementares']
         );
@@ -47,6 +47,16 @@ export default defineConfig({
           ["else if(g('data-open-notices')){noticeFilter='all';noticeTeam='all';openNotif()}","else if(g('data-open-notices')){noticeFilter=g('data-open-notices').dataset.tone==='alerts'?'alerts':'all';noticeTeam='all';openNotif()}"],
           ["DCS_BACKEND.markNotificationsRead().then(()=>openNotif())","DCS_BACKEND.markNotificationsRead().then(()=>{if(document.querySelector('.notice-real'))openNotif()})"],
           ['src="./src/task-collaboration-real.js"></script>','src="./src/task-collaboration-real.js"></script><script type="module" src="./src/notices-real.js"></script>']
+        );
+        substitutions.push(
+          ["let pi=0,pr=[],palCategory='all';","let pi=0,pr=[],palCategory='all',palTotal=0;"],
+          ["pr=globalSearchRank(rows,q,category,30);pi=0;palp()","const found=window.DCS_SEARCH_REAL?.search(rows,q,category,30);pr=found?.rows||globalSearchRank(rows,q,category,30);palTotal=found?.total??pr.length;pi=0;palp()"],
+          ["list.innerHTML=pr.length?pr.map","list.innerHTML=pr.length&&window.DCS_SEARCH_REAL?window.DCS_SEARCH_REAL.renderRows(pr,pi,ic):pr.length?pr.map"],
+          ["pr.length+(pr.length===30?' resultados exibidos (limite 30)':' resultado(s)')","pr.length+(palTotal>pr.length?' de '+palTotal+' resultados':' resultado(s)')+' nos registros consultados'"],
+          ["onlyOpen:false,onlyOverdue:false,focusTask:x.task","onlyOpen:false,onlyOverdue:false,taskSoon:false,taskPriority:'all',focusTask:x.task"],
+          ["placeholder=\"Buscar no HUB…\"","placeholder=\"Nome, evento, cargo, local ou documento…\""],
+          ["palr('');\n}","palr('');const load=document.querySelector('[data-pal-load]');if(load&&window.DCS_KNOWLEDGE){const input=document.querySelector('#pq');window.DCS_KNOWLEDGE.ensureData().then(()=>{if(input?.isConnected)palr(input.value)}).catch(()=>{if(load.isConnected)load.textContent='Consulta parcial · consultar fontes'});}\n}"],
+          ['src="./src/notices-real.js"></script>','src="./src/notices-real.js"></script><script type="module" src="./src/search-real.js"></script>']
         );
         for (const [before,after] of substitutions) {
           const expected=before.startsWith('kpis();agenda();tasks();feed();')||before==="onlyOpen:key==='open',onlyOverdue:key==='overdue'"?2:1;
