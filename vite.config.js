@@ -11,7 +11,7 @@ export default defineConfig({
       order: 'pre',
       handler(html) {
         if (process.env.VITE_DCS_MODE !== 'homologacao') return html;
-        for (const name of ['event-briefing','eventflow','event-pendencias','knowledge','event-overview','event-materials','agenda-control','task-collaboration','autoridades-integration']) {
+        for (const name of ['event-briefing','eventflow','event-pendencias','knowledge','event-overview','event-materials','agenda-control','task-collaboration','autoridades-integration','view-stability']) {
           const original = 'src="./src/'+name+'.js"';
           if (html.split(original).length !== 2) throw new Error('Entrada do módulo não localizada: '+name);
           html = html.replace(original, name==='event-materials'?'src="./src/event-files-only.js"':'src="./src/'+name+'-real.js"');
@@ -28,7 +28,7 @@ export default defineConfig({
           ['<div class="ch premium-agenda-head">', '${window.DCS_AGENDA_REAL?.dashboardTeam(S)||""}<div class="ch premium-agenda-head">'],
           ["<div id=\"ag\"></div>", '<div id="ag"></div><div id="dashboard-next"></div>'],
           ["kpis();agenda();tasks();feed();window.DCS_AGENDA_CONTROL?.renderPulse('#agenda-pulse')", "kpis();agenda();tasks();feed();const next=document.querySelector('#dashboard-next');if(next)next.innerHTML=window.DCS_AGENDA_REAL?.dashboardNext(E,S)||'';window.DCS_AGENDA_CONTROL?.renderPulse('#agenda-pulse')"],
-          ["0.69.2 · Candidata à apresentação", "0.71.9 · Homologação"],
+          ["0.69.2 · Candidata à apresentação", "0.72.0 · Homologação"],
           ["<div id=\"agenda-pulse\"></div>", ""],
           ['<details class="card p" style="margin-top:14px"><summary style="cursor:pointer;font-weight:600">Informações complementares', '<div id="agenda-pulse"></div><details class="card p" style="margin-top:14px"><summary style="cursor:pointer;font-weight:600">Informações complementares']
         );
@@ -57,6 +57,10 @@ export default defineConfig({
           ["placeholder=\"Buscar no HUB…\"","placeholder=\"Nome, evento, cargo, local ou documento…\""],
           ["palr('');\n}","palr('');const load=document.querySelector('[data-pal-load]');if(load&&window.DCS_KNOWLEDGE){const input=document.querySelector('#pq');window.DCS_KNOWLEDGE.ensureData().then(()=>{if(input?.isConnected)palr(input.value)}).catch(()=>{if(load.isConnected)load.textContent='Consulta parcial · consultar fontes'});}\n}"],
           ['src="./src/notices-real.js"></script>','src="./src/notices-real.js"></script><script type="module" src="./src/search-real.js"></script>']
+        );
+        substitutions.push(
+          ["S.route=r;if(r==='agenda'", "if(!['agenda','eventos','reunioes','tarefas'].includes(r))window.DCS_VIEW_STABILITY?.leave?.(document.querySelector('#view'));S.route=r;if(r==='agenda'"],
+          ["else if(x=g('data-go')){closeSb();location.hash=x.dataset.go;}","else if(x=g('data-go')){closeSb();if(document.querySelector('#ov')?.innerHTML)closeOv();if(x.dataset.go==='eventos'&&S.route==='eventos'){S.ev=null;S.jkFocus=null;rr();}else location.hash=x.dataset.go;}"]
         );
         for (const [before,after] of substitutions) {
           const expected=before.startsWith('kpis();agenda();tasks();feed();')||before==="onlyOpen:key==='open',onlyOverdue:key==='overdue'"?2:1;
