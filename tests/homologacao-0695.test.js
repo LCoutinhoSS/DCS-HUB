@@ -73,7 +73,7 @@ test('próximo lugar livre segue a perspectiva, pula ocupados e não muda de ár
   jkVisibleAreas:p=>p.tribute?[['MS'],['MI'],['TH']]:[['MI']],
   jkSeatOrder:(p,a)=>p.view==='mesa'?[...p.active[a]].sort().reverse():[...p.active[a]].sort()
  });
- vm.runInContext(pick('function jkNextFreeSeat','function jkOpenQuick'),ctx);
+ vm.runInContext(pick('function jkNextFreeSeat','function jkAuthorityMatches'),ctx);
  const next=vm.runInContext('jkNextFreeSeat',ctx);
  const p={tribute:true,view:'publico',active:{MS:['MS-01'],MI:['MI-01','MI-02','MI-03','MI-04'],TH:[]},seats:{'MI-01':'a','MI-02':'b'}};
  assert.equal(next(p,'MI-01'),'MI-03');
