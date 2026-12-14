@@ -5,11 +5,9 @@
 'use strict';
 const B=()=>window.DCS_BRIDGE;
 const G=()=>window.DCS_GABINETE;
-const M=()=>window.DCS_MATERIALS;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const active=new Map();
 const inflight=new Map();
-const labels={roteiro:'Roteiro do evento',resumo_reuniao:'Resumo da reunião',nominata:'Nominata',prismas:'Prismas'};
 const ended=s=>['Concluído','Cancelado'].includes(s);
 function cleanDrafts(){active.clear();inflight.clear();}
 function problems(ev,briefing,docs,tasks,now=new Date()){
@@ -36,30 +34,21 @@ function problems(ev,briefing,docs,tasks,now=new Date()){
  const pendingChecklist=(ev.chk||[]).filter(x=>x.applicable!==false&&!x.d)
   .map(x=>({title:x.x||'Etapa',detail:(x.assignee_label&&x.assignee_label!=='Equipe'?'Responsável: '+x.assignee_label:'Responsável a definir')+
     (x.due_at?' · Prazo: '+x.due_at:''),target:'chk'}));
- const materialIssues=(docs||[]).flatMap(rec=>{
-  if(!labels[rec.kind])return [];
-  const s=M()?.status?.(rec,ev)||{key:'draft',text:'Rascunho aguardando revisão'};
-  return ['draft','stale'].includes(s.key)?
-   [{title:labels[rec.kind],detail:s.text||'Documento a revisar',target:'materiais'}]:[];
- });
  return {
   briefing:pendingAnswers,
   people:pendingPeople,
   tasks:overdue,
   checklist:pendingChecklist,
-  materials:materialIssues,
   pendingTasks:(tasks||[]).filter(t=>t.eid===ev.id&&!t.done&&!['Concluído','Cancelado'].includes(t.s)).length,
   participantsTotal:people.length,
-  materialsTotal:(docs||[]).filter(d=>labels[d.kind]).length,
-  briefKnown:!!briefing&&!briefing.error,materialsKnown:Array.isArray(docs)
+  briefKnown:!!briefing&&!briefing.error
  };
 }
 const groups=[
  ['briefing','Respostas do gabinete','Informações que precisam ser confirmadas','gabinete','Ver ficha do gabinete'],
  ['people','Pessoas e autoridades','Convites, cargos, tratamento e composição da mesa','participantes','Ver pessoas e mesa'],
  ['tasks','Tarefas atrasadas','Providências com prazo vencido','tar','Ver tarefas do evento'],
- ['checklist','Checklist aberto','Etapas aplicáveis ainda não concluídas','chk','Abrir checklist'],
- ['materials','Materiais para revisar','Somente documentos existentes sem revisão válida','materiais','Abrir materiais']
+ ['checklist','Checklist aberto','Etapas aplicáveis ainda não concluídas','chk','Abrir checklist']
 ];
 const counter=data=>groups.reduce((sum,[id])=>sum+(data?.[id]?.length||0),0);
 function box(id,title,subtitle,tab,cta,items,extra=''){
@@ -82,8 +71,7 @@ function preparationCards(data){
   {id:'briefing',title:'Ficha essencial',tab:'geral',cta:'Preencher ficha',count:data?.briefKnown?data.briefing.length:null},
   {id:'people',title:'Pessoas e mesa',tab:'participantes',cta:'Conferir pessoas',count:data?.briefKnown?data.people.length:null},
   {id:'tasks',title:'Tarefas atrasadas',tab:'tar',cta:'Ver tarefas',count:data?data.tasks.length:null},
-  {id:'checklist',title:'Execução',tab:'chk',cta:'Abrir checklist',count:data?data.checklist.length:null},
-  {id:'materials',title:'Materiais a revisar',tab:'materiais',cta:'Abrir materiais',count:data?.materialsKnown?data.materials.length:null}
+  {id:'checklist',title:'Execução',tab:'chk',cta:'Abrir checklist',count:data?data.checklist.length:null}
  ];
 }
 function render(ev){
@@ -94,10 +82,10 @@ function render(ev){
  const data=entry?problems(ev,freshBrief&&!freshBrief.error?freshBrief:entry.brief,entry.docs,B()?.T||[]):null;
  if(entry&&data)entry.data=data;
  const cards=preparationCards(data),attention=cards.filter(x=>x.count>0),unknown=cards.some(x=>x.count===null);
- const panels=data?groups.filter(([id])=>data[id]?.length).sort((a,b)=>['tasks','briefing','people','checklist','materials'].indexOf(a[0])-['tasks','briefing','people','checklist','materials'].indexOf(b[0])).map(([id,title,subtitle,tab,cta])=>box(id,id==='briefing'?'Ficha essencial':title,'',id==='briefing'?'geral':tab,id==='briefing'?'Preencher ficha':cta,data[id])).join(''):'';
+ const panels=data?groups.filter(([id])=>data[id]?.length).sort((a,b)=>['tasks','briefing','people','checklist'].indexOf(a[0])-['tasks','briefing','people','checklist'].indexOf(b[0])).map(([id,title,subtitle,tab,cta])=>box(id,id==='briefing'?'Ficha essencial':title,'',id==='briefing'?'geral':tab,id==='briefing'?'Preencher ficha':cta,data[id])).join(''):'';
  return '<div class="pendencias-shell prep-real"><header class="pendencias-head"><div><span class="hub-kicker">DCS / Cerimonial</span><h2>Central de preparação</h2><p>'+esc(ev.t||'Evento')+'</p></div><button type="button" class="btn" data-pendencia-refresh="'+esc(ev.id)+'"'+(inflight.has(ev.id)?' disabled':'')+'>Atualizar</button></header>'+
  '<div class="prep-real-grid">'+cards.map(x=>'<button type="button" class="prep-real-card" data-pendencia-tab="'+esc(x.tab)+'" data-state="'+(x.count===null?'unknown':x.count>0?'pending':'clear')+'"><small>'+esc(x.title)+'</small><strong>'+(x.count===null?'—':x.count)+'</strong><span>'+esc(x.cta)+' →</span></button>').join('')+'</div>'+
- (data?'<div class="prep-real-links"><button type="button" class="btn" data-pendencia-tab="tar">Tarefas abertas: '+data.pendingTasks+'</button><button type="button" class="btn" data-pendencia-tab="geral">Resumo do evento</button></div>':'')+
+ (data?'<div class="prep-real-links"><button type="button" class="btn" data-pendencia-tab="tar">Tarefas abertas: '+data.pendingTasks+'</button><button type="button" class="btn" data-pendencia-tab="docs">Arquivos do evento</button><button type="button" class="btn" data-pendencia-tab="geral">Resumo do evento</button></div>':'')+
  (entry?.error?'<p class="hub-note" role="alert">Consulta incompleta: '+esc(entry.error)+'</p>':'')+
  (!data?'<p class="mu" role="status">Consultando informações do evento…</p>':attention.length?'<h3>O que precisa de atenção</h3><div class="pendencias-groups">'+panels+'</div>':unknown?'<p class="mu">Algumas informações ainda não foram consultadas.</p>':'<p class="mu">Nenhuma pendência identificada nos registros consultados.</p>')+
  (ended(ev.st)?'<p class="mu">Evento '+esc(ev.st.toLowerCase())+' · consulta de registros.</p>':'')+'</div>';
@@ -107,14 +95,12 @@ async function refresh(id,force=false){
  const ev=B()?.E?.find(e=>e.id===id);
  if(!ev)return;
  const pending=Promise.allSettled([
-  G()?.ensure?.(id,force)||Promise.resolve({answers:[],participants:[]}),
-  M()?.load?.(id,force)||Promise.resolve([])
- ]).then(([a,d])=>{
+  G()?.ensure?.(id,force)||Promise.resolve({answers:[],participants:[]})
+ ]).then(([a])=>{
   const errors=[];
   if(a.status==='rejected')errors.push('Ficha do gabinete: '+(a.reason?.message||'Falha de consulta'));
-  if(d.status==='rejected')errors.push('Materiais: '+(d.reason?.message||'Falha de consulta'));
   const brief=a.status==='fulfilled'?a.value:null;
-  const docs=d.status==='fulfilled'?d.value:null;
+  const docs=null;
   if(brief?.error)errors.push('Ficha do gabinete: '+brief.error);
   if(!errors.length){
    active.set(id,{brief,docs,data:problems(ev,brief,docs,B()?.T||[]),error:''});
