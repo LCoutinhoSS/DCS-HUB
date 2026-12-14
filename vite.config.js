@@ -11,7 +11,7 @@ export default defineConfig({
       order: 'pre',
       handler(html) {
         if (process.env.VITE_DCS_MODE !== 'homologacao') return html;
-        for (const name of ['event-briefing','eventflow','event-pendencias','knowledge','event-overview','event-materials','agenda-control']) {
+        for (const name of ['event-briefing','eventflow','event-pendencias','knowledge','event-overview','event-materials','agenda-control','task-collaboration']) {
           const original = 'src="./src/'+name+'.js"';
           if (html.split(original).length !== 2) throw new Error('Entrada do módulo não localizada: '+name);
           html = html.replace(original, name==='event-materials'?'src="./src/event-files-only.js"':'src="./src/'+name+'-real.js"');
@@ -28,12 +28,22 @@ export default defineConfig({
           ['<div class="ch premium-agenda-head">', '${window.DCS_AGENDA_REAL?.dashboardTeam(S)||""}<div class="ch premium-agenda-head">'],
           ["<div id=\"ag\"></div>", '<div id="ag"></div><div id="dashboard-next"></div>'],
           ["kpis();agenda();tasks();feed();window.DCS_AGENDA_CONTROL?.renderPulse('#agenda-pulse')", "kpis();agenda();tasks();feed();const next=document.querySelector('#dashboard-next');if(next)next.innerHTML=window.DCS_AGENDA_REAL?.dashboardNext(E,S)||'';window.DCS_AGENDA_CONTROL?.renderPulse('#agenda-pulse')"],
-          ["0.69.2 · Candidata à apresentação", "0.71.3 · Homologação"],
+          ["0.69.2 · Candidata à apresentação", "0.71.4 · Homologação"],
           ["<div id=\"agenda-pulse\"></div>", ""],
           ['<details class="card p" style="margin-top:14px"><summary style="cursor:pointer;font-weight:600">Informações complementares', '<div id="agenda-pulse"></div><details class="card p" style="margin-top:14px"><summary style="cursor:pointer;font-weight:600">Informações complementares']
         );
+        substitutions.push(
+          ["if(r==='tarefas'&&!S.taskLayout&&matchMedia('(max-width:600px)').matches)S.taskLayout='list';","if(r==='tarefas'){if(!S.taskLayout)S.taskLayout='list';if(S.tw==null){S.tw='my';S.onlyOpen=true;}}"],
+          ['<div class="kb ops-board', '${window.DCS_TASKS?.taskQuick?.(T,S)||""}<div class="kb ops-board'],
+          ["&&(!S.onlyOverdue||window.DCS_TASKS?.isOverdue(t)));return", "&&(!S.onlyOverdue||window.DCS_TASKS?.isOverdue(t))&&(window.DCS_TASKS?.taskExtraMatch?.(t,S)??true));return"],
+          ["${l.map(t=>\`<div class=\"kt", "${(window.DCS_TASKS?.sortTasks?.(l)||l).map(t=>\`<div class=\"kt"],
+          ["S.tw='all';S.tg='all';S.onlyOverdue=false;S.onlyOpen=false;S.focusTask=x.dataset.notifTask", "S.tw='all';S.tg='all';S.onlyOverdue=false;S.onlyOpen=false;S.taskSoon=false;S.taskPriority='all';S.focusTask=x.dataset.notifTask"],
+          ["onlyOpen:key==='open',onlyOverdue:key==='overdue'", "onlyOpen:key==='open',onlyOverdue:key==='overdue',taskSoon:false,taskPriority:'all'"],
+          ["S.onlyOpen=!S.onlyOpen;S.onlyOverdue=false;", "S.onlyOpen=!S.onlyOpen;S.onlyOverdue=false;S.taskSoon=false;"],
+          ["S.onlyOverdue=!S.onlyOverdue;S.onlyOpen=false;", "S.onlyOverdue=!S.onlyOverdue;S.onlyOpen=false;S.taskSoon=false;"]
+        );
         for (const [before,after] of substitutions) {
-          const expected=before.startsWith('kpis();agenda();tasks();feed();')?2:1;
+          const expected=before.startsWith('kpis();agenda();tasks();feed();')||before==="onlyOpen:key==='open',onlyOverdue:key==='overdue'"?2:1;
           if (html.split(before).length!==expected+1) throw new Error('Entrada da agenda não localizada: '+before);
           html=html.replaceAll(before,after);
         }
