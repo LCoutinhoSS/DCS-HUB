@@ -249,7 +249,7 @@ h1,h2{letter-spacing:-.022em}
 .avatar-preview svg,.avatar-preview img{width:100%;height:100%;object-fit:cover;display:block}.avatar-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.avatar-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 #dcs-stale{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:95;display:flex;flex-wrap:wrap;gap:12px;align-items:center;width:max-content;max-width:calc(100vw - 24px);padding:10px 14px;border-radius:14px;background:#10243A;color:#fff}
 @media(max-width:900px){#dcs-save:not(.bad){display:none}}
-</style>  <script type="module" crossorigin src="./assets/index-D2swoEif.js"></script>
+</style>  <script type="module" crossorigin src="./assets/index-BYdlf814.js"></script>
   <link rel="stylesheet" crossorigin href="./assets/index-D6z7hyei.css">
 </head><body>
 <div id="login" class="lg auth-login">
@@ -720,7 +720,7 @@ function evWork(e){const tb=S.tb||'geral',c=CAT[e.c],tl=T.filter(t=>t.eid===e.id
  else if(tb==='docs')b=window.DCS_KNOWLEDGE?window.DCS_KNOWLEDGE.eventDocsHtml(e):'<p class="mu">Biblioteca indisponível.</p>';
   else if(tb==='his')b=e.hist.map(h=>`<div class="fd"><i></i><span>${esc(h)}</span></div>`).join('');
  else b=window.DCS_GABINETE?.compactBriefing?window.DCS_GABINETE.compactBriefing(e):it('Data e horário',fmtr(e))+it('Local',esc(e.loc))+it('Responsáveis',e.who.map(esc).join(', '))+it('Categoria',c[0])+it('Checklist',pct(e)+'%');
- const mainKeys=['geral','participantes','docs','chk','tar'],extraKeys=['pendencias','detalhes','gabinete','preps','meeting','materiais','cal','his'];
+ const mainKeys=['geral','participantes','docs','chk','tar'],extraKeys=['pendencias','detalhes','gabinete','preps','meeting','cal','his'];
  const names={geral:'Resumo',participantes:'Pessoas e mesa',docs:'Arquivos',chk:'Execução',tar:'Tarefas'};
  const tabButton=k=>{const t=tabs.find(x=>x[0]===k);return t?`<button class="cp${tb===k?' on':''}" role="tab" aria-selected="${tb===k}" data-tb="${k}">${ic(({geral:'home',participantes:'users',docs:'folder',chk:'check',tar:'check',pendencias:'clock',gabinete:'book',preps:'cal',meeting:'cal',materiais:'folder',cal:'cal',his:'clock'})[k]||'folder')}${names[k]||t[1]}</button>`:'';};
  const owner=(e.createdBy&&window.DCS_BACKEND?.enabled?window.DCS_BACKEND.profileLabel?.(e.createdBy):null)||e.who?.filter(Boolean).join(', ')||'A definir';
