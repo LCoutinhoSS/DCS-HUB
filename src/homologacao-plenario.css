@@ -158,3 +158,20 @@ html[data-auth-mode="real"] .task-real-filters{display:flex;align-items:center;g
 html[data-auth-mode="real"] .task-real-filters label{display:flex;align-items:center;gap:8px;margin:0}
 html[data-auth-mode="real"] .task-real-filters .fi{width:auto;margin:0;min-height:38px}
 @media(max-width:600px){html[data-auth-mode="real"] .task-real-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}html[data-auth-mode="real"] .task-real-filters .btn,html[data-auth-mode="real"] .task-real-filters .fi{min-height:44px}}
+
+/* Central de notificações no ambiente real. */
+html[data-auth-mode="real"] .notice-real{width:min(510px,calc(100vw - 24px));max-height:80vh;overflow:auto;padding:14px}
+html[data-auth-mode="real"] .notice-real header{align-items:center;gap:8px;flex-wrap:wrap}
+html[data-auth-mode="real"] .notice-real-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+html[data-auth-mode="real"] .notice-real-actions{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0 12px}
+html[data-auth-mode="real"] .notice-real-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 9px;border:1px solid var(--bd);border-radius:9px;margin:6px 0;background:var(--gl2)}
+html[data-auth-mode="real"] .notice-real-row[data-unread="true"]{border-left:4px solid #397dcc}
+html[data-auth-mode="real"] .notice-real-row[data-priority="0"]{border-left:4px solid #d4503f}
+html[data-auth-mode="real"] .notice-real-row[data-priority="1"]{border-left:4px solid #b8914f}
+html[data-auth-mode="real"] .notice-real-row>div{display:grid;gap:5px;min-width:0;overflow-wrap:anywhere}
+html[data-auth-mode="real"] .notice-real-row small{font-size:12px;color:var(--mu)}
+html[data-auth-mode="real"] .notice-real-row .btn{flex-shrink:0}
+html[data-auth-mode="real"] .notice-real-group{margin-top:16px}
+html[data-auth-mode="real"] .notice-real-group h3{font-size:14px;margin:0 0 8px}
+html[data-auth-mode="real"] .notice-real footer{font-size:12px;margin-top:14px}
+@media(max-width:600px){html[data-auth-mode="real"] .notice-real{max-height:82dvh;padding:12px}html[data-auth-mode="real"] .notice-real .btn{min-height:44px}}
