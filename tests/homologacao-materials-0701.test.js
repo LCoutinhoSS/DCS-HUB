@@ -1,0 +1,32 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+const read=p=>fs.readFileSync(new URL('../'+p,import.meta.url),'utf8');
+const source=read('src/event-materials-real.js');
+const i=source.indexOf('function mapRoster('),j=source.indexOf('function mapReferencePanel(',i);
+assert.ok(i>=0&&j>i);
+const ctx=vm.createContext({window:{DCS_BACKEND:{getJkPlan:async()=>({revision:2})}}});
+vm.runInContext(source.slice(i,j),ctx);
+const roster=vm.runInContext('mapRoster',ctx),blocks=vm.runInContext('mapBlocks',ctx),check=vm.runInContext('checkMapRevision',ctx);
+const row={revision:2,layout:{active:{MS:['MS-01'],MI:['MI-01','MI-02','MI-03','MI-04'],TH:['TH-01']},seats:{'MS-01':'a','MI-01':'b','MI-02':'d','MI-03':'c','MI-04':'e','TH-01':'f'},drafts:{d:{full_name:'Nome no mapa',role_title:'Cargo provisório',invitation_status:'confirmed'}},overrides:{b:{full_name:'Nome ajustado',role_title:'Cargo ajustado'}},excluded:['c']}};
+const people=[{id:'a',full_name:'Presidente',invitation_status:'confirmed'},{id:'b',full_name:'Nome oficial',invitation_status:'confirmed'},{id:'c',full_name:'Excluído',invitation_status:'confirmed'},{id:'e',full_name:'Recusou',invitation_status:'declined'},{id:'f',full_name:'Tribuna',invitation_status:'to_confirm'}];
+test('mapa salvo mantém áreas, nomes e status; rascunho não vira confirmado',()=>{
+ const result=roster({loc:'Plenário JK'},row,people);
+ assert.deepEqual(Array.from(result.rows,x=>x.seat),['MS-01','MI-01','MI-02','TH-01']);
+ assert.equal(result.rows[1].name,'Nome ajustado');
+ assert.equal(result.rows[2].confirmed,false);
+ assert.equal(result.rows[2].official,false);
+ assert.deepEqual(Array.from(roster({loc:'Auditório Franco Montoro'},row,people).rows,x=>x.seat),['MI-01','MI-02']);
+ assert.equal(roster({loc:'JK'},null,people),null);
+});
+test('minuta marca revisão e exige atualização se o mapa salvo mudou',async()=>{
+ const ref=roster({loc:'JK'},row,people),list=blocks(ref);
+ assert.match(list[0].text,/revisão 2/);
+ assert.match(list.find(b=>b.text.includes('Nome no mapa')).text,/somente no mapa/);
+ await check({id:'e'},list);
+ await assert.rejects(check({id:'e'},[{kind:'heading',text:'COMPOSIÇÃO FÍSICA SALVA — revisão 1'}]),/mudou/);
+ assert.match(source,/kind==='prismas'\?editor\.blocks/);
+ assert.match(source,/approveEventMaterial\(evId,kind,rec.version\)/);
+ assert.ok(!read('src/event-materials.js').includes('mapRoster'));
+});
