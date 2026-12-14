@@ -3,7 +3,7 @@
 'use strict';
 const B=()=>window.DCS_BRIDGE;
 function render(ev){
- return window.DCS_KNOWLEDGE?.eventFilePanel?.(ev)||'<p class="mu">Carregando arquivos do evento…</p>';
+ return window.DCS_KNOWLEDGE?.eventDocsHtml?.(ev)||'<p class="mu">Carregando arquivos do evento…</p>';
 }
 function start(eventId){
  const bridge=B();
