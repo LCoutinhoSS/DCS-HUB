@@ -18,17 +18,17 @@ test('central usa questões essenciais e ignora tarefas concluídas',()=>{
  assert.equal(p.tasks.length,1);
  assert.equal(p.pendingTasks,1);
  assert.equal(p.checklist.length,1);
- assert.equal(p.materials.length,1);
+ assert.equal(p.materials,undefined);
  assert.equal(cards(p)[0].tab,'geral');
 });
 test('consulta indisponível não é interpretada como zero pendências',()=>{
  const p=problems(event,null,null,[]);
  assert.equal(p.briefing.length,0);
  assert.equal(p.briefKnown,false);
- assert.equal(p.materialsKnown,false);
+ assert.equal(p.materialsKnown,undefined);
  assert.equal(cards(p).find(x=>x.id==='briefing').count,null);
  assert.equal(cards(p).find(x=>x.id==='people').count,null);
- assert.equal(cards(p).find(x=>x.id==='materials').count,null);
+ assert.equal(cards(p).find(x=>x.id==='materials'),undefined);
  assert.equal(cards(p).find(x=>x.id==='checklist').count,1);
  const loaded=problems(event,{answers:[],participants:[]},[],[]);
  assert.equal(cards(loaded).find(x=>x.id==='people').count,0);
