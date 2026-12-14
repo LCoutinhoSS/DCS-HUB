@@ -29,3 +29,16 @@ test('cadastro simplificado usa categorias existentes e preserva pastas e anexos
  assert.match(source,/event_id:eventId/);
  assert.doesNotMatch(read('src/knowledge.js'),/function cloudProvider/);
 });
+
+test('categorias fixas mantêm todos os vínculos existentes e priorizam a pasta',()=>{
+ const ctx=vm.createContext({});
+ vm.runInContext(pick('const cloudTypes=','function openCloudForm(')+pick('function cloudDocType(','function cloudSlotHtml('),ctx);
+ const slots=vm.runInContext('cloudSlots',ctx)([{id:'a',kind:'referencia',tags:['pasta-evento']},{id:'b',kind:'referencia',tags:['script']},{id:'c',kind:'roteiro',tags:[]},{id:'d',kind:'convite',tags:[]},{id:'e',kind:'referencia',tags:['prismas']}]);
+ assert.equal(slots[0].type,'pasta-evento');
+ assert.equal(slots[0].docs[0].id,'a');
+ assert.equal(slots.find(x=>x.type==='script').docs[0].id,'b');
+ assert.equal(slots.find(x=>x.type==='referencia').docs[0].id,'d');
+ assert.equal(slots.reduce((n,x)=>n+x.docs.length,0),5);
+ assert.match(source,/node\.dataset\.cloudType/);
+ assert.match(source,/Este link já está vinculado nesta categoria/);
+});
