@@ -10,7 +10,7 @@ test('homologação oferece anexos e impressão PDF, sem editor de documentos',(
  assert.match(real,/eventFileSession\(\)!==owner\|\|!blob/);
  assert.match(real,/uploadEventFile\(ev.id,category,name,file,mime,!!existing\)/);
  assert.match(real,/eventFilePanel,/);
- assert.match(adapter,/DCS_KNOWLEDGE\?\.eventFilePanel/);
+ assert.match(adapter,/DCS_KNOWLEDGE\?\.eventDocsHtml/);
  assert.doesNotMatch(adapter,/generate|approveEventMaterial|saveEventMaterial/);
  assert.match(config,/name==='event-materials'\?'src=".\/src\/event-files-only.js"'/);
  assert.doesNotMatch(demo,/data-event-file-print/);
