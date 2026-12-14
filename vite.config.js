@@ -22,9 +22,20 @@ export default defineConfig({
           ["body=S.vw==='dia'?\`<div class=\"ag-desktop-day\">", "body=S.vw==='dia'&&window.DCS_AGENDA_REAL?window.DCS_AGENDA_REAL.dailyAgenda(f,anchor):S.vw==='dia'?\`<div class=\"ag-desktop-day\">"],
           ['<details class="ag-filter-panel"', '${window.DCS_AGENDA_REAL?.agendaQuick(S)||""}<details class="ag-filter-panel"']
         ];
+        substitutions.push(
+          ["live(e)&&dailyIncludes(e,key)&&(S.cat==='all'||e.c===S.cat)", "live(e)&&dailyIncludes(e,key)&&(S.cat==='all'||e.c===S.cat)&&(!S.dashTeam||S.dashTeam==='all'||e.team===S.dashTeam)"],
+          ["live(e)&&dailyIncludes(e,dk)).slice(0,3)", "live(e)&&dailyIncludes(e,dk)&&(!S.dashTeam||S.dashTeam==='all'||e.team===S.dashTeam)).slice(0,3)"],
+          ['<div class="ch premium-agenda-head">', '${window.DCS_AGENDA_REAL?.dashboardTeam(S)||""}<div class="ch premium-agenda-head">'],
+          ["<div id=\"ag\"></div>", '<div id="ag"></div><div id="dashboard-next"></div>'],
+          ["kpis();agenda();tasks();feed();window.DCS_AGENDA_CONTROL?.renderPulse('#agenda-pulse')", "kpis();agenda();tasks();feed();const next=document.querySelector('#dashboard-next');if(next)next.innerHTML=window.DCS_AGENDA_REAL?.dashboardNext(E,S)||'';window.DCS_AGENDA_CONTROL?.renderPulse('#agenda-pulse')"],
+          ["0.69.2 · Candidata à apresentação", "0.71.3 · Homologação"],
+          ["<div id=\"agenda-pulse\"></div>", ""],
+          ['<details class="card p" style="margin-top:14px"><summary style="cursor:pointer;font-weight:600">Informações complementares', '<div id="agenda-pulse"></div><details class="card p" style="margin-top:14px"><summary style="cursor:pointer;font-weight:600">Informações complementares']
+        );
         for (const [before,after] of substitutions) {
-          if (html.split(before).length!==2) throw new Error('Entrada da agenda não localizada: '+before);
-          html=html.replace(before,after);
+          const expected=before.startsWith('kpis();agenda();tasks();feed();')?2:1;
+          if (html.split(before).length!==expected+1) throw new Error('Entrada da agenda não localizada: '+before);
+          html=html.replaceAll(before,after);
         }
         return html;
       }
