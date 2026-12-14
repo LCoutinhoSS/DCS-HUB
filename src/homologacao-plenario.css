@@ -96,3 +96,12 @@ html[data-auth-mode="real"] .prep-real .pendencias-group summary small:empty{dis
  html[data-auth-mode="real"] .prep-real-card{padding:10px;min-height:102px}
  html[data-auth-mode="real"] .prep-real-links .btn{flex:1 1 130px;min-height:44px}
 }
+
+/* Referência da composição salva na biblioteca de materiais. */
+html[data-auth-mode="real"] .material-map-reference{border:1px solid var(--bd);background:var(--gl2);padding:12px;border-radius:12px;margin:10px 0 16px;display:grid;gap:8px}
+html[data-auth-mode="real"] .material-map-reference p{margin:3px 0}
+html[data-auth-mode="real"] .material-map-reference .hub-actions{display:flex;flex-wrap:wrap;gap:6px}
+html[data-auth-mode="real"] .material-map-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:6px;margin-top:8px}
+html[data-auth-mode="real"] .material-map-list>div{border:1px solid var(--bd);border-radius:8px;padding:8px;overflow-wrap:anywhere}
+html[data-auth-mode="real"] .material-map-list small{display:block;color:var(--mu)}
+@media(max-width:600px){html[data-auth-mode="real"] .material-map-reference .btn{flex:1 1 130px;min-height:44px}}
