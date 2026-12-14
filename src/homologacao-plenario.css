@@ -175,3 +175,11 @@ html[data-auth-mode="real"] .notice-real-group{margin-top:16px}
 html[data-auth-mode="real"] .notice-real-group h3{font-size:14px;margin:0 0 8px}
 html[data-auth-mode="real"] .notice-real footer{font-size:12px;margin-top:14px}
 @media(max-width:600px){html[data-auth-mode="real"] .notice-real{max-height:82dvh;padding:12px}html[data-auth-mode="real"] .notice-real .btn{min-height:44px}}
+
+/* Busca global: cabeçalhos por categoria, resultados compactos e navegação por teclado. */
+html[data-auth-mode="real"] .global-pal .pal-real-group{padding:10px 12px 5px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--mu);border-top:1px solid var(--bd)}
+html[data-auth-mode="real"] .global-pal .pal-real-group:first-child{border-top:0}
+html[data-auth-mode="real"] .global-pal .pi{min-height:46px}
+html[data-auth-mode="real"] .global-pal .pal-result-text{min-width:0;overflow-wrap:anywhere}
+html[data-auth-mode="real"] .global-pal .pi.on{outline:1px solid #397dcc;outline-offset:-1px}
+@media(max-width:600px){html[data-auth-mode="real"] .global-pal .pi{min-height:52px}html[data-auth-mode="real"] .global-pal .global-cats button{min-height:40px}}
