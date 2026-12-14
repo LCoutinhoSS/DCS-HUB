@@ -122,7 +122,7 @@ function draftConflict(draft,answer){return !!draft&&String(draft.expected||'')!
 const draftKey=(ev,key)=>JSON.stringify([ev,key]);
 function rememberAnswer(form){const d=new FormData(form),id=draftKey(String(d.get('event_id')),String(d.get('question_key')));const entry=answerDrafts.get(id);answerDrafts.set(id,{answer:String(d.get('answer')||''),status:String(d.get('status')),expected:entry?.expected??String(d.get('expected_updated_at')||'')});const note=form.querySelector('[data-answer-draft-note]');if(note)note.hidden=false;}
 
-function reset(){if(B()?.S)B().S.jkFocus=null;jkPlans.clear();answerDrafts.clear();invitationDrafts.clear();data.clear();pending.clear();directory=null;onlyPending=false;guestFilter='all';}
+function reset(){if(B()?.S)B().S.jkFocus=null;jkPlans.clear();answerDrafts.clear();invitationDrafts.clear();data.clear();pending.clear();directory=null;jkDirectoryRequest=null;onlyPending=false;guestFilter='all';}
 function questions(kind){return sets[kind]||sets.reuniao;}
 function questionsForEvent(ev){
  const kind=ev.kind||((ev.c==='cer'&&/sessão solene/i.test(ev.t||''))?'sessao_solene':'reuniao');
@@ -746,11 +746,59 @@ function jkNextFreeSeat(p,seat){
  if(i<0)return '';
  return [...ordered.slice(i+1),...ordered.slice(0,i)].find(k=>!p.seats[k])||'';
 }
+function jkAuthorityMatches(rows,query,limit=12){
+ const norm=x=>String(x??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+ const q=norm(query),tokens=q.split(/\s+/).filter(Boolean);
+ if(q.length<2)return [];
+ return (rows||[]).filter(x=>x.name&&tokens.every(t=>norm([x.name,x.role,x.kind,x.city,x.org].join(' ')).includes(t)))
+ .sort((a,b)=>Number(norm(b.name).startsWith(q))-Number(norm(a.name).startsWith(q))||String(a.name).localeCompare(String(b.name),'pt-BR')).slice(0,limit);
+}
+let jkDirectoryRequest=null;
+async function jkDirectory(){
+ const user=window.DCS_BACKEND?.currentUserId?.();
+ if(!live()||!user)return [];
+ if(jkDirectoryRequest?.user===user)return jkDirectoryRequest.promise;
+ const req={user,promise:null};
+ req.promise=window.DCS_BACKEND.listAuthorities().then(rows=>(rows||[]).filter(x=>x.name).map(x=>({id:x.id,name:x.name,role:x.role,kind:x.kind,city:x.city,org:x.org}))).catch(err=>{if(jkDirectoryRequest===req)jkDirectoryRequest=null;throw err;});
+ jkDirectoryRequest=req;return req.promise;
+}
+function jkAuthorityPicker(){
+ return '<details class="jk-authority-picker"><summary>Buscar no Autoridades SP</summary><label>Nome, cargo ou cidade<input class="fi" type="search" data-jk-authority-query maxlength="150" placeholder="Ex.: deputado, nome ou município" autocomplete="off"></label><div data-jk-authority-results aria-live="polite"><p class="mu">Digite pelo menos 2 caracteres. O preenchimento manual continua disponível.</p></div></details>';
+}
+const jkAuthorityResults=new WeakMap();
+document.addEventListener('input',async e=>{
+ const field=e.target;if(!field.matches?.('[data-jk-authority-query]'))return;
+ const form=field.closest('#jk-quick-form'),host=form?.querySelector('[data-jk-authority-results]'),query=field.value.trim(),owner=jkSession();
+ if(!host||!owner)return;
+ jkAuthorityResults.delete(form);
+ if(query.length<2){host.innerHTML='<p class="mu">Digite pelo menos 2 caracteres.</p>';return;}
+ host.textContent='Consultando diretório…';
+ try{
+  const rows=await jkDirectory();
+  if(!form.isConnected||field.value.trim()!==query||jkSession()!==owner)return;
+  const found=jkAuthorityMatches(rows,query);
+  jkAuthorityResults.set(form,found);
+  host.innerHTML=found.length?found.map((x,i)=>'<button class="jk-authority-result" type="button" data-jk-authority-pick="'+i+'"><b>'+esc(x.name)+'</b><small>'+esc([x.role||x.kind,x.city].filter(Boolean).join(' · '))+'</small></button>').join(''):'<p class="mu">Nenhum resultado. Preencha nome e cargo manualmente.</p>';
+ }catch(err){if(form.isConnected&&field.value.trim()===query&&jkSession()===owner)host.textContent='Diretório indisponível. Digite novamente para tentar ou preencha manualmente.';}
+});
+document.addEventListener('click',e=>{
+ const btn=e.target.closest?.('[data-jk-authority-pick]'),form=btn?.closest('#jk-quick-form');
+ if(!form||!live()||!jkSession())return;
+ const x=jkAuthorityResults.get(form)?.[Number(btn.dataset.jkAuthorityPick)];
+ if(!x)return;
+ const ev=B()?.E?.find(v=>v.id===form.querySelector('[name=event_id]')?.value);
+ if(!ev||!jkCanEdit(ev))return;
+ form.querySelector('[name=name]').value=String(x.name).slice(0,200);
+ form.querySelector('[name=role]').value=String(x.role||String(x.kind||'').replace(/_/g,' ')).slice(0,180);
+ form.querySelector('.jk-authority-picker').open=false;
+ form.querySelector('[name=role]')?.focus();
+ B().toast('Nome e cargo preenchidos · confira antes de salvar');
+});
 function jkOpenQuick(ctx,seat,id){
  const p=ctx.p,people=jkPeople(p,current(ctx.ev.id).participants),person=people.find(x=>x.id===id);
  if(seat&&!Object.values(p.active).flat().includes(seat))return;
  const next=jkNextFreeSeat(p,seat);
- B().closeOv();$('#ov').innerHTML='<div class="bk" data-close></div><form class="card md" id="jk-quick-form" role="dialog" aria-modal="true" aria-label="Nome e cargo no mapa"><h2>'+(person?'Editar nome e cargo':'Adicionar pessoa')+'</h2><p class="mu">Rascunho do mapa'+(seat?' · '+esc(seat):'')+'</p><input type="hidden" name="event_id" value="'+esc(ctx.ev.id)+'"><input type="hidden" name="seat" value="'+esc(seat||'')+'"><input type="hidden" name="id" value="'+esc(person?.id||'')+'"><label>Nome completo<input class="fi" name="name" required minlength="2" maxlength="200" value="'+esc(person?.full_name||'')+'"></label><label>Cargo / função<input class="fi" name="role" maxlength="180" value="'+esc(person?.role_title||'')+'"></label><div class="hub-actions" style="margin-top:14px"><button type="button" class="btn" data-close>Cancelar</button><button type="submit" class="btn pri">Salvar no mapa</button>'+(next?'<button type="submit" class="btn" data-jk-next-seat>Salvar e próximo → '+esc(next)+'</button>':'')+'</div></form>';$('#jk-quick-form [name=name]')?.focus();
+ B().closeOv();$('#ov').innerHTML='<div class="bk" data-close></div><form class="card md" id="jk-quick-form" role="dialog" aria-modal="true" aria-label="Nome e cargo no mapa"><h2>'+(person?'Editar nome e cargo':'Adicionar pessoa')+'</h2><p class="mu">Rascunho do mapa'+(seat?' · '+esc(seat):'')+'</p><input type="hidden" name="event_id" value="'+esc(ctx.ev.id)+'"><input type="hidden" name="seat" value="'+esc(seat||'')+'"><input type="hidden" name="id" value="'+esc(person?.id||'')+'">'+(live()&&!person?jkAuthorityPicker():'')+'<label>Nome completo<input class="fi" name="name" required minlength="2" maxlength="200" value="'+esc(person?.full_name||'')+'"></label><label>Cargo / função<input class="fi" name="role" maxlength="180" value="'+esc(person?.role_title||'')+'"></label><div class="hub-actions" style="margin-top:14px"><button type="button" class="btn" data-close>Cancelar</button><button type="submit" class="btn pri">Salvar no mapa</button>'+(next?'<button type="submit" class="btn" data-jk-next-seat>Salvar e próximo → '+esc(next)+'</button>':'')+'</div></form>';$('#jk-quick-form [name=name]')?.focus();
 }
 document.addEventListener('click',e=>{
  const el=e.target.closest?.('[data-jk-edit-seat],[data-jk-edit-person],[data-jk-new-person],[data-jk-add-seat]');if(!el)return;const ctx=jkContext(el);if(!ctx?.p)return;
