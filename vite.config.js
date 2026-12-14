@@ -28,7 +28,7 @@ export default defineConfig({
           ['<div class="ch premium-agenda-head">', '${window.DCS_AGENDA_REAL?.dashboardTeam(S)||""}<div class="ch premium-agenda-head">'],
           ["<div id=\"ag\"></div>", '<div id="ag"></div><div id="dashboard-next"></div>'],
           ["kpis();agenda();tasks();feed();window.DCS_AGENDA_CONTROL?.renderPulse('#agenda-pulse')", "kpis();agenda();tasks();feed();const next=document.querySelector('#dashboard-next');if(next)next.innerHTML=window.DCS_AGENDA_REAL?.dashboardNext(E,S)||'';window.DCS_AGENDA_CONTROL?.renderPulse('#agenda-pulse')"],
-          ["0.69.2 · Candidata à apresentação", "0.71.4 · Homologação"],
+          ["0.69.2 · Candidata à apresentação", "0.71.5 · Homologação"],
           ["<div id=\"agenda-pulse\"></div>", ""],
           ['<details class="card p" style="margin-top:14px"><summary style="cursor:pointer;font-weight:600">Informações complementares', '<div id="agenda-pulse"></div><details class="card p" style="margin-top:14px"><summary style="cursor:pointer;font-weight:600">Informações complementares']
         );
@@ -41,6 +41,12 @@ export default defineConfig({
           ["onlyOpen:key==='open',onlyOverdue:key==='overdue'", "onlyOpen:key==='open',onlyOverdue:key==='overdue',taskSoon:false,taskPriority:'all'"],
           ["S.onlyOpen=!S.onlyOpen;S.onlyOverdue=false;", "S.onlyOpen=!S.onlyOpen;S.onlyOverdue=false;S.taskSoon=false;"],
           ["S.onlyOverdue=!S.onlyOverdue;S.onlyOpen=false;", "S.onlyOverdue=!S.onlyOverdue;S.onlyOpen=false;S.taskSoon=false;"]
+        );
+        substitutions.push(
+          ['function openNotif(){','function openNotif(){\n if(window.DCS_NOTICE_REAL){ov(window.DCS_NOTICE_REAL.render({notices:N,alerts:notificationAlerts(),filter:noticeFilter,team:noticeTeam,tasks:T}));return;}'],
+          ["else if(g('data-open-notices')){noticeFilter='all';noticeTeam='all';openNotif()}","else if(g('data-open-notices')){noticeFilter=g('data-open-notices').dataset.tone==='alerts'?'alerts':'all';noticeTeam='all';openNotif()}"],
+          ["DCS_BACKEND.markNotificationsRead().then(()=>openNotif())","DCS_BACKEND.markNotificationsRead().then(()=>{if(document.querySelector('.notice-real'))openNotif()})"],
+          ['src="./src/task-collaboration-real.js"></script>','src="./src/task-collaboration-real.js"></script><script type="module" src="./src/notices-real.js"></script>']
         );
         for (const [before,after] of substitutions) {
           const expected=before.startsWith('kpis();agenda();tasks();feed();')||before==="onlyOpen:key==='open',onlyOverdue:key==='overdue'"?2:1;
