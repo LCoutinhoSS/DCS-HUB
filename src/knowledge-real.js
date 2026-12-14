@@ -29,13 +29,21 @@ const empty=txt=>'<div class="hub-empty"><strong>Nada por aqui ainda</strong><sp
 const tags=x=>(x||[]).map(t=>'<span class="hub-tag">'+esc(t)+'</span>').join('');
 const pill=x=>'<span class="hub-tag">'+esc(x)+'</span>';
 const docTitle=x=>'<b class="hub-item-title">'+esc(x.title)+'</b>';
+function cloudProvider(value){
+ try{const url=new URL(String(value));if(url.protocol!=='https:'||url.username||url.password||url.port)return null;
+ const host=url.hostname.toLowerCase();
+ if(host==='1drv.ms'||host==='onedrive.live.com'||host.endsWith('.onedrive.com'))return 'onedrive';
+ if(host.endsWith('.sharepoint.com'))return 'sharepoint';
+ }catch(_){}
+ return null;
+}
 function safeReference(value){
   try{
     const url=new URL(String(value));
     if(url.protocol!=='https:'||url.username||url.password)return null;
     const host=url.hostname.toLowerCase();
     // Links institucionais do SharePoint e do OneDrive; nenhum encurtador genérico.
-    if(host==='1drv.ms'||host.endsWith('.sharepoint.com')||host.endsWith('.onedrive.com')||host==='onedrive.live.com')return url.toString();
+    if(cloudProvider(url.toString()))return url.toString();
   }catch(_){}
   return null;
 }
@@ -333,18 +341,25 @@ document.addEventListener('submit',async e=>{
   if(eventFileSession()===owner){await loadEventFiles(ev,true);redrawFiles(ev.id);bridge().toast('Salvo com sucesso');}
  }catch(err){if(eventFileSession()===owner)bridge().toast('Erro: '+err.message);}finally{if(btn.isConnected)btn.disabled=false;}
 });
-function eventDocsHtml(ev){return eventFilePanel(ev)+'<details class="event-file-references"><summary>Referências externas e artigos</summary>'+legacyEventDocsHtml(ev)+'</details>';}
+function eventDocsHtml(ev){return '<div class="cloud-event-docs">'+legacyEventDocsHtml(ev)+'<details class="event-file-references" data-detail-key="local-event-files"><summary>Arquivos anexados ao HUB</summary>'+eventFilePanel(ev)+'</details></div>';}
+function cloudDocRow(d){
+ const url=safeReference(d.reference_url),folder=(d.tags||[]).includes('pasta-evento');
+ const kind=folder?'Pasta':(d.tags||[]).includes('script')?'Script':(d.tags||[]).includes('prismas')?'Prismas':label(LABEL_KIND,d.kind);
+ return '<div class="hub-event-item cloud-doc-row"><div><b class="hub-item-title">'+esc(d.title)+'</b><small>'+esc(kind)+' · '+esc(label(LABEL_PROVIDER,d.provider))+'</small></div><div class="hub-actions">'+
+ (url?'<a class="btn pri" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+(folder?'Abrir pasta':'Abrir online')+' ↗</a>':'<small class="mu">Link indisponível</small>')+
+ (canManage(d)?'<button class="btn" data-k-edit-doc="'+esc(d.id)+'">Editar link</button>':'')+'</div></div>';
+}
 function legacyEventDocsHtml(ev){
  if(state.error)return '<p class="mu">Não foi possível carregar os documentos.</p><button class="btn" data-k-refresh>Recarregar</button>';
  if(!state.loaded){
-  if(!state.loading)ensureData().then(()=>{if(bridge().S.route==='eventos'&&bridge().S.tb==='docs')bridge().rr();}).catch(()=>{if(bridge().S.route==='eventos'&&bridge().S.tb==='docs')bridge().rr();});
+  if(!state.loading)ensureData().then(()=>{if(bridge().S.route==='eventos'&&['docs','materiais'].includes(bridge().S.tb))bridge().rr();}).catch(()=>{if(bridge().S.route==='eventos'&&['docs','materiais'].includes(bridge().S.tb))bridge().rr();});
   return '<p class="mu">Carregando documentos do evento…</p>';
  }
  const docs=state.docs.filter(x=>x.event_id===ev.id);
  const articles=visibleArticles().filter(x=>x.event_id===ev.id);
- return '<div class="hd" style="align-items:center;margin:12px 0"><div><h2>Acervo deste evento</h2><p class="mu" style="margin:4px 0 0">Referências e orientações vinculadas à atividade.</p></div>'+
- (isEditor()?'<button class="btn pri" data-k-add-event-doc="'+esc(ev.id)+'">+ Vincular documento</button>':'')+'</div>'+
- '<div class="hub-event-list">'+(docs.length?docs.map(d=>cardDoc(d,true)).join(''):empty('Nenhum documento vinculado a este evento.'))+'</div>'+
+ return '<div class="hd" style="align-items:center;margin:12px 0"><div><h2>Documentos na nuvem</h2><p class="mu" style="margin:4px 0 0">Abra os arquivos e pastas originais do SharePoint ou OneDrive.</p></div>'+
+ (isEditor()?'<button class="btn pri" data-k-add-event-doc="'+esc(ev.id)+'">+ Vincular arquivo ou pasta</button>':'')+'</div>'+
+ '<div class="hub-event-list cloud-event-list">'+(docs.length?docs.map(d=>cloudDocRow(d)).join(''):empty('Cole o link de compartilhamento de um arquivo ou da pasta do evento.'))+'</div>'+
  '<h3 style="margin-top:22px">Artigos relacionados</h3>'+
  (articles.length?articles.map(a=>'<div class="hub-event-item"><span><b>'+esc(a.title)+'</b><small style="display:block">'+label(LABEL_CATEGORY,a.category)+'</small></span><button class="btn" data-k-read="'+esc(a.id)+'">Ler artigo</button></div>').join(''):'<p class="mu">Nenhum artigo vinculado.</p>')+
  '<p class="hub-note" style="margin-top:13px">'+esc(note())+'</p>';
@@ -360,10 +375,29 @@ function eventOptions(selected){
 function taskOptions(selected){
  return '<option value="">Sem tarefa</option>'+bridge().T.map(t=>'<option value="'+esc(t.id)+'"'+(t.id===selected?' selected':'')+'>'+esc(t.t)+'</option>').join('');
 }
+const cloudTypes=[['script','Script'],['roteiro','Roteiro'],['nominata','Nominata'],['prismas','Prismas'],['pasta-evento','Pasta do evento'],['referencia','Outro documento']];
+function cloudKind(type){return ['script','prismas','pasta-evento'].includes(type)?'referencia':type;}
+function openCloudForm(d,eventId){
+ const selected=(d?.tags||[]).find(x=>['script','prismas','pasta-evento'].includes(x))||d?.kind||'roteiro';
+ const types=cloudTypes.some(x=>x[0]===selected)?cloudTypes:[...cloudTypes,[selected,label(LABEL_KIND,selected)]];
+ modal('Vincular arquivo ou pasta','<h2>'+(d?'Editar link':'Vincular arquivo ou pasta')+'</h2><p class="mu">Cole o link copiado no SharePoint ou OneDrive. As permissões permanecem na Microsoft.</p><form id="k-cloud-form" class="hub-form" data-event="'+esc(eventId)+'"><input type="hidden" name="id" value="'+esc(d?.id||'')+'"><label>Tipo<select class="fi" name="cloud_type">'+opts(types,selected)+'</select></label><label>Nome<input class="fi" name="title" required maxlength="200" placeholder="Ex.: Script da sessão" value="'+esc(d?.title||'')+'"></label><label>Link de compartilhamento<input class="fi" name="reference_url" type="url" required maxlength="2000" placeholder="https://..." value="'+esc(d?.reference_url||'')+'"></label><div class="hub-actions">'+(d?'<button type="button" class="btn" data-k-delete-doc="'+esc(d.id)+'">Remover vínculo</button>':'')+'<button type="button" class="btn" data-close>Cancelar</button><button type="submit" class="btn pri">Salvar link</button></div></form>');
+}
+function saveCloudDocument(form){
+ if(!isEditor()||!bridge()?.S?.in||!isLive())return;
+ const data=new FormData(form),id=String(data.get('id')||''),old=state.docs.find(x=>x.id===id),eventId=form.dataset.event;
+ if(!bridge().E.some(x=>x.id===eventId)||id&&(!old||!canManage(old)||old.event_id!==eventId))return;
+ const title=String(data.get('title')||'').trim(),url=safeReference(data.get('reference_url')),type=String(data.get('cloud_type')||''),kind=cloudKind(type),provider=cloudProvider(url);
+ if(!title||title.length>200||!url||!provider||!Object.hasOwn(LABEL_KIND,kind)){bridge().toast('Informe o nome e um link válido do SharePoint ou OneDrive');return;}
+ const tags=(old?.tags||[]).filter(x=>!['script','prismas','pasta-evento'].includes(x));
+ if(['script','prismas','pasta-evento'].includes(type))tags.unshift(type);
+ const payload={title,kind,provider,reference_url:url,storage_path:null,description:old?.description||'',event_id:eventId,task_id:old?.task_id||null,tags:tags.slice(0,8)};
+ act(async()=>{if(id)await window.DCS_BACKEND.updateDocument(id,payload);else await window.DCS_BACKEND.createDocument(payload);});
+}
 function openDocForm(id,eventId){
  if(!isEditor()){bridge().toast('Perfil Leitor: acesso somente para consulta');return;}
  const d=state.docs.find(x=>x.id===id);
  if(d&&!canManage(d)){bridge().toast('Sem permissão para modificar esta referência');return;}
+ if(eventId||d?.event_id){openCloudForm(d,eventId||d.event_id);return;}
  const body='<div class="hub-head"><div><div class="hub-kicker">Referência de arquivo</div><h2 style="font-size:23px">'+(d?'Editar documento':'Nova referência')+'</h2></div><button class="ib" data-close aria-label="Fechar">×</button></div>'+
  '<p class="mu">Os arquivos permanecem na Microsoft. Registre somente links já autorizados para a equipe.</p>'+
  '<form id="k-doc-form" class="hub-form"><input type="hidden" name="id" value="'+esc(d?.id||'')+'">'+
@@ -605,7 +639,8 @@ document.addEventListener('change',e=>{
  else if(route==='conhecimento')paintWiki();
 });
 document.addEventListener('submit',e=>{
- if(e.target.id==='k-doc-form'){e.preventDefault();saveDocument(e.target);}
+ if(e.target.getAttribute?.('id')==='k-cloud-form'){e.preventDefault();saveCloudDocument(e.target);return;}
+ if(e.target.getAttribute?.('id')==='k-doc-form'){e.preventDefault();saveDocument(e.target);}
  if(e.target.id==='k-article-form'){e.preventDefault();saveArticle(e.target);}
 });
 function searchEntries(){
