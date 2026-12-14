@@ -11,7 +11,7 @@ export default defineConfig({
       order: 'pre',
       handler(html) {
         if (process.env.VITE_DCS_MODE !== 'homologacao') return html;
-        for (const name of ['event-briefing','eventflow','event-pendencias','knowledge','event-overview','event-materials','agenda-control','task-collaboration']) {
+        for (const name of ['event-briefing','eventflow','event-pendencias','knowledge','event-overview','event-materials','agenda-control','task-collaboration','autoridades-integration']) {
           const original = 'src="./src/'+name+'.js"';
           if (html.split(original).length !== 2) throw new Error('Entrada do módulo não localizada: '+name);
           html = html.replace(original, name==='event-materials'?'src="./src/event-files-only.js"':'src="./src/'+name+'-real.js"');
@@ -28,7 +28,7 @@ export default defineConfig({
           ['<div class="ch premium-agenda-head">', '${window.DCS_AGENDA_REAL?.dashboardTeam(S)||""}<div class="ch premium-agenda-head">'],
           ["<div id=\"ag\"></div>", '<div id="ag"></div><div id="dashboard-next"></div>'],
           ["kpis();agenda();tasks();feed();window.DCS_AGENDA_CONTROL?.renderPulse('#agenda-pulse')", "kpis();agenda();tasks();feed();const next=document.querySelector('#dashboard-next');if(next)next.innerHTML=window.DCS_AGENDA_REAL?.dashboardNext(E,S)||'';window.DCS_AGENDA_CONTROL?.renderPulse('#agenda-pulse')"],
-          ["0.69.2 · Candidata à apresentação", "0.71.6 · Homologação"],
+          ["0.69.2 · Candidata à apresentação", "0.71.7 · Homologação"],
           ["<div id=\"agenda-pulse\"></div>", ""],
           ['<details class="card p" style="margin-top:14px"><summary style="cursor:pointer;font-weight:600">Informações complementares', '<div id="agenda-pulse"></div><details class="card p" style="margin-top:14px"><summary style="cursor:pointer;font-weight:600">Informações complementares']
         );
