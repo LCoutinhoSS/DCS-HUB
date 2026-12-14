@@ -105,3 +105,15 @@ html[data-auth-mode="real"] .material-map-list{display:grid;grid-template-column
 html[data-auth-mode="real"] .material-map-list>div{border:1px solid var(--bd);border-radius:8px;padding:8px;overflow-wrap:anywhere}
 html[data-auth-mode="real"] .material-map-list small{display:block;color:var(--mu)}
 @media(max-width:600px){html[data-auth-mode="real"] .material-map-reference .btn{flex:1 1 130px;min-height:44px}}
+
+/* Biblioteca de links: categorias fixas, sem editor ou etapas de aprovação. */
+html[data-auth-mode="real"] .cloud-slot-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:10px;margin:12px 0}
+html[data-auth-mode="real"] .cloud-slot{min-width:0;padding:12px;border:1px solid var(--bd);border-radius:12px;background:var(--gl2)}
+html[data-auth-mode="real"] .cloud-slot:first-child{grid-column:1/-1}
+html[data-auth-mode="real"] .cloud-slot-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+html[data-auth-mode="real"] .cloud-slot-head h3{margin:0;font-size:14px}
+html[data-auth-mode="real"] .cloud-doc-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--bd)}
+html[data-auth-mode="real"] .cloud-doc-row>div:first-child{min-width:0;flex:1 1 130px;overflow-wrap:anywhere}
+html[data-auth-mode="real"] .cloud-doc-row small{display:block}
+html[data-auth-mode="real"] .cloud-doc-row a.btn{text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+@media(max-width:600px){html[data-auth-mode="real"] .cloud-slot-grid{grid-template-columns:1fr}html[data-auth-mode="real"] .cloud-slot .btn{min-height:44px}}
