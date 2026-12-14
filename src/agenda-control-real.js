@@ -151,7 +151,26 @@ document.addEventListener('change',e=>{
  const date=new Date(el.value+'T12:00:00');if(dayKey(date)!==el.value)return;
  Object.assign(state,{vw:'dia',agAnchor:date,agLayoutChosen:true});B().rr();
 });
-window.DCS_AGENDA_REAL={dailyAgenda,agendaQuick,dayEvents,dayTime};
+function dashboardUpcoming(events,now=new Date(),team='all'){
+ const today=brDate(now),end=new Date(today+'T12:00:00Z');end.setUTCDate(end.getUTCDate()+6);
+ const last=brDate(end);
+ return (events||[]).filter(e=>!['Cancelado','Concluído'].includes(e.st)&&(team==='all'||e.team===team)&&brDate(e.d)>today&&brDate(e.d)<=last).sort((a,b)=>+new Date(a.d)-+new Date(b.d)||String(a.t).localeCompare(String(b.t),'pt-BR'));
+}
+function dashboardTeam(state){
+ return '<div class="dashboard-real-teams" role="group" aria-label="Equipe da agenda">'+[['all','Todas'],['DCS','DCS'],['Cerimonial','Cerimonial']].map(([id,label])=>'<button type="button" class="btn'+((state.dashTeam||'all')===id?' pri':'')+'" data-dash-team="'+id+'" aria-pressed="'+((state.dashTeam||'all')===id)+'">'+label+'</button>').join('')+'</div>';
+}
+function dashboardNext(events,state){
+ const list=dashboardUpcoming(events,new Date(),state.dashTeam||'all');
+ return '<section class="dashboard-real-next"><div class="hd"><h3>Próximos compromissos</h3><button type="button" class="btn" data-dashboard-kpi="week">Ver semana</button></div>'+
+ (list.length?list.slice(0,3).map(e=>'<button type="button" class="dashboard-next-row" data-ev="'+esc(e.id)+'"><span><b>'+esc(e.t)+'</b><small>'+esc(e.loc||'Local a definir')+' · '+esc(e.team||'Equipe a definir')+'</small></span><small>'+esc(brDate(e.d).slice(5).split('-').reverse().join('/')+' · '+brTime(e.d))+'</small></button>').join(''):'<p class="mu">Sem novos compromissos nos próximos seis dias.</p>')+'</section>';
+}
+document.addEventListener('click',e=>{
+ const state=B()?.S,btn=e.target.closest?.('[data-dash-team]');
+ if(state?.route!=='dashboard'||!btn||!['all','DCS','Cerimonial'].includes(btn.dataset.dashTeam))return;
+ state.dashTeam=btn.dataset.dashTeam;B().refresh();
+ document.querySelector('[data-dash-team="'+state.dashTeam+'"]')?.focus({preventScroll:true});
+});
+window.DCS_AGENDA_REAL={dailyAgenda,agendaQuick,dayEvents,dayTime,dashboardUpcoming,dashboardTeam,dashboardNext};
 
 function operationalMarkup(){
  const groups=operationalRows(B()?.E,B()?.T);
@@ -227,13 +246,13 @@ function renderPulse(selector){
  const host=document.querySelector(selector);if(!host)return;
  if(!initialized)queueMicrotask(()=>ensure());
  const cnt=summarize(B()?.E||[]),ready=manual()?.hasLoaded?.()||!live();
- host.innerHTML=operationalMarkup()+'<section class="agenda-pulse"><div><span class="hub-kicker">Agenda da equipe · Controle manual</span>'+
+ host.innerHTML='<details class="card p" data-detail-key="dash-operational"'+(host.querySelector('[data-detail-key="dash-operational"]')?.open?' open':'')+'><summary>Gestão e pendências da equipe</summary>'+operationalMarkup()+'<section class="agenda-pulse"><div><span class="hub-kicker">Agenda da equipe · Controle manual</span>'+
  '<h2>'+(!ready?'Consultando pendências…':cnt.attention+' ponto(s) de atenção')+'</h2>'+
  '<p>Eventos sem registro, alterações e cancelamentos que exigem conferência no Outlook.</p></div>'+
  '<div class="agenda-pulse-summary"><span><strong>'+cnt.unrecorded+'</strong> sem registro</span>'+
  '<span><strong>'+cnt.outdated+'</strong> alterados</span>'+
  '<span><strong>'+cnt.cancelled+'</strong> cancelados</span></div>'+
- '<button class="btn pri" type="button" data-go="controle-agenda">Abrir controle da agenda</button></section>'+reportMarkup()+auditMarkup();
+ '<button class="btn pri" type="button" data-go="controle-agenda">Abrir controle da agenda</button></section>'+reportMarkup()+auditMarkup()+'</details>';
 
 }
 async function ensure(){
