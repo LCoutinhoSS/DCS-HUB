@@ -69,7 +69,7 @@ function status(rec,ev){
 // Fonte exclusivamente salva no banco, sem confundir posição física com precedência.
 function mapRoster(ev,row,participants){
  if(!row?.layout||!Number.isInteger(row.revision)||row.revision<1)return null;
- const l=row.layout,areas=/^(jk|plenário jk|plenario jk)$/i.test(ev.loc||'')||/juscelino kubitschek/i.test(ev.loc||'')?['MS','MI','TH']:['MI'];
+ const l=row.layout,loc=String(ev.loc||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim(),areas=['jk','plenario jk','plenario juscelino','juscelino kubitschek','plenario juscelino kubitschek','auditorio juscelino kubitschek'].includes(loc)?['MS','MI','TH']:['MI'];
  const byId=new Map((participants||[]).filter(p=>p.active!==false&&p.invitation_status!=='declined'&&!(l.excluded||[]).includes(p.id)).map(p=>[p.id,p]));
  const rows=[],seen=new Set();
  for(const area of areas)for(const seat of [...(l.active?.[area]||[])].sort()){
@@ -90,10 +90,21 @@ async function loadMapReference(ev,gab){
 function mapReferenceText(ref){
  return ['COMPOSIÇÃO FÍSICA SALVA — revisão '+ref.revision,'Posições não equivalem à precedência nem à confirmação de presença.',...ref.rows.map(p=>p.seat+' · '+p.name+' — '+p.role+(p.confirmed?' [presença confirmada]':' [a confirmar]')+(!p.official?' [somente no mapa]':''))].join('\n');
 }
+const mapHeading='COMPOSIÇÃO FÍSICA SALVA — revisão ';
+function mapBlocks(ref){
+ if(!ref?.rows.length)return [];
+ return [{kind:'heading',text:mapHeading+ref.revision},{kind:'note',text:'Referência de montagem. Não representa precedência ou confirmação de presença.'},...ref.rows.map(p=>({kind:'bullet',text:p.seat+' · '+p.name+' — '+p.role+(p.confirmed?' [presença confirmada]':' [a confirmar]')+(!p.official?' [somente no mapa]':'')}))];
+}
+async function checkMapRevision(ev,blocks){
+ const markers=(blocks||[]).filter(b=>b.text?.startsWith(mapHeading));
+ if(!markers.length)return;
+ const row=await window.DCS_BACKEND.getJkPlan(ev.id);
+ if(!row||markers.some(b=>b.text!==mapHeading+row.revision))throw Error('A composição salva mudou. Atualize a referência do mapa e revise o material.');
+}
 function mapReferencePanel(ev){
  if(!real()||!window.DCS_GABINETE?.hasVenueVisualizer?.(ev))return '';
  const ref=mapReferences.get(ev.id);
- return '<section class="material-map-reference"><div><b>Composição salva do plenário</b><p class="mu">'+(ref?ref.rows.length+' lugares preenchidos · revisão '+ref.revision:'Consulte os nomes e cargos registrados no mapa.')+'</p></div><div class="hub-actions"><button class="btn" type="button" data-material-map-load>Consultar mapa salvo</button><button class="btn" type="button" data-material-map-open>Abrir plenário</button>'+(ref?.rows.length?'<button class="btn" type="button" data-material-map-copy>Copiar nomes e cargos</button>':'')+'</div>'+(ref?.rows.length?'<details><summary>Ver composição</summary><div class="material-map-list">'+ref.rows.map(p=>'<div><b>'+esc(p.seat+' · '+p.name)+'</b><small>'+esc(p.role+(p.confirmed?' · Confirmada':' · A confirmar')+(!p.official?' · Somente no mapa':''))+'</small></div>').join('')+'</div></details>':'')+'<small class="mu">Prismas oficiais continuam usando autoridades confirmadas na ficha Pessoas e mesa. O mapa é referência de montagem.</small></section>';
+ return '<section class="material-map-reference"><div><b>Composição salva do plenário</b><p class="mu">'+(ref?ref.rows.length+' lugares preenchidos · revisão '+ref.revision:'Consulte os nomes e cargos registrados no mapa.')+'</p></div><div class="hub-actions"><button class="btn" type="button" data-material-map-load>Consultar mapa salvo</button><button class="btn" type="button" data-material-map-open>Abrir plenário</button>'+(ref?.rows.length?'<button class="btn" type="button" data-material-map-copy>Copiar nomes e cargos</button>':'')+(editor?.eventId===ev.id&&['roteiro','nominata'].includes(editor.kind)&&canOperate(ev)?'<button class="btn" type="button" data-material-map-insert>Inserir referência na minuta</button>':'')+'</div>'+(ref?.rows.length?'<details><summary>Ver composição</summary><div class="material-map-list">'+ref.rows.map(p=>'<div><b>'+esc(p.seat+' · '+p.name)+'</b><small>'+esc(p.role+(p.confirmed?' · Confirmada':' · A confirmar')+(!p.official?' · Somente no mapa':''))+'</small></div>').join('')+'</div></details>':'')+'<small class="mu">Prismas oficiais continuam usando autoridades confirmadas na ficha Pessoas e mesa. O mapa é referência de montagem.</small></section>';
 }
 function materialThumbnail(kind,blocks){
  const list=Array.isArray(blocks)?blocks:[];
@@ -221,7 +232,7 @@ async function save(evId,kind){
  if(!canOperate(ev))throw Error('Sem permissão para salvar rascunho');
  const blocks=kind==='prismas'?editor.blocks.map(x=>({...x})):collect();if(blocks.length<2||blocks.length>140)throw Error('O documento precisa ter de 2 a 140 trechos');
  if(blocks.some(x=>!blockTypes[x.kind]||!x.text||x.text.length>2000))throw Error('Verifique os textos e categorias dos trechos');
- if(real())await window.DCS_BACKEND.saveEventMaterial(evId,kind,blocks);
+ if(real()){await checkMapRevision(ev,blocks);await window.DCS_BACKEND.saveEventMaterial(evId,kind,blocks);}
  else{
   const list=await load(evId),rec=get(evId,kind);
   if(rec){rec.blocks=blocks;rec.version++;rec.saved_at=now();}
@@ -247,6 +258,7 @@ async function approve(evId,kind){
      new Set(confirmed.map(p=>p.protocol_order)).size!==confirmed.length)
    throw Error('Confirme a mesa e preencha tratamento, cargo e ordem sem duplicação em Pessoas e mesa');
  }
+ if(real())await checkMapRevision(ev,rec.blocks);
  if(!$('#material-review-check')?.checked)throw Error('Confirme que revisou o conteúdo e as pendências');
  if(real())await window.DCS_BACKEND.approveEventMaterial(evId,kind,rec.version);
  else{rec.approved_version=rec.version;rec.approved_at=now();}
@@ -259,6 +271,7 @@ async function exportDoc(evId,kind){
  // Não usa o rascunho local: sempre consulta a versão aprovada e atual no backend.
  const blocks=real()?await window.DCS_BACKEND.exportEventMaterial(evId,kind):rec.blocks;
  if(editor?.eventId===evId&&editor.kind===kind&&JSON.stringify(collect())!==JSON.stringify(rec.blocks))throw Error('Edições não salvas. Salve e aprove novamente');
+ if(real())await checkMapRevision(ev,blocks);
  const isPptx=kind==='prismas';
  const file=isPptx?window.DCS_PRISMA_PPTX.create(blocks):window.DCS_DOCX.create(blocks,{status:'approved',version:rec.version,reviewedAt:rec.approved_at});
  const name=window.DCS_DOCX.filename(isPptx?'roteiro':kind,ev.t).replace(/^Roteiro_/,isPptx?'Prismas_':'Roteiro_');
@@ -272,6 +285,15 @@ function act(action){if(busy)return;busy=true;
 document.addEventListener('click',e=>{
  const mapOpen=e.target.closest('[data-material-map-open]');if(mapOpen){const ev=eventFor(B()?.S?.ev);if(ev&&window.DCS_GABINETE?.hasVenueVisualizer?.(ev)){remember();B().S.tb='participantes';B().S.jkFocus=ev.id;B().rr();}return;}
  const mapLoad=e.target.closest('[data-material-map-load]');if(mapLoad){act(async()=>{const ev=eventFor(B()?.S?.ev);if(!ev)return;const gab=await window.DCS_GABINETE.ensure(ev.id,true);const ref=await loadMapReference(ev,gab);rerender(ev.id);B().toast(ref?'Composição salva consultada':'Nenhuma composição salva neste evento');});return;}
+ const mapInsert=e.target.closest('[data-material-map-insert]');if(mapInsert){act(async()=>{
+  const ev=eventFor(B()?.S?.ev);if(!ev||!canOperate(ev)||editor?.eventId!==ev.id||!['roteiro','nominata'].includes(editor.kind))return;
+  const gab=await window.DCS_GABINETE.ensure(ev.id,true),ref=await loadMapReference(ev,gab);
+  if(!ref?.rows.length)throw Error('Nenhum nome na composição salva');
+  const blocks=collect();
+  if(blocks.some(b=>b.text.startsWith(mapHeading)))throw Error('Remova a referência anterior da minuta antes de inserir outra.');
+  const extra=mapBlocks(ref);if(blocks.length+extra.length>140)throw Error('A composição excede o limite de 140 trechos. Use Copiar nomes e cargos.');
+  editor.blocks=blocks.concat(extra);markDirty();rerender(ev.id);B().toast('Referência inserida na minuta. Revise antes de salvar.');
+ });return;}
  const mapCopy=e.target.closest('[data-material-map-copy]');if(mapCopy){act(async()=>{const ev=eventFor(B()?.S?.ev);if(!ev)return;const gab=await window.DCS_GABINETE.ensure(ev.id,true),ref=await loadMapReference(ev,gab);if(!ref?.rows.length)throw Error('Nenhum nome na composição salva');if(!navigator.clipboard?.writeText)throw Error('Cópia indisponível');await navigator.clipboard.writeText(mapReferenceText(ref));B().toast('Composição copiada');rerender(ev.id);});return;}
  const goPeople=e.target.closest('[data-material-people]');if(goPeople){B().S.tb='participantes';B().rr();return;}
  const opening=e.target.closest('[data-material-open]');
