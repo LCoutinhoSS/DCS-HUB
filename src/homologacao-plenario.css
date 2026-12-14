@@ -210,3 +210,18 @@ html[data-auth-mode="real"] .jk-panel details.jk-actions{display:block;padding:1
 html[data-auth-mode="real"] .jk-panel details.jk-actions>summary{cursor:pointer;font-weight:600}
 html[data-auth-mode="real"] .jk-panel details.jk-actions[open]>summary{margin-bottom:10px}
 @media(max-width:600px){html[data-auth-mode="real"] .jk-panel .jk-quick-tools .btn{min-height:44px;flex:1 1 auto;white-space:normal}}
+
+/* Consistência visual e acessibilidade da homologação. */
+html[data-auth-mode="real"] .ops-heading{flex-wrap:wrap;gap:10px}
+html[data-auth-mode="real"] .ops-heading>div{min-width:0}
+html[data-auth-mode="real"] .ops-heading h1{overflow-wrap:anywhere}
+html[data-auth-mode="real"] .ops-heading .hd{flex-wrap:wrap;gap:8px}
+html[data-auth-mode="real"] .btn:focus-visible,html[data-auth-mode="real"] .cp:focus-visible,html[data-auth-mode="real"] [data-ev]:focus-visible,html[data-auth-mode="real"] [data-wk]:focus-visible{outline:2px solid #397dcc;outline-offset:2px}
+html[data-auth-mode="real"] .btn:disabled{opacity:.55;cursor:not-allowed}
+@media(max-width:600px){
+ html[data-auth-mode="real"] .ops-heading .btn,html[data-auth-mode="real"] .ops-heading .cp{min-height:44px}
+ html[data-auth-mode="real"] .ops-heading .fi{min-height:44px;max-width:100%;font-size:16px}
+ html[data-auth-mode="real"] .ops-calendar .ag-filter-panel .fi{max-width:100%;min-height:44px;font-size:16px}
+ html[data-auth-mode="real"] .cloud-event-docs .hub-actions{flex-wrap:wrap}
+ html[data-auth-mode="real"] .authority-mailing textarea{font-size:16px}
+}
