@@ -146,3 +146,15 @@ html[data-auth-mode="real"] .dashboard-next-row>small{flex-shrink:0;font-variant
 html[data-auth-mode="real"] #agenda-pulse{margin-top:14px}
 html[data-auth-mode="real"] #agenda-pulse>details>summary{cursor:pointer;font-weight:600}
 @media(max-width:600px){html[data-auth-mode="real"] .dashboard-real-teams .btn{min-height:44px}html[data-auth-mode="real"] .dashboard-next-row{min-height:54px;align-items:flex-start}}
+
+/* Tarefas: atalhos pessoais e filtro de prioridade. */
+html[data-auth-mode="real"] .task-real-summary{margin:12px 0 16px}
+html[data-auth-mode="real"] .task-real-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+html[data-auth-mode="real"] .task-real-metric{display:flex;flex-direction:column;gap:5px;align-items:flex-start;text-align:left;padding:12px;min-width:0;min-height:82px;border:1px solid var(--bd);border-radius:10px;background:var(--gl2);color:var(--tx)}
+html[data-auth-mode="real"] .task-real-metric strong{font-size:26px;line-height:1;font-variant-numeric:tabular-nums}
+html[data-auth-mode="real"] .task-real-metric small{font-size:12px;color:var(--mu);overflow-wrap:anywhere}
+html[data-auth-mode="real"] .task-real-metric[aria-pressed="true"]{border:2px solid #397dcc;padding:11px}
+html[data-auth-mode="real"] .task-real-filters{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}
+html[data-auth-mode="real"] .task-real-filters label{display:flex;align-items:center;gap:8px;margin:0}
+html[data-auth-mode="real"] .task-real-filters .fi{width:auto;margin:0;min-height:38px}
+@media(max-width:600px){html[data-auth-mode="real"] .task-real-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}html[data-auth-mode="real"] .task-real-filters .btn,html[data-auth-mode="real"] .task-real-filters .fi{min-height:44px}}
