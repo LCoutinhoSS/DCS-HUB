@@ -201,3 +201,12 @@ html[data-auth-mode="real"] [data-jk-authority-results]{max-height:220px;overflo
 html[data-auth-mode="real"] .jk-authority-result{display:grid;gap:4px;text-align:left;padding:10px;min-height:44px;border:1px solid var(--bd);border-radius:8px;background:var(--gl2);color:var(--tx);overflow-wrap:anywhere;cursor:pointer}
 html[data-auth-mode="real"] .jk-authority-result small{color:var(--mu)}
 html[data-auth-mode="real"] #jk-quick-form{max-height:90dvh;overflow:auto}
+
+/* Controles essenciais do plenário, antes do mapa. */
+html[data-auth-mode="real"] .jk-panel .jk-quick-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0}
+html[data-auth-mode="real"] .jk-panel .jk-quick-tools .btn{min-height:40px}
+html[data-auth-mode="real"] .jk-panel .jk-metrics{margin:12px 0}
+html[data-auth-mode="real"] .jk-panel details.jk-actions{display:block;padding:12px;margin:10px 0;border:1px solid var(--bd);border-radius:10px}
+html[data-auth-mode="real"] .jk-panel details.jk-actions>summary{cursor:pointer;font-weight:600}
+html[data-auth-mode="real"] .jk-panel details.jk-actions[open]>summary{margin-bottom:10px}
+@media(max-width:600px){html[data-auth-mode="real"] .jk-panel .jk-quick-tools .btn{min-height:44px;flex:1 1 auto;white-space:normal}}
