@@ -134,3 +134,15 @@ html[data-auth-mode="real"] .agenda-real-main,html[data-auth-mode="real"] .agend
 html[data-auth-mode="real"] .agenda-real-main small,html[data-auth-mode="real"] .agenda-real-meta small{color:var(--mu)}
 html[data-auth-mode="real"] .agenda-real-meta{align-items:flex-end}
 @media(max-width:600px){html[data-auth-mode="real"] .agenda-real-event{grid-template-columns:1fr auto;gap:8px}html[data-auth-mode="real"] .agenda-real-time{grid-column:1/-1}html[data-auth-mode="real"] .agenda-real-quick .btn{min-height:44px}html[data-auth-mode="real"] .agenda-real-quick label{flex:1 1 100%}}
+
+/* Dashboard real — agenda, tarefas e próximos compromissos. */
+html[data-auth-mode="real"] .dashboard-real-teams{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 8px}
+html[data-auth-mode="real"] .dashboard-real-next{border-top:1px solid var(--bd);margin-top:16px;padding-top:12px}
+html[data-auth-mode="real"] .dashboard-real-next h3{font-size:14px;margin:0}
+html[data-auth-mode="real"] .dashboard-next-row{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;border:1px solid var(--bd);border-radius:9px;background:var(--gl2);color:var(--tx);text-align:left;padding:10px;margin-top:7px}
+html[data-auth-mode="real"] .dashboard-next-row>span{display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}
+html[data-auth-mode="real"] .dashboard-next-row small{color:var(--mu);font-size:12px}
+html[data-auth-mode="real"] .dashboard-next-row>small{flex-shrink:0;font-variant-numeric:tabular-nums}
+html[data-auth-mode="real"] #agenda-pulse{margin-top:14px}
+html[data-auth-mode="real"] #agenda-pulse>details>summary{cursor:pointer;font-weight:600}
+@media(max-width:600px){html[data-auth-mode="real"] .dashboard-real-teams .btn{min-height:44px}html[data-auth-mode="real"] .dashboard-next-row{min-height:54px;align-items:flex-start}}
