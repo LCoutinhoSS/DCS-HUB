@@ -28,7 +28,7 @@ export default defineConfig({
           ['<div class="ch premium-agenda-head">', '${window.DCS_AGENDA_REAL?.dashboardTeam(S)||""}<div class="ch premium-agenda-head">'],
           ["<div id=\"ag\"></div>", '<div id="ag"></div><div id="dashboard-next"></div>'],
           ["kpis();agenda();tasks();feed();window.DCS_AGENDA_CONTROL?.renderPulse('#agenda-pulse')", "kpis();agenda();tasks();feed();const next=document.querySelector('#dashboard-next');if(next)next.innerHTML=window.DCS_AGENDA_REAL?.dashboardNext(E,S)||'';window.DCS_AGENDA_CONTROL?.renderPulse('#agenda-pulse')"],
-          ["0.69.2 · Candidata à apresentação", "0.72.0 · Homologação"],
+          ["0.69.2 · Candidata à apresentação", "0.72.1 · Homologação"],
           ["<div id=\"agenda-pulse\"></div>", ""],
           ['<details class="card p" style="margin-top:14px"><summary style="cursor:pointer;font-weight:600">Informações complementares', '<div id="agenda-pulse"></div><details class="card p" style="margin-top:14px"><summary style="cursor:pointer;font-weight:600">Informações complementares']
         );
@@ -61,6 +61,12 @@ export default defineConfig({
         substitutions.push(
           ["S.route=r;if(r==='agenda'", "if(!['agenda','eventos','reunioes','tarefas'].includes(r))window.DCS_VIEW_STABILITY?.leave?.(document.querySelector('#view'));S.route=r;if(r==='agenda'"],
           ["else if(x=g('data-go')){closeSb();location.hash=x.dataset.go;}","else if(x=g('data-go')){closeSb();if(document.querySelector('#ov')?.innerHTML)closeOv();if(x.dataset.go==='eventos'&&S.route==='eventos'){S.ev=null;S.jkFocus=null;rr();}else location.hash=x.dataset.go;}"]
+        );
+        substitutions.push(
+          ["else if(tb==='tar')b='<div class=\"hd\" style=\"margin:13px 0\"><h3>Trabalho atribuído</h3><button class=\"btn pri\" data-nt=\"'+esc(e.id)+'\">+ Tarefa para uma pessoa</button></div>'+(tl.length?tl.map(t=>it(esc(t.t),esc(t.w||'Equipe')+' · '+ts(t))).join(''):'<p class=\"mu\">As tarefas do checklist são geradas após confirmação do gestor. Você também pode criar uma tarefa manual para uma pessoa agora.</p>');","else if(tb==='tar')b=window.DCS_EVENT_CENTER_REAL?.taskPanel(e,tl,S.role)||'<p class=\"mu\">Tarefas indisponíveis.</p>';"],
+          ["${tb==='geral'?`<div class=\"hub-actions\" aria-label=\"Atalhos de preparação\" style=\"margin-bottom:8px;flex-wrap:wrap\"><button class=\"btn\" type=\"button\" data-sum-tab=\"detalhes\">${ic('book')}Resumo detalhado</button><button class=\"btn\" type=\"button\" data-sum-tab=\"pendencias\">${ic('clock')}Ver pendências</button></div><div class=\"event-file-shortcuts\" aria-label=\"Arquivos opcionais\">${['Script','Roteiro resumido','Nominatas','Prismas'].map(label=>`<button data-tb=\"docs\">${ic('folder')}<span>${label}</span></button>`).join('')}</div>`:''}","${tb==='geral'?(window.DCS_EVENT_CENTER_REAL?.summaryActions(e,tl,ic)||''):''}"],
+          ["else if(x=g('data-tb')){S.tb=x.dataset.tb;rr()}","else if(x=g('data-tb')){S.tb=x.dataset.tb;S.jkFocus=null;rr();document.querySelector('.event-compact-nav [data-tb=\"'+S.tb+'\"]')?.focus({preventScroll:true});}"],
+          ["src=\"./src/search-real.js\"></script>","src=\"./src/search-real.js\"></script><script type=\"module\" src=\"./src/event-center-real.js\"></script>"]
         );
         for (const [before,after] of substitutions) {
           const expected=before.startsWith('kpis();agenda();tasks();feed();')||before==="onlyOpen:key==='open',onlyOverdue:key==='overdue'"?2:1;
