@@ -225,3 +225,18 @@ html[data-auth-mode="real"] .btn:disabled{opacity:.55;cursor:not-allowed}
  html[data-auth-mode="real"] .cloud-event-docs .hub-actions{flex-wrap:wrap}
  html[data-auth-mode="real"] .authority-mailing textarea{font-size:16px}
 }
+
+/* Central do evento: atalhos claros e tarefas vinculadas. */
+html[data-auth-mode="real"] .event-real-work{padding-bottom:16px;border-bottom:1px solid var(--bd);margin-bottom:16px}
+html[data-auth-mode="real"] .event-real-work h2{margin:0 0 12px;font-size:17px}
+html[data-auth-mode="real"] .event-real-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
+html[data-auth-mode="real"] .event-real-actions>button{display:flex;align-items:center;gap:10px;text-align:left;padding:12px;min-width:0;min-height:70px;background:var(--gl2);color:var(--tx);border:1px solid var(--bd);border-radius:10px;cursor:pointer}
+html[data-auth-mode="real"] .event-real-actions>button>svg{flex-shrink:0;color:var(--acc)}
+html[data-auth-mode="real"] .event-real-actions>button>span:first-of-type{display:grid;gap:4px;flex:1;min-width:0;overflow-wrap:anywhere}
+html[data-auth-mode="real"] .event-real-actions small,html[data-auth-mode="real"] .event-real-task small{color:var(--mu);font-size:12px}
+html[data-auth-mode="real"] .event-real-tasks .hd{flex-wrap:wrap;gap:10px;margin-bottom:12px}
+html[data-auth-mode="real"] .event-real-task{display:flex;align-items:center;gap:10px;padding:12px;margin:8px 0;border:1px solid var(--bd);border-radius:10px;background:var(--gl2)}
+html[data-auth-mode="real"] .event-real-task[data-late="true"]{border-left:4px solid #d4503f}
+html[data-auth-mode="real"] .event-real-task>div{flex:1;min-width:0;display:grid;gap:4px;overflow-wrap:anywhere}
+html[data-auth-mode="real"] .event-real-task .btn{flex-shrink:0}
+@media(max-width:600px){html[data-auth-mode="real"] .event-real-actions{grid-template-columns:1fr}html[data-auth-mode="real"] .event-real-task{flex-wrap:wrap}html[data-auth-mode="real"] .event-real-task>div{flex:1 1 100%}html[data-auth-mode="real"] .event-real-task .btn{min-height:44px}}
