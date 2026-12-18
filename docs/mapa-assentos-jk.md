@@ -1,4 +1,4 @@
-# Mapa 3D de Assentos — Galeria JK (0.74.0)
+# Mapa 3D de Assentos — Galeria JK (0.74.1 / mapa V3)
 
 Acesso: /homologacao/#mapa-assentos, pelo menu principal. Exclusivo do ambiente autenticado; não modifica a composição de mesas.
 
@@ -18,3 +18,13 @@ A planta fornecida mostra 11 bandas de assentos em profundidade, duas metades de
 `src/gallery-layout-real.js`: parâmetros columns=11, blocks=2, rows=12, seatPitch, depthPitch, aisle e rise. As unidades são conceituais. O ID G-C01-A01 representa galeria, coluna 01, bloco A, lugar 01. Alterar espaçamentos não altera IDs. Alterar contagem exige revisar validação, testes, interfaces e versões persistidas; não reaproveitar um ID para outro lugar físico. Para incluir novos setores, estender o modelo com prefixos distintos e manter IDs existentes.
 
 `src/gallery-real.js`: projeção ortográfica de faces 3D em canvas, seleção e exportação. Não requer CDN nem biblioteca externa. O desempenho em notebook e toque em dispositivos reais ainda precisa de validação prática. O salvamento central depende de integração específica com o Supabase; não é apresentado como implementado.
+
+## Atualização V3 (0.74.1)
+O HUB utiliza a mesma implementação interativa do HTML independente V3, incorporada em `src/gallery-v3-hub.html` por `src/gallery-v3-hub.js`.
+
+- Numeração de planejamento A1–K24, com corredor entre os lugares 12 e 13. Códigos internos preservados para compatibilidade com versões anteriores.
+- Seleção por texto: A1 até C3 seleciona 9 lugares; B seleciona a fileira inteira; A-K seleciona 264. Vírgula e ponto e vírgula permitem listas de intervalos. Operações: substituir, adicionar ou retirar.
+- Clique alterna seleção; arrastar seleciona uma caixa; Shift + arrastar acrescenta lugares; Ctrl/Cmd + arrastar desloca o mapa sem alterar a seleção. Scroll amplia/reduz.
+- Exportação direta em PDF A4 horizontal (sem precisar abrir a caixa de impressão), botão Imprimir, PNG, CSV e JSON. PDF inclui identificação do evento, data, mapa de topo numerado e legenda com contagens.
+- Mantém versões locais do HUB por conta; pode importar o JSON exportado pela versão independente. Os rascunhos são mantidos em memória durante a navegação na mesma sessão. Não há sincronização Supabase nem associação persistente remota com o evento. Exporte JSON como backup.
+- Leitores podem consultar e exportar, mas não salvar nem modificar divisões. Ao sair da conta, o HUB limpa a sessão e o rascunho. O mapa completo e as medidas reais continuam dependendo da planta integral.
