@@ -355,3 +355,24 @@ html[data-auth-mode="real"] [data-colar-state="entregue"],html[data-auth-mode="r
 html[data-auth-mode="real"] [data-colar-state="indeferido"],html[data-auth-mode="real"] [data-colar-state="cancelado"]{color:#d4503f}
 html[data-auth-mode="real"] [data-colar-state="pendente"],html[data-auth-mode="real"] [data-colar-state="a_conferir"]{color:var(--wa)}
 @media(max-width:600px){html[data-auth-mode="real"] .colar-tabs .btn{flex:1 1 42%;min-height:44px}html[data-auth-mode="real"] .colar-stock-banner{gap:12px}html[data-auth-mode="real"] .colar-table{min-width:0;display:block}html[data-auth-mode="real"] .colar-table thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}html[data-auth-mode="real"] .colar-table tbody,html[data-auth-mode="real"] .colar-table tr,html[data-auth-mode="real"] .colar-table td{display:block}html[data-auth-mode="real"] .colar-table tr{border:1px solid var(--bd);border-radius:10px;margin-bottom:10px;padding:8px}html[data-auth-mode="real"] .colar-table td{border:0;padding:5px 8px;overflow-wrap:anywhere}html[data-auth-mode="real"] .colar-table td:nth-child(1):before{content:"Processo: ";color:var(--mu)}html[data-auth-mode="real"] .colar-table td:nth-child(2):before{content:"Deputado: ";color:var(--mu)}html[data-auth-mode="real"] .colar-table td:nth-child(5):before{content:"Data da saída: ";color:var(--mu)}}
+
+/* Gallery workbench, authenticated build only. */
+html[data-auth-mode="real"] .gallery-real{min-width:0}
+html[data-auth-mode="real"] .gallery-real .hd{flex-wrap:wrap;gap:10px}
+html[data-auth-mode="real"] .gallery-real h1{margin:0}
+html[data-auth-mode="real"] .gallery-top{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr));gap:10px;margin:14px 0}
+html[data-auth-mode="real"] .gallery-real label{display:grid;gap:5px;min-width:0;font-size:12px;font-weight:600}
+html[data-auth-mode="real"] .gallery-real .fi{margin:0;min-width:0;width:100%}
+html[data-auth-mode="real"] .gallery-work{display:grid;grid-template-columns:minmax(0,1fr) minmax(230px,290px);gap:14px;margin-top:15px}
+html[data-auth-mode="real"] .gallery-main,html[data-auth-mode="real"] .gallery-side{min-width:0}
+html[data-auth-mode="real"] .gallery-tools{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0}
+html[data-auth-mode="real"] .gallery-tools .btn{white-space:normal}
+html[data-auth-mode="real"] #gallery-canvas{display:block;width:100%;height:clamp(360px,58vh,680px);border:1px solid var(--bd);border-radius:12px;touch-action:none;cursor:crosshair}
+html[data-auth-mode="real"] .gallery-side{display:flex;flex-direction:column;gap:9px;border:1px solid var(--bd);padding:12px;border-radius:12px}
+html[data-auth-mode="real"] .gallery-side h3{margin:4px 0}
+html[data-auth-mode="real"] .gallery-group{display:flex;flex-wrap:wrap;align-items:center;gap:5px;border-bottom:1px solid var(--bd);padding:8px 0;overflow-wrap:anywhere}
+html[data-auth-mode="real"] .gallery-group .btn{white-space:normal;max-width:100%}
+html[data-auth-mode="real"] .gallery-swatch{width:16px;height:16px;flex:none;border-radius:4px;border:1px solid #0003}
+html[data-auth-mode="real"] #gallery-group-color{width:100%;height:38px}
+@media(max-width:1000px){html[data-auth-mode="real"] .gallery-work{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){html[data-auth-mode="real"] .gallery-real .btn{min-height:44px}html[data-auth-mode="real"] .gallery-real .fi{font-size:16px;min-height:44px}html[data-auth-mode="real"] #gallery-canvas{height:420px}html[data-auth-mode="real"] .gallery-tools label{flex:1 1 100%}html[data-auth-mode="real"] .gallery-tools .btn{flex:1 1 auto}}
