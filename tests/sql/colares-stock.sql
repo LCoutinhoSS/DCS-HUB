@@ -2,9 +2,9 @@
 set role authenticated;
 select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000001',false);
 select public.dcs_colares_stock_move('inicial',2,'Contagem de teste');
-insert into public.dcs_colares(period,year,request_date,deputy,honoree,process_number,authorization,delivery,source_key,source_sheet,source_row,source_raw)
+insert into public.dcs_colares(period,year,request_date,deputy,honoree,process_number,"authorization",delivery,source_key,source_sheet,source_row,source_raw)
  values ('2020',2020,'2020-01-01','Deputado fictício','Histórico fictício','H/2020','autorizado','entregue','fake:1','2020',2,'["teste"]');
-insert into public.dcs_colares(period,year,request_date,deputy,honoree,process_number,authorization) values
+insert into public.dcs_colares(period,year,request_date,deputy,honoree,process_number,"authorization") values
  ('2026',2026,'2026-12-18','Deputado fictício','Pessoa A','A/2026','autorizado'),
  ('2026',2026,'2026-12-18','Deputado fictício','Pessoa B','B/2026','autorizado'),
  ('2026',2026,'2026-12-18','Deputado fictício','Pessoa C','C/2026','autorizado');
