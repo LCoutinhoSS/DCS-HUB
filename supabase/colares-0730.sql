@@ -12,7 +12,7 @@ create table public.dcs_colares (
  deputy text not null check (length(trim(deputy)) between 1 and 500),
  honoree text not null check (length(trim(honoree)) between 1 and 1000),
  process_number text not null default '' check (length(process_number)<=200),
- authorization text not null default 'pendente' check (authorization in ('pendente','autorizado','indeferido','cancelado','a_conferir')),
+ "authorization" text not null default 'pendente' check ("authorization" in ('pendente','autorizado','indeferido','cancelado','a_conferir')),
  delivery text not null default 'nao_entregue' check (delivery in ('nao_entregue','agendado','retirado','entregue','a_conferir')),
  delivery_date date,
  recipient text not null default '' check (length(recipient)<=500),
@@ -50,8 +50,8 @@ alter table public.dcs_colares enable row level security;
 alter table public.dcs_colares_history enable row level security;
 revoke all on public.dcs_colares, public.dcs_colares_history from public, anon, authenticated;
 grant select on public.dcs_colares, public.dcs_colares_history to authenticated;
-grant insert(period,year,request_date,deputy,honoree,process_number,authorization,delivery,delivery_date,recipient,delivery_method,notes,change_reason,source_key,source_sheet,source_row,source_raw,phase_original,status_original) on public.dcs_colares to authenticated;
-grant update(period,year,request_date,deputy,honoree,process_number,authorization,delivery,delivery_date,recipient,delivery_method,notes,change_reason) on public.dcs_colares to authenticated;
+grant insert(period,year,request_date,deputy,honoree,process_number,"authorization",delivery,delivery_date,recipient,delivery_method,notes,change_reason,source_key,source_sheet,source_row,source_raw,phase_original,status_original) on public.dcs_colares to authenticated;
+grant update(period,year,request_date,deputy,honoree,process_number,"authorization",delivery,delivery_date,recipient,delivery_method,notes,change_reason) on public.dcs_colares to authenticated;
 
 create policy colares_read on public.dcs_colares for select to authenticated
  using (exists(select 1 from public.profiles p where p.id=(select auth.uid()) and p.active));
