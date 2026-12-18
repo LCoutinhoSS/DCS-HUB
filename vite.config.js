@@ -28,7 +28,7 @@ export default defineConfig({
           ['<div class="ch premium-agenda-head">', '${window.DCS_AGENDA_REAL?.dashboardTeam(S)||""}<div class="ch premium-agenda-head">'],
           ["<div id=\"ag\"></div>", '<div id="ag"></div><div id="dashboard-next"></div>'],
           ["kpis();agenda();tasks();feed();window.DCS_AGENDA_CONTROL?.renderPulse('#agenda-pulse')", "kpis();agenda();tasks();feed();const next=document.querySelector('#dashboard-next');if(next)next.innerHTML=window.DCS_AGENDA_REAL?.dashboardNext(E,S)||'';window.DCS_AGENDA_CONTROL?.renderPulse('#agenda-pulse')"],
-          ["0.69.2 · Candidata à apresentação", "0.74.0 · Homologação"],
+          ["0.69.2 · Candidata à apresentação", "0.74.1 · Homologação"],
           ["<div id=\"agenda-pulse\"></div>", ""],
           ['<details class="card p" style="margin-top:14px"><summary style="cursor:pointer;font-weight:600">Informações complementares', '<div id="agenda-pulse"></div><details class="card p" style="margin-top:14px"><summary style="cursor:pointer;font-weight:600">Informações complementares']
         );
@@ -90,6 +90,7 @@ export default defineConfig({
           ["src=\"./src/colares-real.js\"></script>","src=\"./src/colares-real.js\"></script><script type=\"module\" src=\"./src/gallery-real.js\"></script>"],
           ["const P={medal:","const P={seats:'<rect x=\"3\" y=\"4\" width=\"7\" height=\"7\" rx=\"2\"/><rect x=\"14\" y=\"4\" width=\"7\" height=\"7\" rx=\"2\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"2\"/><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"2\"/>',medal:"]
         );
+        substitutions.push(["src=\"./src/gallery-real.js\"></script>","src=\"./src/gallery-v3-hub.js\"></script>"]);
         for (const [before,after] of substitutions) {
           const expected=before.startsWith('kpis();agenda();tasks();feed();')||before==="onlyOpen:key==='open',onlyOverdue:key==='overdue'"?2:1;
           if (html.split(before).length!==expected+1) throw new Error('Entrada da agenda não localizada: '+before);
