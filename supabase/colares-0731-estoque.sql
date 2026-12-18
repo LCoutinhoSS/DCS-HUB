@@ -69,7 +69,7 @@ begin
   if new.source_key is null then
    if trim(new.process_number)='' or new.request_date is null then raise exception 'Informe processo e data de recebimento'; end if;
    if new_exit then raise exception 'Cadastre o processo antes da saída'; end if;
-   if new.awaiting<>'' and new.authorization<>'autorizado' then raise exception 'Aguardando saída exige aprovação'; end if;
+   if new.awaiting<>'' and new."authorization"<>'autorizado' then raise exception 'Aguardando saída exige aprovação'; end if;
   elsif actor_role not in ('admin','manager') then raise exception 'Importação restrita'; end if;
   return new;
  end if;
@@ -77,7 +77,7 @@ begin
  if nullif(trim(new.change_reason),'') is null then raise exception 'Informe o motivo da alteração'; end if;
  old_exit:=old.delivery in ('retirado','entregue');
  if not old_exit and new_exit then
-  if new.authorization<>'autorizado' or new.delivery_date is null or (new.delivery='retirado' and trim(new.recipient)='') then raise exception 'Aprovação, data e identificação de quem retirou são obrigatórias'; end if;
+  if new."authorization"<>'autorizado' or new.delivery_date is null or (new.delivery='retirado' and trim(new.recipient)='') then raise exception 'Aprovação, data e identificação de quem retirou são obrigatórias'; end if;
   if new.historical_exit then
    select initialized_at into baseline from public.dcs_colares_stock where id=1 for update;
    if actor_role not in ('admin','manager') or old.source_key is null or (baseline is not null and new.delivery_date>(baseline at time zone 'America/Sao_Paulo')::date) then raise exception 'Conferência histórica exige registro importado, gestor e data anterior ou igual à contagem inicial'; end if;
@@ -93,10 +93,10 @@ begin
  elsif old_exit and new_exit then
   new.historical_exit:=old.historical_exit;
   if (new.delivery,new.delivery_date,new.recipient,new.delivery_method) is distinct from (old.delivery,old.delivery_date,old.recipient,old.delivery_method) and actor_role not in ('admin','manager') then raise exception 'Correção de saída reservada a gestores e administradores'; end if;
-  if old.stock_counted and (new.authorization<>'autorizado' or new.delivery_date is null or (new.delivery='retirado' and trim(new.recipient)='')) then raise exception 'Dados de saída inválidos'; end if;
+  if old.stock_counted and (new."authorization"<>'autorizado' or new.delivery_date is null or (new.delivery='retirado' and trim(new.recipient)='')) then raise exception 'Dados de saída inválidos'; end if;
  end if;
  if not new_exit then new.historical_exit:=false; end if;
- if new.awaiting<>'' and (new.authorization<>'autorizado' or new_exit) then raise exception 'Aguardando saída exige aprovação'; end if;
+ if new.awaiting<>'' and (new."authorization"<>'autorizado' or new_exit) then raise exception 'Aguardando saída exige aprovação'; end if;
  return new;
 end; $$;
 revoke all on function dcs_private.colares_physical() from public,anon,authenticated;
