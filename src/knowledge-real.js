@@ -234,7 +234,7 @@ function paintWiki(){
  const a=filteredArticles();
  $('#view').innerHTML='<div class="admin-shell">'+hero('conhecimento')+wikiOnboarding()+wikiCategories(articles)+
  '<div class="hub-stats">'+stats([['Artigos visíveis',articles.length],['Publicados',articles.filter(x=>x.status==='published').length],['Rascunhos acessíveis',articles.filter(x=>x.status==='draft').length],['Categorias',new Set(articles.map(x=>x.category)).size]])+'</div>'+
- '<div class="hub-workspace"><section class="card hub-panel"><div class="hd"><div><h2>Base de conhecimento</h2><p class="mu" style="margin:5px 0 0">Procedimentos e modelos de orientação com versões.</p></div><span class="pill" id="wiki-result-count">'+a.length+' artigos</span></div>'+
+ '<div class="hub-workspace wiki-real-workspace"><section class="card hub-panel"><div class="hd"><div><h2>Base de conhecimento</h2><p class="mu" style="margin:5px 0 0">Procedimentos e modelos de orientação com versões.</p></div><span class="pill" id="wiki-result-count">'+a.length+' artigos</span></div>'+
  '<div class="hub-filters"><input class="hub-filter hub-query" id="k-query" type="search" placeholder="Pesquisar nos artigos…" value="'+esc(state.q)+'" aria-label="Pesquisar artigos">'+
  '<select class="hub-filter" id="k-category" aria-label="Filtrar categoria">'+optionsFilter(CATEGORIES,state.category,'Todas as áreas')+'</select>'+
  '<select class="hub-filter" id="k-status" aria-label="Filtrar publicação">'+optionsFilter([['published','Publicados'],['draft','Rascunhos']],state.status,'Todos os estados')+'</select></div>'+
@@ -462,7 +462,7 @@ async function renderArticlePage(id){
  catch(e){root.innerHTML='<section class="card p"><h2>Erro na matéria</h2><p>'+esc(e.message)+'</p></section>';return;}
  if(decodeURIComponent(location.hash.slice(8))!==id)return;
  const a=state.articles.find(x=>x.id===id);
- if(!a||(a.status==='draft'&&!isManager()&&!isOwn(a))){
+ if(!a||!visibleArticles().some(x=>x.id===id)){
   root.innerHTML='<section class="card p"><button class="btn" data-k-back>← Voltar</button><h2>Matéria indisponível</h2><p>Conteúdo removido ou acesso negado.</p></section>';return;
  }
  const media=articleMedia(a),cover=media[0],src=mediaSource(cover);
