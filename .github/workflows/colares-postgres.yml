@@ -1,0 +1,60 @@
+name: Colares - PostgreSQL isolado
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/colares-*.sql'
+      - 'tests/sql/colares-*.sql'
+      - '.github/workflows/colares-postgres.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: colares_ci_only
+          POSTGRES_DB: colares_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: colares_ci_only
+      PGDATABASE: colares_ci
+    steps:
+      - uses: actions/checkout@v4
+      - name: Criar estrutura e validar operações
+        run: |
+          psql -v ON_ERROR_STOP=1 -f tests/sql/colares-fixture.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/colares-0730.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/colares-0731-estoque.sql
+          psql -v ON_ERROR_STOP=1 -f tests/sql/colares-stock.sql
+      - name: Testar concorrência com uma unidade restante
+        shell: bash
+        run: |
+          set -euo pipefail
+          run_exit() {
+            psql -v ON_ERROR_STOP=1 -c "set role authenticated; select set_config('request.jwt.claim.sub','00000000-0000-0000-0000-000000000002',false); update public.dcs_colares set delivery='entregue',delivery_date='2026-12-18',change_reason='Concorrência teste' where process_number='$1' and revision=1;"
+          }
+          run_exit B/2026 > /tmp/colar-b.log 2>&1 & b=$!
+          run_exit C/2026 > /tmp/colar-c.log 2>&1 & c=$!
+          set +e
+          wait "$b"; rb=$?
+          wait "$c"; rc=$?
+          set -e
+          cat /tmp/colar-b.log /tmp/colar-c.log
+          if ! { [ "$rb" -eq 0 ] && [ "$rc" -ne 0 ]; } && ! { [ "$rc" -eq 0 ] && [ "$rb" -ne 0 ]; }; then exit 1; fi
+          test "$(psql -Atc 'select balance from public.dcs_colares_stock where id=1')" = 0
+          test "$(psql -Atc "select count(*) from public.dcs_colares where process_number in ('B/2026','C/2026') and stock_counted")" = 1
+          test "$(psql -Atc "select count(*) from public.dcs_colares_movements where kind='entrega'")" = 1
+          grep -q 'Estoque insuficiente' /tmp/colar-b.log /tmp/colar-c.log
