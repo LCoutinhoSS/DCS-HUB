@@ -128,20 +128,30 @@ function dayEvents(events,key){
 function dayTime(e,key){
  const start=brDate(e.d),end=brDate(e.de),valid=e.de&&+new Date(e.de)>+new Date(e.d);
  const from=start===key?brTime(e.d):'Em curso';
- return valid?from+' · '+(end===key?'até '+brTime(e.de):'continua') : from;
+ return valid?from+' · '+((end===key||brDate(new Date(+new Date(e.de)-1))===key)?'até '+brTime(e.de):'continua') : from;
 }
 function dailyAgenda(events,anchor){
  const key=dayKey(anchor),items=dayEvents(events,key);
  return '<section class="agenda-real-day"><div class="agenda-real-day-head"><h3>Programação do dia</h3><span>'+items.length+' atividade(s) · Horário de Brasília</span></div>'+
  (items.length?items.map(e=>'<button class="agenda-real-event" type="button" data-ev="'+esc(e.id)+'" data-team="'+esc(e.team||'')+'"><span class="agenda-real-time">'+esc(dayTime(e,key))+'</span><span class="agenda-real-main"><b>'+esc(e.t)+'</b><small>'+esc(e.loc||'Local a definir')+'</small><small>'+esc((e.who||[]).join(', ')||'Responsável a definir')+'</small></span><span class="agenda-real-meta"><small>'+esc(e.team||'Equipe a definir')+'</small><span class="pill">'+esc(e.st)+'</span></span></button>').join(''):'<p class="mu">Nenhuma atividade nesta data e nos filtros selecionados.</p>')+'</section>';
 }
+function shiftAgendaDay(anchor,action,now=new Date()){
+ const key=action==='today'?brDate(now):dayKey(anchor||now);
+ const date=new Date(key+'T12:00:00');
+ if(!Number.isFinite(+date))return null;
+ if(action==='prev')date.setDate(date.getDate()-1);
+ else if(action==='next')date.setDate(date.getDate()+1);
+ else if(action!=='today')return null;
+ return date;
+}
 function agendaQuick(state){
  const key=state.vw==='dia'?dayKey(state.agAnchor||new Date()):'';
- return '<div class="agenda-real-quick"><div role="group" aria-label="Equipe da agenda">'+[['all','Todas'],['DCS','DCS'],['Cerimonial','Cerimonial']].map(([id,label])=>'<button class="btn'+((state.agTeam||'all')===id?' pri':'')+'" type="button" data-real-ag-team="'+id+'" aria-pressed="'+((state.agTeam||'all')===id)+'">'+label+'</button>').join('')+'</div><label>Ir para data <input class="fi" type="date" data-real-ag-date value="'+esc(key)+'"></label><button class="btn" type="button" data-real-ag-reset>Limpar filtros</button></div>';
+ return '<div class="agenda-real-quick"><div class="agenda-real-daynav" role="group" aria-label="Navegar por dia"><button class="btn" type="button" data-real-ag-day="prev" aria-label="Dia anterior">‹</button><button class="btn" type="button" data-real-ag-day="today">Hoje</button><button class="btn" type="button" data-real-ag-day="next" aria-label="Próximo dia">›</button></div><div role="group" aria-label="Equipe da agenda">'+[['all','Todas'],['DCS','DCS'],['Cerimonial','Cerimonial']].map(([id,label])=>'<button class="btn'+((state.agTeam||'all')===id?' pri':'')+'" type="button" data-real-ag-team="'+id+'" aria-pressed="'+((state.agTeam||'all')===id)+'">'+label+'</button>').join('')+'</div><label>Ir para data <input class="fi" type="date" data-real-ag-date value="'+esc(key)+'"></label><button class="btn" type="button" data-real-ag-reset>Limpar filtros</button></div>';
 }
 document.addEventListener('click',e=>{
  const state=B()?.S;if(state?.route!=='agenda')return;
- const team=e.target.closest?.('[data-real-ag-team]'),reset=e.target.closest?.('[data-real-ag-reset]');
+ const team=e.target.closest?.('[data-real-ag-team]'),reset=e.target.closest?.('[data-real-ag-reset]'),nav=e.target.closest?.('[data-real-ag-day]');
+ if(nav){const action=nav.dataset.realAgDay,date=shiftAgendaDay(state.agAnchor,action);if(date){Object.assign(state,{vw:'dia',agAnchor:date,agLayoutChosen:true});B().rr();document.querySelector('[data-real-ag-day="'+action+'"]')?.focus({preventScroll:true});}return;}
  if(team&&['all','DCS','Cerimonial'].includes(team.dataset.realAgTeam)){state.agTeam=team.dataset.realAgTeam;B().rr();}
  else if(reset){Object.assign(state,{agTeam:'all',fc:'all',fs:'all',fw:'all',agVenue:'all'});B().rr();}
 });
@@ -170,7 +180,7 @@ document.addEventListener('click',e=>{
  state.dashTeam=btn.dataset.dashTeam;B().refresh();
  document.querySelector('[data-dash-team="'+state.dashTeam+'"]')?.focus({preventScroll:true});
 });
-window.DCS_AGENDA_REAL={dailyAgenda,agendaQuick,dayEvents,dayTime,dashboardUpcoming,dashboardTeam,dashboardNext};
+window.DCS_AGENDA_REAL={dailyAgenda,agendaQuick,dayEvents,dayTime,shiftAgendaDay,dashboardUpcoming,dashboardTeam,dashboardNext};
 
 function operationalMarkup(){
  const groups=operationalRows(B()?.E,B()?.T);
