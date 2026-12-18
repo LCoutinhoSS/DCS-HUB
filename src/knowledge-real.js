@@ -130,7 +130,7 @@ function demoSeed(){
  state.revisions={};
  state.articles.forEach(x=>{state.revisions[x.id]=[{id:'rev-'+x.id,article_id:x.id,version:1,title:x.title,body:x.body,summary:x.summary,status:x.status,category:x.category,created_at:date}]});
 }
-function reset(){fileCache.clear();fileOwnerKey=null;state.loaded=false;state.loading=null;state.mode=null;state.docs=[];state.articles=[];state.revisions={};state.error=null;}
+function reset(){fileCache.clear();fileOwnerKey=null;state.loaded=false;state.loading=null;state.mode=null;state.docs=[];state.articles=[];state.revisions={};state.error=null;state.q='';state.kind='all';state.provider='all';state.category='all';state.status='all';}
 async function ensureData(){
  const mode=isLive()?'live':'demo';
  if(state.mode!==mode){state.loaded=false;state.loading=null;state.docs=[];state.articles=[];state.revisions={};state.error=null;state.mode=mode;}
@@ -181,7 +181,7 @@ function cardArticle(a){
  '<div class="editorial-cover-thumb">'+(source?'<img loading="lazy" src="'+esc(source)+'" alt="'+esc(media[0].caption||'Fotografia de capa')+'">':'<span class="editorial-placeholder">DCS · Revista Interna</span>')+'</div>'+
  '<div class="editorial-card-body"><div class="editorial-meta"><span class="editorial-category">'+esc(label(LABEL_CATEGORY,a.category))+'</span><span>·</span><span>'+esc(humanDate(a.updated_at))+'</span><span>·</span><span>'+esc(badge)+'</span></div>'+
  '<h3>'+esc(a.title)+'</h3><p>'+esc(a.summary||'Clique para ler a matéria completa.')+'</p>'+
- '<div class="editorial-card-footer"><small class="mu">Edição '+Number(a.version||1)+' · '+media.length+' fotografia(s)</small><button class="btn pri" data-k-read="'+esc(a.id)+'">Ler matéria</button></div></div></article>';
+ '<div class="editorial-card-footer"><small class="mu">Edição '+Number(a.version||1)+' · '+wikiReadingMinutes(a.body)+' min de leitura</small><button class="btn pri" data-k-read="'+esc(a.id)+'">Ler matéria</button></div></div></article>';
 }
 function visibleArticles(){
  return state.articles.filter(a=>a.status==='published'||isManager()||(isEditor()&&isOwn(a)));
@@ -191,13 +191,23 @@ function filteredDocs(){
  return state.docs.filter(d=>(state.kind==='all'||d.kind===state.kind)&&(state.provider==='all'||d.provider===state.provider)&&
  (!q||normalize([d.title,d.description,d.kind,d.provider,selectedEventName(d.event_id),...(d.tags||[])].join(' ')).includes(q)));
 }
-function filteredArticles(){
- const q=normalize(state.q);
- return visibleArticles().filter(a=>(state.category==='all'||a.category===state.category)&&(state.status==='all'||a.status===state.status)&&
- (!q||normalize([a.title,a.summary,a.body,a.category,...(a.tags||[])].join(' ')).includes(q)));
+function wikiReadingMinutes(body){
+ const words=String(body||'').trim().split(/\s+/).filter(Boolean).length;
+ return Math.max(1,Math.ceil(words/200));
+}
+function wikiFilter(articles,query,category,status){
+ const tokens=normalize(query).trim().split(/\s+/).filter(Boolean);
+ return articles.filter(a=>(category==='all'||a.category===category)&&(status==='all'||a.status===status)&&tokens.every(t=>normalize([a.title,a.summary,a.body,a.category,label(LABEL_CATEGORY,a.category),...(a.tags||[])].join(' ')).includes(t))).sort((a,b)=>(Date.parse(b.updated_at)||0)-(Date.parse(a.updated_at)||0)||String(a.title).localeCompare(String(b.title),'pt-BR'));
+}
+function filteredArticles(){return wikiFilter(visibleArticles(),state.q,state.category,state.status);}
+function wikiCategories(articles){
+ return '<section class="wiki-real-categories" aria-label="Áreas de conhecimento">'+[['all','Todas as áreas'],...CATEGORIES].map(([k,t])=>'<button type="button" class="wiki-real-category" data-wiki-category="'+esc(k)+'" aria-pressed="'+(state.category===k)+'"><b>'+esc(t)+'</b><small>'+articles.filter(a=>a.status==='published'&&(k==='all'||a.category===k)).length+' publicados</small></button>').join('')+'</section>';
+}
+function wikiOnboarding(){
+ return '<section class="card hub-panel wiki-real-onboarding"><h2>Comece por aqui</h2><p class="mu">Guias de utilização do HUB, não normas institucionais.</p><div class="hub-actions"><button type="button" class="btn" data-k-nav="primeiros-passos">Primeiros passos</button><button type="button" class="btn" data-k-nav="piloto">Guia do piloto</button></div></section>';
 }
 function optionsFilter(list,selected,defaultLabel){
- return '<option value="all">'+esc(defaultLabel)+'</option>'+list.map(([k,t])=>'<option value="'+esc(k)+'"'+(selected===k?' selected':'')+'>'+esc(t)+'</option>').join('');
+ return '<option value="all"'+(selected==='all'?' selected':'')+'>'+esc(defaultLabel)+'</option>'+list.map(([k,t])=>'<option value="'+esc(k)+'"'+(selected===k?' selected':'')+'>'+esc(t)+'</option>').join('');
 }
 function side(what){
  return '<aside class="hub-aside"><section class="card hub-panel"><h2>Organização do acervo</h2><div class="hub-guide">'+
@@ -222,13 +232,13 @@ function paintDocs(){
 function paintWiki(){
  const articles=visibleArticles();
  const a=filteredArticles();
- $('#view').innerHTML='<div class="admin-shell">'+hero('conhecimento')+
+ $('#view').innerHTML='<div class="admin-shell">'+hero('conhecimento')+wikiOnboarding()+wikiCategories(articles)+
  '<div class="hub-stats">'+stats([['Artigos visíveis',articles.length],['Publicados',articles.filter(x=>x.status==='published').length],['Rascunhos acessíveis',articles.filter(x=>x.status==='draft').length],['Categorias',new Set(articles.map(x=>x.category)).size]])+'</div>'+
- '<div class="hub-workspace"><section class="card hub-panel"><div class="hd"><div><h2>Base de conhecimento</h2><p class="mu" style="margin:5px 0 0">Procedimentos e modelos de orientação com versões.</p></div><span class="pill">'+a.length+' artigos</span></div>'+
+ '<div class="hub-workspace"><section class="card hub-panel"><div class="hd"><div><h2>Base de conhecimento</h2><p class="mu" style="margin:5px 0 0">Procedimentos e modelos de orientação com versões.</p></div><span class="pill" id="wiki-result-count">'+a.length+' artigos</span></div>'+
  '<div class="hub-filters"><input class="hub-filter hub-query" id="k-query" type="search" placeholder="Pesquisar nos artigos…" value="'+esc(state.q)+'" aria-label="Pesquisar artigos">'+
  '<select class="hub-filter" id="k-category" aria-label="Filtrar categoria">'+optionsFilter(CATEGORIES,state.category,'Todas as áreas')+'</select>'+
  '<select class="hub-filter" id="k-status" aria-label="Filtrar publicação">'+optionsFilter([['published','Publicados'],['draft','Rascunhos']],state.status,'Todos os estados')+'</select></div>'+
- '<div class="hub-list" id="k-results">'+(a.length?a.map(cardArticle).join(''):empty('Não há artigos para este filtro.'))+'</div></section>'+side('conhecimento')+'</div></div>';
+ '<div class="hub-list wiki-real-grid" id="k-results">'+(a.length?a.map(cardArticle).join(''):empty('Não há artigos para este filtro.'))+'</div></section></div></div>';
 }
 function loadingPage(){return '<section class="card p"><h2>Carregando acervo…</h2><p class="mu">Consultando os registros autorizados.</p></section>';}
 async function render(route){
@@ -464,13 +474,13 @@ async function renderArticlePage(id){
  '<div class="article-layout"><article class="card article-standalone">'+hero+
  '<div class="article-standalone-body"><div class="article-page-kicker">'+esc(label(LABEL_CATEGORY,a.category))+' · '+esc(a.status==='published'?'Publicada':'Rascunho')+'</div>'+
  '<h1>'+esc(a.title)+'</h1><p class="article-page-deck">'+esc(a.summary||'')+'</p>'+
- '<div class="article-page-byline">Redação DCS HUB · '+esc(humanDate(a.updated_at))+' · Versão '+Number(a.version||1)+'</div>'+
+ '<div class="article-page-byline">Wiki DCS · '+esc(humanDate(a.updated_at))+' · Versão '+Number(a.version||1)+' · '+wikiReadingMinutes(a.body)+' min de leitura</div>'+
  '<div class="article-page-copy">'+editorialText(a.body)+'</div>'+
  '<div class="editorial-media-grid" style="margin:26px 0">'+media.slice(1).map(editorialFig).join('')+'</div>'+
  '<div class="hub-tags" style="margin-top:25px">'+tags(a.tags)+'</div></div></article>'+
  '<aside class="card article-page-aside"><h3>Leia também</h3><p class="mu">Conteúdo da mesma editoria</p><div class="article-page-related">'+
  (related.length?related.map(x=>'<button data-k-read="'+esc(x.id)+'"><b>'+esc(x.title)+'</b><small>'+esc(humanDate(x.updated_at))+'</small></button>').join(''):'<p class="mu">Sem outras matérias.</p>')+
- '</div><p class="hub-note" style="margin-top:18px">Protótipo público com dados fictícios.</p></aside></div></div>';
+ '</div><p class="hub-note" style="margin-top:18px">Consulte a versão atual e confirme os procedimentos com a equipe responsável.</p></aside></div></div>';
 }
 async function showRevisions(id){
  const a=state.articles.find(x=>x.id===id);if(!a||!canManage(a))return;
@@ -611,8 +621,9 @@ async function remove(type,id){
  });
 }
 document.addEventListener('click',e=>{
- const node=e.target.closest('[data-k-back],[data-k-nav],[data-k-add],[data-k-add-event-doc],[data-k-edit-doc],[data-k-edit-article],[data-k-open-doc],[data-k-read],[data-k-revisions],[data-k-show-revision],[data-k-delete-doc],[data-k-delete-article],[data-k-confirm-remove],[data-k-refresh]');
+ const node=e.target.closest('[data-wiki-category],[data-k-back],[data-k-nav],[data-k-add],[data-k-add-event-doc],[data-k-edit-doc],[data-k-edit-article],[data-k-open-doc],[data-k-read],[data-k-revisions],[data-k-show-revision],[data-k-delete-doc],[data-k-delete-article],[data-k-confirm-remove],[data-k-refresh]');
  if(!node||!bridge()?.S?.in)return;
+ if(node.hasAttribute('data-wiki-category')){const k=node.dataset.wikiCategory;if(bridge().S.route==='conhecimento'&&(k==='all'||Object.hasOwn(LABEL_CATEGORY,k))){state.category=k;paintWiki();document.querySelector('[data-wiki-category="'+k+'"]')?.focus({preventScroll:true});}return;}
  if(node.hasAttribute('data-k-back')){location.hash='conhecimento';return;}
  if(node.dataset.kNav){location.hash=node.dataset.kNav;return;}
  if(node.dataset.kRefresh){state.loaded=false;state.error=null;if(bridge().S.route==='eventos'){ensureData().then(()=>bridge().rr()).catch(err=>bridge().toast('Erro: '+err.message));}else render(bridge().S.route);return;}
@@ -639,6 +650,7 @@ document.addEventListener('input',e=>{
  const list=$('#k-results');if(!list)return;
  const route=bridge().S.route,found=route==='documentos'?filteredDocs():filteredArticles();
  list.innerHTML=found.length?found.map(route==='documentos'?d=>cardDoc(d):cardArticle).join(''):empty('Nenhum resultado para esta pesquisa.');
+ const count=$('#wiki-result-count');if(count)count.textContent=found.length+' artigos';
 });
 document.addEventListener('change',e=>{
  const key={'k-kind':'kind','k-provider':'provider','k-category':'category','k-status':'status'}[e.target.id];
@@ -651,7 +663,7 @@ document.addEventListener('change',e=>{
 document.addEventListener('submit',e=>{
  if(e.target.getAttribute?.('id')==='k-cloud-form'){e.preventDefault();saveCloudDocument(e.target);return;}
  if(e.target.getAttribute?.('id')==='k-doc-form'){e.preventDefault();saveDocument(e.target);}
- if(e.target.id==='k-article-form'){e.preventDefault();saveArticle(e.target);}
+ if(e.target.getAttribute?.('id')==='k-article-form'){e.preventDefault();saveArticle(e.target);}
 });
 function searchEntries(){
  if(!bridge()?.S?.in||!state.loaded)return [];
@@ -662,5 +674,5 @@ function openSearchDoc(id){
  state.q='';state.kind='all';state.provider='all';
  const root=$('#ov');bridge().closeOv();root.innerHTML='<div class="bk" data-close></div><div class="card md" role="dialog" aria-modal="true" aria-label="Documento"><h2>'+esc(d.title)+'</h2>'+cardDoc(d)+'<div class="hub-actions"><button class="btn" data-close>Fechar</button></div></div>';root.querySelector('button')?.focus();
 }
-window.DCS_KNOWLEDGE={render,renderArticlePage,eventDocsHtml,eventFilePanel,ensureData,reset,searchEntries,openSearchDoc};
+window.DCS_KNOWLEDGE={render,renderArticlePage,eventDocsHtml,eventFilePanel,ensureData,reset,searchEntries,openSearchDoc,wikiFilter,wikiReadingMinutes};
 })();
