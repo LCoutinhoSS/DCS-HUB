@@ -11,7 +11,7 @@ export default defineConfig({
       order: 'pre',
       handler(html) {
         if (process.env.VITE_DCS_MODE !== 'homologacao') return html;
-        for (const name of ['event-briefing','eventflow','event-pendencias','knowledge','event-overview','event-materials','agenda-control','task-collaboration','autoridades-integration','view-stability']) {
+        for (const name of ['event-briefing','eventflow','event-pendencias','knowledge','event-overview','event-materials','agenda-control','task-collaboration','autoridades-integration','view-stability','meetings']) {
           const original = 'src="./src/'+name+'.js"';
           if (html.split(original).length !== 2) throw new Error('Entrada do módulo não localizada: '+name);
           html = html.replace(original, name==='event-materials'?'src="./src/event-files-only.js"':'src="./src/'+name+'-real.js"');
@@ -28,7 +28,7 @@ export default defineConfig({
           ['<div class="ch premium-agenda-head">', '${window.DCS_AGENDA_REAL?.dashboardTeam(S)||""}<div class="ch premium-agenda-head">'],
           ["<div id=\"ag\"></div>", '<div id="ag"></div><div id="dashboard-next"></div>'],
           ["kpis();agenda();tasks();feed();window.DCS_AGENDA_CONTROL?.renderPulse('#agenda-pulse')", "kpis();agenda();tasks();feed();const next=document.querySelector('#dashboard-next');if(next)next.innerHTML=window.DCS_AGENDA_REAL?.dashboardNext(E,S)||'';window.DCS_AGENDA_CONTROL?.renderPulse('#agenda-pulse')"],
-          ["0.69.2 · Candidata à apresentação", "0.72.1 · Homologação"],
+          ["0.69.2 · Candidata à apresentação", "0.72.2 · Homologação"],
           ["<div id=\"agenda-pulse\"></div>", ""],
           ['<details class="card p" style="margin-top:14px"><summary style="cursor:pointer;font-weight:600">Informações complementares', '<div id="agenda-pulse"></div><details class="card p" style="margin-top:14px"><summary style="cursor:pointer;font-weight:600">Informações complementares']
         );
@@ -67,6 +67,10 @@ export default defineConfig({
           ["${tb==='geral'?`<div class=\"hub-actions\" aria-label=\"Atalhos de preparação\" style=\"margin-bottom:8px;flex-wrap:wrap\"><button class=\"btn\" type=\"button\" data-sum-tab=\"detalhes\">${ic('book')}Resumo detalhado</button><button class=\"btn\" type=\"button\" data-sum-tab=\"pendencias\">${ic('clock')}Ver pendências</button></div><div class=\"event-file-shortcuts\" aria-label=\"Arquivos opcionais\">${['Script','Roteiro resumido','Nominatas','Prismas'].map(label=>`<button data-tb=\"docs\">${ic('folder')}<span>${label}</span></button>`).join('')}</div>`:''}","${tb==='geral'?(window.DCS_EVENT_CENTER_REAL?.summaryActions(e,tl,ic)||''):''}"],
           ["else if(x=g('data-tb')){S.tb=x.dataset.tb;rr()}","else if(x=g('data-tb')){S.tb=x.dataset.tb;S.jkFocus=null;rr();document.querySelector('.event-compact-nav [data-tb=\"'+S.tb+'\"]')?.focus({preventScroll:true});}"],
           ["src=\"./src/search-real.js\"></script>","src=\"./src/search-real.js\"></script><script type=\"module\" src=\"./src/event-center-real.js\"></script>"]
+        );
+        substitutions.push(
+          ["const mainKeys=['geral','participantes','docs','chk','tar'],extraKeys=['pendencias','detalhes','gabinete','preps','meeting','cal','his'];","const mainKeys=['geral','participantes','docs','chk','tar','preps'],extraKeys=['pendencias','detalhes','gabinete','meeting','cal','his'];"],
+          ["docs:'Arquivos',chk:'Execução',tar:'Tarefas'","docs:'Arquivos',chk:'Execução',tar:'Tarefas',preps:'Reuniões'"]
         );
         for (const [before,after] of substitutions) {
           const expected=before.startsWith('kpis();agenda();tasks();feed();')||before==="onlyOpen:key==='open',onlyOverdue:key==='overdue'"?2:1;
