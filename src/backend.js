@@ -480,6 +480,37 @@ export const backend={
     const rows=check(await supabase.from('event_meetings').select('id,event_id,title,starts_at,duration_minutes,format,attendees,agenda,minutes,decisions,status,created_by,created_at,updated_at').order('starts_at',{ascending:false}));
     window.DCS_MEETINGS?.setData(rows);
   },
+  async listColares(){
+    ensureUser();
+    const rows=[];for(let from=0;;from+=500){
+      const page=check(await supabase.from('dcs_colares').select('*').order('period',{ascending:false}).order('id').range(from,from+499));
+      rows.push(...page);if(page.length<500)break;
+    }return rows;
+  },
+  async saveColar(id,revision,data){
+    ensureUser();
+    if(profile.role==='reader')throw Error('Perfil somente leitura');
+    if(id){
+      const row=check(await supabase.from('dcs_colares').update(data).eq('id',id).eq('revision',revision).select('id').maybeSingle());
+      if(!row)throw Error('Registro alterado por outro servidor. Atualize e confira antes de salvar.');
+      return row.id;
+    }
+    return check(await supabase.from('dcs_colares').insert(data).select('id').single()).id;
+  },
+  async listColarHistory(id){
+    ensureUser();const rows=[];
+    for(let from=0;;from+=500){
+      const page=check(await supabase.from('dcs_colares_history').select('*').eq('colar_id',id).order('revision',{ascending:false}).range(from,from+499));
+      rows.push(...page);if(page.length<500)break;
+    }return rows;
+  },
+  async importColares(records){
+    ensureUser();
+    if(!['admin','manager'].includes(profile.role))throw Error('Importação reservada a gestores e administradores');
+    if(!Array.isArray(records)||!records.length||records.length>1000)throw Error('Lote inválido');
+    const rows=check(await supabase.from('dcs_colares').upsert(records,{onConflict:'source_key',ignoreDuplicates:true}).select('id'));
+    return rows.length;
+  },
   async listVenues(){
     ensureUser();
     return check(await supabase.from('venues').select('id,name,kind,authority,active,created_at,updated_at').order('name'));
