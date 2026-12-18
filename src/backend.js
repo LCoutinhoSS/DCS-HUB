@@ -103,7 +103,7 @@ export const backend={
   async initialize(){
     if(!configured)return;
     document.documentElement.dataset.authMode='real';
-    window.DCS_KNOWLEDGE?.reset();
+    window.DCS_COLARES?.reset();window.DCS_KNOWLEDGE?.reset();
     window.DCS_VENUES?.reset();
     window.DCS_REQUESTERS?.reset();
     window.DCS_MEETINGS?.reset();
@@ -479,6 +479,28 @@ export const backend={
     ensureUser();
     const rows=check(await supabase.from('event_meetings').select('id,event_id,title,starts_at,duration_minutes,format,attendees,agenda,minutes,decisions,status,created_by,created_at,updated_at').order('starts_at',{ascending:false}));
     window.DCS_MEETINGS?.setData(rows);
+  },
+  async getColaresStock(){
+    ensureUser();
+    return check(await supabase.from('dcs_colares_stock').select('balance,initialized_at,updated_at').eq('id',1).single());
+  },
+  async moveColaresStock(kind,delta,reason){
+    ensureUser();
+    return check(await supabase.rpc('dcs_colares_stock_move',{p_kind:kind,p_delta:delta,p_reason:reason}));
+  },
+  async listColaresMovements(){
+    ensureUser();const rows=[];
+    for(let from=0;;from+=500){
+      const page=check(await supabase.from('dcs_colares_movements').select('*').order('id',{ascending:false}).range(from,from+499));
+      rows.push(...page);if(page.length<500)break;
+    }return rows;
+  },
+  async listAllColarHistory(){
+    ensureUser();const rows=[];
+    for(let from=0;;from+=500){
+      const page=check(await supabase.from('dcs_colares_history').select('*').order('id',{ascending:false}).range(from,from+499));
+      rows.push(...page);if(page.length<500)break;
+    }return rows;
   },
   async listColares(){
     ensureUser();
