@@ -103,7 +103,7 @@ export const backend={
   async initialize(){
     if(!configured)return;
     document.documentElement.dataset.authMode='real';
-    window.DCS_COLARES?.reset();window.DCS_KNOWLEDGE?.reset();
+    window.DCS_GALLERY_REAL?.reset();window.DCS_COLARES?.reset();window.DCS_KNOWLEDGE?.reset();
     window.DCS_VENUES?.reset();
     window.DCS_REQUESTERS?.reset();
     window.DCS_MEETINGS?.reset();
