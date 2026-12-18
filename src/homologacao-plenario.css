@@ -268,3 +268,32 @@ html[data-auth-mode="real"] #nav .nv[hidden]{display:none}
 @media(max-width:900px){
  html[data-auth-mode="real"] #nav .nav-real-group>summary{min-height:44px}
 }
+
+/* Mobile operacional: lista de assentos, agenda e rodapé do cadastro. */
+html[data-auth-mode="real"] .jk-mobile-list{display:none}
+html[data-auth-mode="real"] .agenda-real-daynav{display:flex;gap:5px}
+@media(max-width:600px){
+ html[data-auth-mode="real"] .agenda-real-daynav{width:100%;display:grid!important;grid-template-columns:1fr 2fr 1fr}
+ html[data-auth-mode="real"] .agenda-real-daynav .btn{min-height:44px}
+ html[data-auth-mode="real"] .agenda-real-quick label input{min-width:0;max-width:100%;font-size:16px}
+ html[data-auth-mode="real"] .jk-mobile-list{display:block;padding:12px;margin:10px 0;border:1px solid var(--bd);border-radius:10px;background:var(--gl2)}
+ html[data-auth-mode="real"] .jk-mobile-list summary{cursor:pointer;font-weight:600;min-height:36px}
+ html[data-auth-mode="real"] .jk-mobile-seat-group h4{margin:14px 0 8px}
+ html[data-auth-mode="real"] .jk-mobile-seat{display:grid;gap:8px;padding:10px;margin:6px 0;border:1px solid var(--bd);border-radius:9px;overflow-wrap:anywhere}
+ html[data-auth-mode="real"] .jk-mobile-seat>div:first-child{display:grid;gap:4px;min-width:0}
+ html[data-auth-mode="real"] .jk-mobile-seat small{color:var(--mu);font-size:12px}
+ html[data-auth-mode="real"] .jk-mobile-seat[data-state="empty"]{border-style:dashed}
+ html[data-auth-mode="real"] .jk-mobile-seat-actions{display:flex;flex-wrap:wrap;gap:6px}
+ html[data-auth-mode="real"] .jk-mobile-seat-actions .btn{min-height:44px;flex:1 1 auto}
+ html[data-auth-mode="real"] .flow-sheet{width:calc(100vw - 12px);max-height:calc(100dvh - 16px);border-radius:16px;overscroll-behavior:contain}
+ html[data-auth-mode="real"] .flow-sheet .flow-form{padding:12px 14px 0}
+ html[data-auth-mode="real"] .flow-sheet .flow-bottom{position:sticky;bottom:0;z-index:3;background:var(--gl2);display:flex;flex-wrap:wrap;gap:6px;padding:10px 0 max(10px,env(safe-area-inset-bottom));box-shadow:0 -6px 12px #0000000a}
+ html[data-auth-mode="real"] .flow-sheet .flow-bottom .btn{min-height:44px;flex:1 1 110px;white-space:normal}
+ html[data-auth-mode="real"] .flow-sheet .flow-current{order:-1;width:100%;margin:0;text-align:center}
+ html[data-auth-mode="real"] .flow-sheet .flow-pane .fi{font-size:16px;min-height:44px;min-width:0;max-width:100%}
+ html[data-auth-mode="real"] .flow-sheet .flow-grid{grid-template-columns:minmax(0,1fr)}
+ html[data-auth-mode="real"] .flow-sheet .flow-row-controls{min-width:0;max-width:100%;grid-template-columns:minmax(0,1fr)}
+ html[data-auth-mode="real"] .flow-sheet .flow-checklist-item{flex-direction:column}
+ html[data-auth-mode="real"] .flow-sheet .flow-row-controls{width:100%}
+ html[data-auth-mode="real"] .flow-sheet .flow-bottom [hidden]{display:none!important}
+}
