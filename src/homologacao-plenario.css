@@ -240,3 +240,13 @@ html[data-auth-mode="real"] .event-real-task[data-late="true"]{border-left:4px s
 html[data-auth-mode="real"] .event-real-task>div{flex:1;min-width:0;display:grid;gap:4px;overflow-wrap:anywhere}
 html[data-auth-mode="real"] .event-real-task .btn{flex-shrink:0}
 @media(max-width:600px){html[data-auth-mode="real"] .event-real-actions{grid-template-columns:1fr}html[data-auth-mode="real"] .event-real-task{flex-wrap:wrap}html[data-auth-mode="real"] .event-real-task>div{flex:1 1 100%}html[data-auth-mode="real"] .event-real-task .btn{min-height:44px}}
+
+/* Reuniões: encaminhamentos e indicadores visíveis sem abrir a ata. */
+html[data-auth-mode="real"] .meeting-real-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
+html[data-auth-mode="real"] .meeting-real-summary>div{display:grid;gap:5px;min-width:0;padding:12px;border:1px solid var(--bd);border-radius:10px;background:var(--gl2)}
+html[data-auth-mode="real"] .meeting-real-summary b{font-size:24px;font-variant-numeric:tabular-nums}
+html[data-auth-mode="real"] .meeting-real-summary small{color:var(--mu);font-size:12px;overflow-wrap:anywhere}
+html[data-auth-mode="real"] .meeting-card-actions{flex-wrap:wrap;gap:8px}
+html[data-auth-mode="real"] .meeting-task[data-late="true"]{border-left:4px solid #d4503f}
+html[data-auth-mode="real"] .meeting-form{max-height:90dvh;overflow:auto}
+@media(max-width:600px){html[data-auth-mode="real"] .meeting-real-summary{grid-template-columns:repeat(2,minmax(0,1fr))}html[data-auth-mode="real"] .meeting-card-actions .btn,html[data-auth-mode="real"] .meeting-form .btn{min-height:44px;white-space:normal}}
