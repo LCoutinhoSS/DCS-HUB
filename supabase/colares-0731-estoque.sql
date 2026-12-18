@@ -3,6 +3,7 @@
 begin;
 alter table public.dcs_colares add column if not exists awaiting text not null default '' check(awaiting in ('','retirada','solene'));
 alter table public.dcs_colares add column if not exists stock_counted boolean not null default false;
+alter table public.dcs_colares add column if not exists historical_exit boolean not null default false;
 create table public.dcs_colares_stock (
  id integer primary key check(id=1), balance integer not null default 0 check(balance>=0),
  initialized_at timestamptz, updated_at timestamptz not null default now()
@@ -24,7 +25,7 @@ revoke all on public.dcs_colares_stock,public.dcs_colares_movements from public,
 grant select on public.dcs_colares_stock,public.dcs_colares_movements to authenticated;
 create policy stock_read on public.dcs_colares_stock for select to authenticated using(exists(select 1 from public.profiles p where p.id=(select auth.uid()) and p.active));
 create policy movements_read on public.dcs_colares_movements for select to authenticated using(exists(select 1 from public.profiles p where p.id=(select auth.uid()) and p.active));
-grant insert(awaiting),update(awaiting) on public.dcs_colares to authenticated;
+grant insert(awaiting),update(awaiting,historical_exit) on public.dcs_colares to authenticated;
 -- All balance changes lock the singleton row. Internal function is not callable by clients.
 create function dcs_private.colar_move(p_kind text,p_delta integer,p_reason text,p_colar uuid default null)
 returns integer language plpgsql security definer set search_path='' as $$
@@ -58,13 +59,13 @@ revoke all on function public.dcs_colares_stock_move(text,integer,text) from pub
 grant execute on function public.dcs_colares_stock_move(text,integer,text) to authenticated;
 -- Trigger runs before the existing stamp (alphabetical order); transaction includes audit.
 create function dcs_private.colares_physical() returns trigger language plpgsql security definer set search_path='' as $$
-declare actor_role text; old_exit boolean; new_exit boolean;
+declare actor_role text; old_exit boolean; new_exit boolean; baseline timestamptz;
 begin
  select p.role::text into actor_role from public.profiles p where p.id=auth.uid() and p.active;
  if actor_role is null or actor_role not in ('admin','manager','dcs','ceremonial') then raise exception 'Sem autorização'; end if;
  new_exit:=new.delivery in ('retirado','entregue');
  if tg_op='INSERT' then
-  new.stock_counted:=false;
+  new.stock_counted:=false; new.historical_exit:=new.source_key is not null and new_exit;
   if new.source_key is null then
    if trim(new.process_number)='' or new.request_date is null then raise exception 'Informe processo e data de recebimento'; end if;
    if new_exit then raise exception 'Cadastre o processo antes da saída'; end if;
@@ -77,16 +78,24 @@ begin
  old_exit:=old.delivery in ('retirado','entregue');
  if not old_exit and new_exit then
   if new.authorization<>'autorizado' or new.delivery_date is null or (new.delivery='retirado' and trim(new.recipient)='') then raise exception 'Aprovação, data e identificação de quem retirou são obrigatórias'; end if;
-  perform dcs_private.colar_move(case when new.delivery='retirado' then 'retirada' else 'entrega' end,-1,new.change_reason,old.id);
-  new.stock_counted:=true; new.awaiting:='';
+  if new.historical_exit then
+   select initialized_at into baseline from public.dcs_colares_stock where id=1 for update;
+   if actor_role not in ('admin','manager') or old.source_key is null or (baseline is not null and new.delivery_date>(baseline at time zone 'America/Sao_Paulo')::date) then raise exception 'Conferência histórica exige registro importado, gestor e data anterior ou igual à contagem inicial'; end if;
+   new.stock_counted:=false;
+  else
+   perform dcs_private.colar_move(case when new.delivery='retirado' then 'retirada' else 'entrega' end,-1,new.change_reason,old.id);
+   new.stock_counted:=true;
+  end if; new.awaiting:='';
  elsif old_exit and not new_exit then
   if actor_role not in ('admin','manager') then raise exception 'Estorno reservado a gestores e administradores'; end if;
   if old.stock_counted then perform dcs_private.colar_move('estorno',1,new.change_reason,old.id); end if;
-  new.stock_counted:=false;
+  new.stock_counted:=false; new.historical_exit:=false;
  elsif old_exit and new_exit then
+  new.historical_exit:=old.historical_exit;
   if (new.delivery,new.delivery_date,new.recipient,new.delivery_method) is distinct from (old.delivery,old.delivery_date,old.recipient,old.delivery_method) and actor_role not in ('admin','manager') then raise exception 'Correção de saída reservada a gestores e administradores'; end if;
   if old.stock_counted and (new.authorization<>'autorizado' or new.delivery_date is null or (new.delivery='retirado' and trim(new.recipient)='')) then raise exception 'Dados de saída inválidos'; end if;
  end if;
+ if not new_exit then new.historical_exit:=false; end if;
  if new.awaiting<>'' and (new.authorization<>'autorizado' or new_exit) then raise exception 'Aguardando saída exige aprovação'; end if;
  return new;
 end; $$;
