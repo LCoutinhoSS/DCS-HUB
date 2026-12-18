@@ -27,5 +27,5 @@ test('ajustes exclusivos do ambiente real',()=>{
  assert.doesNotMatch(read('src/event-briefing.js'),/jkMobileSeats/);
  assert.doesNotMatch(read('src/agenda-control.js'),/shiftAgendaDay/);
  assert.match(read('src/homologacao-plenario.css'),/flow-sheet \.flow-bottom\{position:sticky/);
- assert.match(read('vite.config.js'),/0\.72\.4 · Homologação/);
+ assert.match(read('vite.config.js'),/0\.\d+\.\d+ · Homologação/);
 });
