@@ -83,4 +83,5 @@ document.addEventListener('submit',async e=>{
  }catch(err){if(owner()===who)B().toast('Erro: '+err.message);}finally{delete f.dataset.saving;if(btn.isConnected)btn.disabled=false;}
 });
 window.DCS_COLARES={render,reset,counts,filter,prepareImport};
+if(owner()&&B()?.S?.route==='colares')queueMicrotask(render);
 })();
