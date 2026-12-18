@@ -33,7 +33,7 @@ begin
  select full_name,role::text into who,actor_role from public.profiles where id=auth.uid() and active;
  if who is null or actor_role not in ('admin','manager','dcs','ceremonial') then raise exception 'Sem autorização'; end if;
  if p_kind in ('inicial','entrada','ajuste','devolucao','estorno') and actor_role not in ('admin','manager') then raise exception 'Movimentação reservada a gestor/administrador'; end if;
- if p_kind not in ('inicial','entrada','ajuste','devolucao','entrega','retirada','estorno') or p_delta is null or abs(p_delta::bigint)>1000000 or nullif(trim(p_reason),'') is null then raise exception 'Movimentação inválida'; end if;
+ if p_kind is null or p_kind not in ('inicial','entrada','ajuste','devolucao','entrega','retirada','estorno') or p_delta is null or abs(p_delta::bigint)>1000000 or nullif(trim(p_reason),'') is null then raise exception 'Movimentação inválida'; end if;
  if (p_kind='inicial' and p_delta<0) or (p_kind in ('entrada','devolucao') and p_delta<=0) or (p_kind in ('entrega','retirada') and (p_delta<>-1 or p_colar is null)) or (p_kind='estorno' and (p_delta<>1 or p_colar is null)) or (p_kind='ajuste' and p_delta=0) then raise exception 'Quantidade inválida'; end if;
  select * into s from public.dcs_colares_stock where id=1 for update;
  if p_kind='inicial' then
@@ -51,7 +51,7 @@ revoke all on function dcs_private.colar_move(text,integer,text,uuid) from publi
 create function public.dcs_colares_stock_move(p_kind text,p_delta integer,p_reason text)
 returns integer language plpgsql security definer set search_path='' as $$
 begin
- if auth.uid() is null or p_kind not in ('inicial','entrada','ajuste','devolucao') then raise exception 'Operação inválida'; end if;
+ if auth.uid() is null or p_kind is null or p_kind not in ('inicial','entrada','ajuste','devolucao') then raise exception 'Operação inválida'; end if;
  return dcs_private.colar_move(p_kind,p_delta,p_reason,null);
 end; $$;
 revoke all on function public.dcs_colares_stock_move(text,integer,text) from public,anon,authenticated;
@@ -68,6 +68,7 @@ begin
   if new.source_key is null then
    if trim(new.process_number)='' or new.request_date is null then raise exception 'Informe processo e data de recebimento'; end if;
    if new_exit then raise exception 'Cadastre o processo antes da saída'; end if;
+   if new.awaiting<>'' and new.authorization<>'autorizado' then raise exception 'Aguardando saída exige aprovação'; end if;
   elsif actor_role not in ('admin','manager') then raise exception 'Importação restrita'; end if;
   return new;
  end if;
@@ -83,7 +84,7 @@ begin
   if old.stock_counted then perform dcs_private.colar_move('estorno',1,new.change_reason,old.id); end if;
   new.stock_counted:=false;
  elsif old_exit and new_exit then
-  if new.delivery is distinct from old.delivery and actor_role not in ('admin','manager') then raise exception 'Correção de saída reservada a gestores e administradores'; end if;
+  if (new.delivery,new.delivery_date,new.recipient,new.delivery_method) is distinct from (old.delivery,old.delivery_date,old.recipient,old.delivery_method) and actor_role not in ('admin','manager') then raise exception 'Correção de saída reservada a gestores e administradores'; end if;
   if old.stock_counted and (new.authorization<>'autorizado' or new.delivery_date is null or (new.delivery='retirado' and trim(new.recipient)='')) then raise exception 'Dados de saída inválidos'; end if;
  end if;
  if new.awaiting<>'' and (new.authorization<>'autorizado' or new_exit) then raise exception 'Aguardando saída exige aprovação'; end if;
