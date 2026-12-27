@@ -174,4 +174,49 @@ $('rev').addEventListener('input',()=>{dirty=true;update()});
 update();
 })();
 </script>
+
+<!-- DCS HUB · correção de cadeiras extras -->
+<style>
+#extra-seat-map{margin:12px 0;padding:12px;border:1px solid #cad6de;border-radius:10px;background:#f7fafc}
+#extra-seat-map h3{margin:0 0 5px}#extra-seat-map .extra-map-layout{display:grid;grid-template-columns:minmax(48px,1fr) minmax(90px,4fr) minmax(48px,1fr);gap:8px;margin:10px 0}
+#extra-seat-map .extra-side{display:grid;grid-template-rows:repeat(15,minmax(24px,auto));gap:3px}
+#extra-seat-map .extra-middle{display:grid;place-content:center;text-align:center;background:#e9eee9;border:1px solid #d7ded9;border-radius:6px;padding:8px;color:#51635c;font-size:12px}
+#extra-seat-map .extra-rear{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:3px;margin:7px 0}
+#extra-seat-map .extra-seat{min-width:0;min-height:30px;padding:3px 0;border:1px solid #66727b;border-radius:4px;font-size:10px;font-weight:750;line-height:1.2;touch-action:manipulation;overflow:hidden}
+#extra-seat-map .extra-seat[data-state=empty]{background:#e6ebef;color:#78858f;border:1px dashed #bdc7ce}
+#extra-seat-map .extra-seat[data-state=press]{background:#f4d58b;color:#47320a;border:1px dashed #9b6c18}
+#extra-seat-map .extra-seat[data-selected=true]{outline:3px solid #e7ad14;outline-offset:1px;z-index:1}
+#extra-seat-map .extra-seat:disabled{opacity:.8;cursor:default}
+@media(max-width:600px){#extra-seat-map .extra-rear{grid-template-columns:repeat(10,minmax(0,1fr))}#extra-seat-map .extra-seat{min-height:34px}}
+</style>
+<script>
+'use strict';
+(()=>{
+const panel=document.createElement('section');panel.id='extra-seat-map';
+panel.innerHTML='<h3>Cadeiras extras · seleção e pintura</h3><p class="muted">As cadeiras adicionadas aparecem aqui e no mapa principal. Clique para selecionar ou use o pincel/borracha. Os espaços da imprensa não são lugares.</p><div class="row"><button id="extra-select-left">Selecionar esquerda</button><button id="extra-select-right">Selecionar direita</button><button id="extra-select-rear">Selecionar fundo</button><button id="extra-select-all">Selecionar todas extras</button><button id="extra-focus">Ampliar térreo 2D</button></div><div class="extra-map-layout"><div><small>Esquerda</small><div id="extra-map-left" class="extra-side"></div></div><div class="extra-middle">PLENÁRIO TÉRREO<br>Poltronas fixas no mapa principal</div><div><small>Direita</small><div id="extra-map-right" class="extra-side"></div></div></div><small>Fundo · 2 fileiras de 20 posições</small><div id="extra-map-rear" class="extra-rear"></div><small id="extra-map-summary" aria-live="polite"></small>';
+$('map').closest('.mapwrap').insertAdjacentElement('afterend',panel);
+const isExtra=s=>s.kind==='side'||s.kind==='rear';
+function extraMarkup(id,valid){const s=byId.get(id),active=valid.has(id),press=s.kind==='rear'&&plan.extras.press.includes(Number(id.slice(1))),state=press?'press':active?'active':'empty',group=active?plan.groups.find(g=>g.id===plan.assignments[id]):null,color=active?groupColor(s):'',rgb=active?[1,3,5].map(i=>parseInt(color.slice(i,i+2),16)):[0,0,0],ink=rgb[0]*.299+rgb[1]*.587+rgb[2]*.114>165?'#172b3d':'#fff';
+return '<button type="button" class="extra-seat" data-extra-seat="'+id+'" data-state="'+state+'" data-selected="'+(active&&selected.has(id))+'" aria-pressed="'+(active&&selected.has(id))+'" title="'+esc(id+' · '+(press?'Imprensa — sem cadeira':active?(group?.name||'Sem categoria'):'Posição sem cadeira'))+'" '+(!active?'disabled':'')+(active?' style="background:'+color+';color:'+ink+'"':'')+'>'+id+'</button>'}
+function renderExtraMap(){const valid=activeIds();for(const [el,prefix,n] of [['extra-map-left','LE',15],['extra-map-right','LD',15],['extra-map-rear','F',40]])$(el).innerHTML=Array.from({length:n},(_,i)=>extraMarkup(prefix+(i+1),valid)).join('');$('extra-map-summary').textContent=activeSeats().filter(isExtra).length+' cadeiras extras ativas · '+activeSeats().filter(s=>isExtra(s)&&selected.has(s.id)).length+' selecionadas';}
+const previousUpdate=update;update=()=>{previousUpdate();renderExtraMap()};
+function chooseExtra(ids){const list=ids.filter(id=>activeIds().has(id));if(!list.length)return notify('Nenhuma cadeira ativa neste setor. Adicione cadeiras primeiro.');setSelection(list);}
+panel.addEventListener('click',e=>{const b=e.target.closest('[data-extra-seat]');if(!b||b.disabled||!sessionActive())return;const id=b.dataset.extraSeat;if(!activeIds().has(id))return;const mode=$('mode').value;if(mode==='paint'||mode==='erase'){if(!editable)return;const p=clone(plan);if(mode==='erase')delete p.assignments[id];else{const g=$('brush')?.value;if(!plan.groups.some(x=>x.id===g))return notify('Escolha uma categoria para pintar.');p.assignments[id]=g}change(p)}else setSelection([id],true,true)});
+for(const [id,prefix] of [['extra-select-left','LE'],['extra-select-right','LD'],['extra-select-rear','F'],['extra-select-all','']])$(id).onclick=()=>chooseExtra(activeSeats().filter(s=>isExtra(s)&&s.id.startsWith(prefix)).map(s=>s.id));
+$('extra-focus').onclick=()=>{document.querySelector('[data-view="top"]').click();const w=canvas.clientWidth,h=canvas.clientHeight,k=Math.min(w/31,h/43.5);zoom=Math.max(1,Math.min(w/(26*k),h/(24*k)));panY=7.5*k*zoom;panX=0;schedule();canvas.scrollIntoView({block:'nearest'})};
+// Keep pending lateral values until the user applies them. Switching categories or
+// selecting another seat must not silently reset a quantity that is being typed.
+const previousRender=renderExtras;let sidePending=false;for(const id of ['extra-left','extra-right'])$(id).addEventListener('input',()=>{sidePending=true});
+renderExtras=()=>{const l=$('extra-left').value,r=$('extra-right').value;previousRender();if(sidePending){$('extra-left').value=l;$('extra-right').value=r}};
+$('extra-apply').addEventListener('click',()=>{sidePending=false},true);
+// A selected mobile chair must remain visible and pickable in the 2D scene.
+// Draw mobile chairs on top of the floor, with larger click targets and a legible
+// outline; their fill always uses the assigned seal color.
+const previousDraw=drawScene;
+drawScene=(c,w,h,top=false,exporting=false)=>{previousDraw(c,w,h,top,exporting);if(!top)return;const p=projection(w,h,true,exporting?1:zoom,exporting?0:panX,exporting?0:panY),k=Math.min(w/31,h/43.5)*(exporting?1:zoom);
+for(const s of activeSeats().filter(isExtra)){const mobileColor=groupColor(s),q=p(s.x,0,s.z),sel=!exporting&&selected.has(s.id),ww=k*.82,hh=k*.76; c.save();c.fillStyle=mobileColor;c.strokeStyle=sel?'#ffd52c':'#171c20';c.lineWidth=sel?Math.max(2,k*.09):Math.max(.8,k*.045);c.fillRect(q.x-ww/2,q.y-hh/2,ww,hh);c.strokeRect(q.x-ww/2,q.y-hh/2,ww,hh);const rgb=[1,3,5].map(i=>parseInt(mobileColor.slice(i,i+2),16));c.fillStyle=rgb[0]*.299+rgb[1]*.587+rgb[2]*.114>165?'#172b3d':'#fff';c.textAlign='center';c.textBaseline='middle';c.font='700 '+Math.max(3.5,k*.23)+'px system-ui';if(labels||exporting){if(exporting){c.translate(q.x,q.y);c.rotate(Math.PI/2);c.fillText(s.code,0,0,hh*.94)}else c.fillText(s.code,q.x,q.y,ww*.94)}c.restore();if(!exporting){const h0=hit.find(v=>v.id===s.id);if(h0){h0.rx=k*.46;h0.ry=k*.46}}}
+};
+update();
+})();
+</script>
 </body></html>
