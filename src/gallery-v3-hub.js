@@ -21,8 +21,8 @@ function render(){
  const events=(B().E||[]).map(e=>({id:String(e.id),label:String(e.t||'Evento').slice(0,120)}));
  const context={user:uid,role:currentRole,events,draft};
  const shell=document.createElement('section');shell.className='gallery-v3-shell';
- const note=document.createElement('p');note.className='mu';note.textContent='Galeria JK · versão 3.0 integrada. Ctrl + arrastar move o mapa; versões salvas neste navegador por conta.';
- frame=document.createElement('iframe');frame.title='Mapa 3D de Assentos — Galeria JK';frame.className='gallery-v3-frame';
+ const note=document.createElement('p');note.className='mu';note.textContent='Plenário JK · mapa completo com galeria, térreo e cadeiras móveis. Ctrl + arrastar move o mapa; versões salvas neste navegador por conta.';
+ frame=document.createElement('iframe');frame.title='Mapa 3D de Assentos — Plenário JK';frame.className='gallery-v3-frame';
  frame.setAttribute('sandbox','allow-scripts allow-same-origin allow-downloads allow-modals');
  frame.style.cssText='display:block;width:100%;height:1320px;border:0;border-radius:12px;background:#f1f4f7';
  // Context is escaped before insertion into a script tag. No private data in source control.
