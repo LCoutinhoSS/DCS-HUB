@@ -46,3 +46,37 @@ test('mapa V3 integrado: códigos, Ctrl, grupos, PDF e versões anteriores',asyn
  await expect(frame.locator('#create-group')).toBeDisabled();
  await expect(frame.locator('#save')).toBeDisabled();
 });
+
+test('plenário completo: cadeiras extras, imprensa, histórico e persistência',async({page})=>{
+ await page.route('**/gallery-full-test.html',route=>route.fulfill({contentType:'text/html',body:`<!doctype html><meta charset="utf-8"><main id="view"></main><script>
+ window.DCS_BRIDGE={S:{in:true,route:'mapa-assentos',role:'Servidor Cerimonial'},E:[]};
+ window.DCS_BACKEND={enabled:true,currentUserId:()=> 'gallery-full-test'};
+ </script><script type="module" src="/src/gallery-v3-hub.js"></script>`}));
+ await page.goto('/gallery-full-test.html');
+ const f=page.frameLocator('.gallery-v3-frame');
+ await expect(f.locator('#capacity')).toHaveText('360');
+ await f.locator('#extra-left').fill('15');
+ await f.locator('#extra-right').fill('15');
+ await f.locator('#extra-apply').click();
+ await expect(f.locator('#capacity')).toHaveText('390');
+ await f.locator('#rear-mode').selectOption('press');
+ for(const n of [9,10,11,12,29,30,31,32])await f.locator('[data-rear="'+n+'"]').click();
+ await f.locator('#rear-all').click();
+ await expect(f.locator('#capacity')).toHaveText('422');
+ await expect(f.locator('#rear-grid [data-state="press"]')).toHaveCount(8);
+ await expect(f.locator('#rear-grid [data-state="chair"]')).toHaveCount(32);
+ await f.locator('#range').fill('P1.1 até P2.3; LE1; F1');
+ await f.locator('#range-select').click();
+ await expect(f.locator('#count')).toHaveText('8');
+ await f.locator('#undo').click();
+ await expect(f.locator('#capacity')).toHaveText('390');
+ await f.locator('#redo').click();
+ await expect(f.locator('#capacity')).toHaveText('422');
+ await f.locator('#name').fill('Montagem com imprensa');
+ await f.locator('#save').click();
+ const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('dcs-gallery-versions-v1:gallery-full-test'))[0].plan);
+ expect(saved.extras).toEqual({left:15,right:15,rear:Array.from({length:40},(_,i)=>i+1).filter(n=>![9,10,11,12,29,30,31,32].includes(n)),press:[9,10,11,12,29,30,31,32]});
+ await page.evaluate(()=>{document.querySelector('#view').innerHTML='';window.DCS_GALLERY_REAL.render();});
+ await expect(f.locator('#capacity')).toHaveText('422');
+ await expect(f.locator('#rear-grid [data-state="press"]')).toHaveCount(8);
+});
