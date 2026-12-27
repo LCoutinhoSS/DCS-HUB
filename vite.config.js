@@ -84,7 +84,7 @@ export default defineConfig({
         );
         substitutions.push(["const P={","const P={medal:'<circle cx=\"12\" cy=\"16\" r=\"5\"/><path d=\"m8 12-4-9h5l3 7 3-7h5l-4 9\"/>',"]);
         substitutions.push(
-          ["['colares','Controle de Colares','medal'],['admin'","['colares','Controle de Colares','medal'],['mapa-assentos','Mapa 3D de Assentos','seats'],['admin'"],
+          ["['colares','Controle de Colares','medal'],['admin'","['colares','Controle de Colares','medal'],['mapa-assentos','Organizar Plenário JK','seats'],['admin'"],
           ["'autoridades','colares','dia']","'autoridades','colares','mapa-assentos','dia']"],
           ["if(r==='colares'){","if(r==='mapa-assentos'){if(window.DCS_GALLERY_REAL)window.DCS_GALLERY_REAL.render();else v.innerHTML='<section class=\"card p\">Mapa de assentos indisponível.</section>';return}if(r==='colares'){"],
           ["src=\"./src/colares-real.js\"></script>","src=\"./src/colares-real.js\"></script><script type=\"module\" src=\"./src/gallery-real.js\"></script>"],
