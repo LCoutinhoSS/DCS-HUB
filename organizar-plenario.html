@@ -129,4 +129,49 @@ const remember=()=>{};
 const resizeFrame=()=>{};
 const observer=new MutationObserver(()=>{remember();resizeFrame();});observer.observe($('dirty'),{childList:true,subtree:true,characterData:true});observer.observe($('count'),{childList:true,subtree:true,characterData:true});
 new ResizeObserver(resizeFrame).observe(document.body);window.addEventListener('load',resizeFrame);remember();resizeFrame();
-</script></body></html>
+</script>
+<!-- DCS HUB · melhorias: cole este bloco inteiro antes de </body> em organizar-plenario.html -->
+<script>
+'use strict';
+(()=>{
+const add=(ref,html,pos='afterend')=>ref.insertAdjacentHTML(pos,html);
+/* Pincel e borracha */
+add($('mode'),'<option value="paint">Pincel de categoria</option><option value="erase">Borracha de categoria</option>','beforeend');
+add($('mode').closest('.toolbar'),'<div class="toolbar"><label>Categoria do pincel<select id="brush"></select></label><button id="new-cat">Criar categoria sem assentos</button><small>Preencha nome, cor e selo no painel lateral.</small></div>');
+let stroke=null;
+const painting=()=>['paint','erase'].includes($('mode').value);
+function paint(p){const h=nearest(p);if(!h)return;if($('mode').value==='erase')delete plan.assignments[h.id];else plan.assignments[h.id]=$('brush').value;schedule()}
+const stop=e=>{e.preventDefault();e.stopImmediatePropagation()};
+canvas.addEventListener('pointerdown',e=>{if(!painting()||e.button!==0||e.ctrlKey||e.metaKey)return;stop(e);if(!e.isPrimary)return;
+ if($('mode').value==='paint'&&!$('brush').value)return notify('Crie ou escolha uma categoria para pintar.');
+ canvas.setPointerCapture(e.pointerId);stroke={id:e.pointerId,before:clone(plan),last:point(e)};paint(stroke.last)},true);
+canvas.addEventListener('pointermove',e=>{if(!stroke||e.pointerId!==stroke.id)return;stop(e);const p=point(e),a=stroke.last,n=Math.max(1,Math.ceil(Math.hypot(p.x-a.x,p.y-a.y)/4));for(let i=1;i<=n;i++)paint({x:a.x+(p.x-a.x)*i/n,y:a.y+(p.y-a.y)*i/n});stroke.last=p},true);
+function end(e){if(!stroke||e.pointerId!==stroke.id)return;stop(e);const next=plan;plan=stroke.before;stroke=null;change(next);schedule()}
+['pointerup','pointercancel','lostpointercapture'].forEach(t=>canvas.addEventListener(t,end,true));
+$('new-cat').onclick=()=>{const n=$('group-name').value.trim()||$('authority-type').value;if(!n)return notify('Informe o nome do grupo no painel lateral.');const p=clone(plan),g=newGroup(n,$('group-color').value,$('group-seal').value.trim());p.groups.push(g);change(p);$('brush').value=g.id;$('mode').value='paint';$('group-name').value=$('group-seal').value=$('authority-type').value=''};
+/* Área de imprensa por posição e tamanho */
+add($('rear-grid'),'<div class="row"><label>Imprensa no fundo<select id="press-pos"><option value="left">Esquerda</option><option value="center">Centro</option><option value="right">Direita</option></select></label><label>Largura (3–20)<input id="press-w" type="number" min="3" max="20" value="6"></label><label>Fileiras<select id="press-d"><option>1</option><option selected>2</option></select></label><button id="press-make">Reservar área</button></div>','beforebegin');
+$('press-make').onclick=()=>{const w=Math.min(20,Math.max(3,Math.round($('press-w').value)||6)),pos=$('press-pos').value,start=pos==='left'?0:pos==='right'?20-w:Math.floor((20-w)/2),press=[];for(let r=0;r<Number($('press-d').value);r++)for(let c=start;c<start+w;c++)press.push(r*20+c+1);applyExtras({...plan.extras,press,rear:plan.extras.rear.filter(n=>!press.includes(n))})};
+/* Versão, formato do papel e contagem de selos */
+add($('date').closest('label'),'<label>Identificação da versão<input id="rev" maxlength="30" placeholder="Ex.: v2 aprovada"></label>');
+add($('pdf2'),'<select id="paper" aria-label="Formato do PDF"><option>A4</option><option>A3</option></select><button id="seals">Selos · CSV</button>');
+const meta0=metadata,load0=loadMeta,pages0=exportPages,pdf0=pdfBlob,update0=update;
+metadata=()=>({...meta0(),version:$('rev').value.trim()});
+loadMeta=x=>{load0(x);$('rev').value=x.version||''};
+exportPages=()=>{const list=pages0(),used=Object.keys(plan.assignments).length,total=activeSeats().length,v=$('rev').value.trim();for(const c of list){const g=c.getContext('2d');g.textAlign='right';g.fillStyle='#fff';g.font='26px system-ui';g.fillText('Reservados em categorias: '+used+'   Sem categoria: '+(total-used),c.width-80,106);if(v)g.fillText('Versão: '+v,c.width-80,155);g.textAlign='left'}return list};
+/* A3: troca o tamanho da página por textos de mesmo comprimento, preservando o índice do PDF */
+pdfBlob=pages=>{const blob=pdf0(pages);if($('paper').value!=='A3')return blob;return{a3:blob}};
+exportPDF=async function(){try{let out=pdfBlob(exportPages());if(out.a3){const b=new Uint8Array(await out.a3.arrayBuffer()),enc=new TextEncoder();for(const [from,to] of [['841.89','1190.5'],['595.28','841.89']]){const f=enc.encode(from),t=enc.encode(to);for(let i=0;i<=b.length-f.length;i++)if(f.every((v,j)=>b[i+j]===v))b.set(t,i)}out=new Blob([b],{type:'application/pdf'})}download(out,filename('pdf'));notify('PDF '+$('paper').value+' gerado.')}catch(e){notify('Erro ao gerar PDF: '+e.message)}};
+/* Os botões originais guardam a função antiga, então interceptamos o clique */
+for(const id of ['pdf','pdf2'])$(id).addEventListener('click',e=>{stop(e);exportPDF()},true);
+$('seals').onclick=()=>{const c=counts(),rows=[['Categoria','Selo','Cor','Quantidade'],...plan.groups.map(g=>[g.name,g.seal||'',g.color,c[g.id]])];download(new Blob(['\ufeff'+rows.map(r=>r.map(csvCell).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'}),'Selos_'+filename('csv'))};
+/* Rascunho automático */
+const KEY='dcs-jk-draft-v1';
+function saveDraft(){try{localStorage.setItem(KEY,JSON.stringify({meta:metadata(),plan,dirty}))}catch{}}
+update=()=>{update0();const cur=$('brush').value;$('brush').innerHTML=plan.groups.map(g=>'<option value="'+g.id+'">'+esc(g.name)+'</option>').join('');if(plan.groups.some(g=>g.id===cur))$('brush').value=cur;saveDraft()};
+try{const d=JSON.parse(localStorage.getItem(KEY));if(d){plan=validate(d.plan);loadMeta(d.meta);dirty=!!d.dirty}}catch{notify('Rascunho anterior inválido; não foi restaurado.')}
+$('rev').addEventListener('input',()=>{dirty=true;update()});
+update();
+})();
+</script>
+</body></html>
